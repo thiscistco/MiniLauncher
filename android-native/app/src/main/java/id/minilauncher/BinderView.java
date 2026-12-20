@@ -1,20 +1,27 @@
 package id.minilauncher;
 
-import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
+import android.view.inputmethod.EditorInfo;
 
 import java.text.DateFormatSymbols;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Locale;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Native binder drawing. This is still a WIP and does not claim visual parity. */
 final class BinderView extends View {
@@ -23,23 +30,53 @@ final class BinderView extends View {
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
     private static final Locale ID = new Locale("id", "ID");
     private static final String[] WEEK = {"Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"};
-    private static final String[] TABS = {"Absen", "Jurnal", "Nilai", "Materi", "Soal"};
+    private static final String[] INITIAL_TABS = {"Absen", "Jurnal", "Nilai", "Materi", "Soal"};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Typeface hand;
     private final Calendar shown = Calendar.getInstance();
-    private final RectF[] tabBounds = new RectF[TABS.length];
-    private int selectedTab = -1;
+    private final List<String> tabLabels = new ArrayList<>();
+    private final List<RectF> tabBounds = new ArrayList<>();
+    private final List<RectF> deleteBounds = new ArrayList<>();
+    private RectF addTabBounds;
+    private int selectedTab = -1, customTabSequence;
+
     private String popupText;
     private RectF popupBounds;
+    private WeatherClient.Snapshot weatherData;
+    private boolean weatherLoading, weatherError;
+    private ExecutorService weatherExecutor;
 
     BinderView(Context context) {
         super(context);
         hand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
         shown.set(Calendar.DAY_OF_MONTH, 1);
+        Collections.addAll(tabLabels, INITIAL_TABS);
         setContentDescription("Pratinjau native binder dalam pengembangan");
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        weatherExecutor=Executors.newSingleThreadExecutor();
+        refreshWeather();
+    }
+    @Override protected void onDetachedFromWindow() {
+        if(weatherExecutor!=null)weatherExecutor.shutdownNow();
+        weatherExecutor=null;
+        super.onDetachedFromWindow();
+    }
+    private void refreshWeather() {
+        if(weatherLoading || weatherExecutor==null)return;
+        weatherLoading=true; weatherError=false; invalidate();
+        weatherExecutor.execute(() -> {
+            try {
+                WeatherClient.Snapshot result=WeatherClient.load();
+                post(() -> { if(!isAttachedToWindow())return; weatherData=result;weatherLoading=false;weatherError=false;invalidate(); });
+            } catch (Exception error) {
+                post(() -> { if(!isAttachedToWindow())return;weatherData=null;weatherLoading=false;weatherError=true;invalidate(); });
+            }
+        });
+    }
     private void fill(Canvas c, float l, float t, float r, float b, int color) {
         paint.setStyle(Paint.Style.FILL); paint.setColor(color); c.drawRect(l, t, r, b, paint);
     }
@@ -92,7 +129,7 @@ final class BinderView extends View {
         float box=x+23*CX;
         text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,box,y+CY*.15f,x+35*CX,y+2*CY,INK,1f);
-        text(c,selectedTab<0 ? "Beranda" : TABS[selectedTab],(box+x+35*CX)/2,y+CY,12,INK,false,Paint.Align.CENTER);
+        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,y+CY,12,INK,false,Paint.Align.CENTER);
         float status=GX+36*CX+6*CX;
         text(c,"STATUS",status+27*CX,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,status+27*CX,y+CY*.15f,status+35*CX,y+2*CY,INK,1f);
@@ -109,24 +146,53 @@ final class BinderView extends View {
         }
     }
     private void tabs(Canvas c) {
-        float top=55f, h=90f, overlap=5f;
-        for(int i=0;i<TABS.length;i++) {
+        float top=55f, overlap=5f; int count=tabLabels.size();
+        float h=(430f+(count-1)*overlap)/count;
+        tabBounds.clear(); deleteBounds.clear();
+        for(int i=0;i<count;i++) {
             float y=top+i*(h-overlap), x=i<=selectedTab?0:930;
-            tabBounds[i]=new RectF(x,y,x+30,y+h);
+            tabBounds.add(new RectF(x,y,x+30,y+h));
+            deleteBounds.add(i>=INITIAL_TABS.length ? new RectF(x+7,y+6,x+23,y+22) : null);
         }
         // Upper tab is in front on the right, lower tab in front on the left.
-        for(int i=TABS.length-1;i>=0;i--) if(i>selectedTab) tab(c,i,false);
-        for(int i=0;i<=selectedTab;i++) tab(c,i,true);
-        float y=top+TABS.length*(h-overlap);
+        for(int i=count-1;i>selectedTab;i--)tab(c,i,false);
+        for(int i=0;i<=selectedTab;i++)tab(c,i,true);
+        float y=top+430;
+        addTabBounds=new RectF(930,y,960,y+24);
         fill(c,930,y,960,y+24,PAPER); border(c,930,y,960,y+24,0xff777777,.8f);
         text(c,"+",945,y+12,17,INK,false,Paint.Align.CENTER);
     }
     private void tab(Canvas c,int i,boolean left) {
-        RectF r=tabBounds[i]; paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
+        RectF r=tabBounds.get(i); paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
         c.drawRoundRect(r,6,6,paint); paint.setColor(0xff777777); paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(.8f); c.drawRoundRect(r,6,6,paint);
-        c.save(); c.rotate(left ? -90 : 90,r.centerX(),r.centerY());
-        text(c,TABS[i],r.centerX(),r.centerY(),13,INK,false,Paint.Align.CENTER); c.restore();
+        RectF del=deleteBounds.get(i);
+        if(del!=null)text(c,"×",del.centerX(),del.centerY(),15,INK,false,Paint.Align.CENTER);
+        float cy=r.centerY()+(del!=null?8:0);
+        c.save(); c.rotate(left ? -90 : 90,r.centerX(),cy);
+        text(c,tabLabels.get(i),r.centerX(),cy,13,INK,false,Paint.Align.CENTER); c.restore();
+    }
+    private void editSelectedTab() {
+        if(selectedTab<INITIAL_TABS.length)return;
+        final int index=selectedTab;
+        EditText input=new EditText(getContext());input.setSingleLine(true);input.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
+        input.setText(tabLabels.get(index));input.selectAll();
+        new AlertDialog.Builder(getContext()).setTitle("Nama tab").setView(input)
+                .setNegativeButton("Batal",null).setPositiveButton("Simpan",(dialog,which)->{
+                    String value=input.getText().toString().trim().replaceAll("\\s+"," ");
+                    if(!value.isEmpty() && index<tabLabels.size())tabLabels.set(index,value);
+                    invalidate();
+                }).show();
+    }
+    private void deleteTab(int index) {
+        if(index<INITIAL_TABS.length||index>=tabLabels.size())return;
+        new AlertDialog.Builder(getContext()).setMessage("Hapus tab \""+tabLabels.get(index)+"\"?")
+                .setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{
+                    tabLabels.remove(index);
+                    if(selectedTab>=index)selectedTab--;
+                    popupText=null;invalidate();
+                }).show();
     }
     private void clock(Canvas c,Calendar now) {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
@@ -188,6 +254,23 @@ final class BinderView extends View {
             text(c,"×",popupBounds.right-5,popupBounds.centerY(),14,RED,false,Paint.Align.CENTER);
         }
     }
+    private void weatherIcon(Canvas c,float centerX,float centerY,float size,int code,boolean night) {
+        if(code<0){text(c,"—",centerX,centerY,size,INK,false,Paint.Align.CENTER);return;}
+        c.save();c.translate(centerX-size/2,centerY-size/2);c.scale(size/48f,size/48f);
+        paint.setStyle(Paint.Style.STROKE);paint.setColor(INK);paint.setStrokeWidth(2);
+        paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
+        if(code==0&&!night) {
+            c.drawCircle(24,24,10,paint);
+            for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(24+(float)Math.cos(a)*15,24+(float)Math.sin(a)*15,24+(float)Math.cos(a)*20,24+(float)Math.sin(a)*20,paint);}
+        } else if(code==0) {
+            Path moon=new Path();moon.moveTo(30,8);moon.cubicTo(19,12,18,29,28,33);moon.cubicTo(32,35,36,34,40,32);moon.cubicTo(36,42,21,44,13,34);moon.cubicTo(5,23,14,9,30,8);c.drawPath(moon,paint);
+        } else {
+            Path cloud=new Path();cloud.moveTo(11,32);cloud.cubicTo(6,30,9,21,16,23);cloud.cubicTo(18,15,29,14,32,22);cloud.cubicTo(36,18,42,22,41,27);cloud.cubicTo(41,31,38,33,34,33);cloud.close();c.drawPath(cloud,paint);
+            if((code>=51&&code<=67)||(code>=80&&code<=82)){for(int i=0;i<3;i++)c.drawLine(17+i*9,36,15+i*9,41,paint);}
+            else if(code>=95){Path bolt=new Path();bolt.moveTo(25,34);bolt.lineTo(21,39);bolt.lineTo(25,39);bolt.lineTo(23,44);bolt.lineTo(30,37);c.drawPath(bolt,paint);}
+        }
+        paint.setStrokeCap(Paint.Cap.BUTT);c.restore();
+    }
     private void weather(Canvas c) {
         float x=GX+23*CX,y=GY+3*CY,w=12*CX, row=2*CY;
         text(c,"Cuaca",x+3,y-CY,18,INK,true,Paint.Align.LEFT);
@@ -195,25 +278,37 @@ final class BinderView extends View {
         raised(c,x,y,x+w,end);
         line(c,x,y+main,x+w,y+main,INK,1);
         text(c,"↻",x+w-CX,y+CY,15,INK,false,Paint.Align.CENTER);
-        text(c,"—",x+w/2,y+3*CY,24,INK,false,Paint.Align.CENTER);
-        text(c,"Cuaca belum tersedia",x+w/2,y+5.4f*CY,12,INK,false,Paint.Align.CENTER);
-        text(c,"Rembang - Jawa Tengah",x+w/2,y+6.7f*CY,12,INK,false,Paint.Align.CENTER);
+        WeatherClient.Snapshot data=weatherData;
+        weatherIcon(c,x+w/2,y+2.5f*CY,3.5f*CY,data==null?-1:data.code,false);
+        String temp=data==null?"—":Math.round(data.temperature)+"°C";
+        String condition=weatherLoading?"Memuat…":data==null?"Cuaca tidak tersedia":WeatherClient.describe(data.code);
+        text(c,temp,x+w/2,y+4.6f*CY,22,INK,true,Paint.Align.CENTER);
+        text(c,condition,x+w/2,y+6.3f*CY,12,INK,false,Paint.Align.CENTER);
+        text(c,"Rembang - Jawa Tengah",x+w/2,y+7.5f*CY,12,INK,false,Paint.Align.CENTER);
+        if(weatherError)text(c,"Periksa jaringan",x+w/2,y+8.5f*CY,9,INK,false,Paint.Align.CENTER);
+        List<WeatherClient.Hour> upcoming=new ArrayList<>();
+        if(data!=null)for(WeatherClient.Hour h:data.hours)if(h.seconds*1000L>System.currentTimeMillis()&&upcoming.size()<6)upcoming.add(h);
+        SimpleDateFormat time=new SimpleDateFormat("HH.mm",ID);time.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
         for(int r=0;r<2;r++) {
             float yy=y+main+r*row;
             if(r>0)line(c,x,yy,x+w,yy,INK,1);
             for(int col=1;col<3;col++)line(c,x+col*4*CX,yy,x+col*4*CX,yy+row,INK,1);
             for(int col=0;col<3;col++) {
-                text(c,"--.--",x+(col*4+1)*CX,yy+CY,11,INK,false,Paint.Align.CENTER);
-                text(c,"—",x+(col*4+3)*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
+                int index=r*3+col; WeatherClient.Hour h=index<upcoming.size()?upcoming.get(index):null;
+                text(c,h==null?"--.--":time.format(new java.util.Date(h.seconds*1000L)),x+(col*4+1)*CX,yy+CY,11,INK,false,Paint.Align.CENTER);
+                weatherIcon(c,x+(col*4+3)*CX,yy+CY,1.7f*CY,h==null?-1:h.code,h!=null&&h.day==0);
             }
         }
         String[] labels={"Hari ini","Besok","Lusa"};
+        SimpleDateFormat dayKey=new SimpleDateFormat("yyyy-MM-dd",Locale.US);dayKey.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
         for(int r=0;r<3;r++) {
-            float yy=y+main+4*CY+r*row;
-            line(c,x,yy,x+w,yy,INK,1);
+            float yy=y+main+4*CY+r*row; line(c,x,yy,x+w,yy,INK,1);
+            String key=dayKey.format(new java.util.Date(System.currentTimeMillis()+r*86400000L));
+            WeatherClient.Day found=null;if(data!=null)for(WeatherClient.Day d:data.days)if(d.key.equals(key)){found=d;break;}
             text(c,labels[r],x+2*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
-            text(c,"—",x+6*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
-            text(c,"—",x+10*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
+            weatherIcon(c,x+6*CX,yy+CY,1.7f*CY,found==null?-1:found.code,false);
+            String range=found==null||Double.isNaN(found.min)||Double.isNaN(found.max)?"—":Math.round(found.min)+"° - "+Math.round(found.max)+"°C";
+            text(c,range,x+10*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
         }
     }
     @Override protected void onDraw(Canvas canvas) {
@@ -231,12 +326,25 @@ final class BinderView extends View {
         postInvalidateDelayed(1000);
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
-        if(event.getAction()!=MotionEvent.ACTION_UP) return true;
         float x=event.getX()*W/getWidth(), y=event.getY()*H/getHeight();
-        for(int i=0;i<TABS.length;i++) if(tabBounds[i]!=null && tabBounds[i].contains(x,y)) {
-            selectedTab=i<=selectedTab?i-1:i; popupText=null; invalidate(); performClick(); return true;
+        if(event.getAction()==MotionEvent.ACTION_DOWN)return true;
+        if(event.getAction()!=MotionEvent.ACTION_UP)return true;
+        if(addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
+            tabLabels.add("Tab "+(++customTabSequence));invalidate();performClick();return true;
         }
+        // Delete controls have priority over the tab they sit on.
+        for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
+        for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
+        for(int i=selectedTab;i>=0;i--)if(i<tabBounds.size()&&tabBounds.get(i).contains(x,y)){
+            selectedTab=i-1;popupText=null;invalidate();performClick();return true;
+        }
+        for(int i=selectedTab+1;i<tabBounds.size();i++)if(tabBounds.get(i).contains(x,y)){
+            selectedTab=i;popupText=null;invalidate();performClick();return true;
+        }
+        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=48f&&y<=48f+2*CY){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
+            float weatherX=GX+23*CX, weatherY=GY+3*CY;
+            if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY&&y<=weatherY+2*CY){refreshWeather();performClick();return true;}
             float left=GX+CX, head=GY+6*CY, top=GY+8*CY;
             if(popupBounds!=null && popupText!=null && popupBounds.contains(x,y)) {popupText=null;invalidate();return true;}
             if(y>=head&&y<head+2*CY && x>=left+5*CX&&x<left+11*CX) {

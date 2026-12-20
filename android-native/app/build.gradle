@@ -12,3 +12,9 @@ android {
         versionName '0.1-native-wip'
     }
 }
+
+// JVM tests exercise the weather response parser without a device.
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
