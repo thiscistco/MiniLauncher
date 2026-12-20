@@ -1,0 +1,2763 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Konsep Homescreen Binder</title>
+  <style>
+    @font-face {
+      font-family: "Just Another Hand";
+      src: url("fonts/JustAnotherHand-Regular.ttf") format("truetype");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    :root {
+      --ink: #101012;
+      --frame-hi: #52705a;
+      --frame-mid: #3a5743;
+      --frame-lo: #243a2d;
+      --bezel: #0a0a0b;
+      --paper: #f5efe3;
+      --paper-warm: #ece3d3;
+      --page: #d9d0c2;
+      --page-deep: #c9bfb0;
+      --hairline: rgba(43, 26, 17, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: clamp(22px, 5vw, 72px);
+      overflow: hidden;
+      background:
+        radial-gradient(1100px 700px at 50% 32%, #ece5d9 0%, var(--page) 46%, var(--page-deep) 100%);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.28;
+      mix-blend-mode: multiply;
+      background-image:
+        radial-gradient(rgba(59, 36, 24, 0.055) 0.55px, transparent 0.75px),
+        radial-gradient(rgba(255, 255, 255, 0.35) 0.55px, transparent 0.85px);
+      background-size: 5px 5px, 11px 11px;
+      background-position: 0 0, 3px 4px;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: grid;
+      place-items: center;
+    }
+
+    .device {
+      position: relative;
+      width: min(92vw, 1040px);
+      aspect-ratio: 16 / 10;
+      padding: clamp(5px, 0.8vw, 8px);
+      border-radius: clamp(32px, 4.4vw, 50px);
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.13), transparent 30%),
+        repeating-linear-gradient(
+          94deg,
+          rgba(255, 255, 255, 0.018) 0 1px,
+          transparent 1px 5px
+        ),
+        linear-gradient(145deg, var(--frame-hi) 0%, var(--frame-mid) 48%, var(--frame-lo) 100%);
+      box-shadow:
+        0 42px 80px rgba(28, 42, 33, 0.34),
+        0 16px 34px rgba(28, 42, 33, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+      isolation: isolate;
+    }
+
+    /* Two slightly imperfect inner lines: a quiet hand-drawn frame. */
+    .device::before,
+    .device::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      z-index: 3;
+      border: 1px solid rgba(255, 245, 230, 0.16);
+      border-radius: calc(clamp(32px, 4.4vw, 50px) - 3px);
+    }
+
+    .device::before {
+      inset: 3px;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    .device::after {
+      inset: 5px;
+      border-color: rgba(0, 0, 0, 0.16);
+      border-radius: calc(clamp(32px, 4.4vw, 50px) - 5px);
+    }
+
+    .screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: clamp(9px, 1.55vw, 16px) solid var(--bezel);
+      border-radius: clamp(22px, 3vw, 38px);
+      background:
+        radial-gradient(125% 95% at 24% 8%, #fcf8f0 0%, var(--paper) 44%, var(--paper-warm) 100%);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.035),
+        inset 0 0 38px rgba(43, 26, 17, 0.045);
+    }
+
+    /* Fine paper grain; intentionally quiet so it does not read as noise. */
+    .screen::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.5;
+      mix-blend-mode: multiply;
+      background-image:
+        radial-gradient(circle at 1px 1px, rgba(74, 52, 36, 0.055) 0.55px, transparent 0.75px),
+        radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.4) 0.55px, transparent 0.8px);
+      background-size: 4px 4px, 9px 9px;
+      background-position: 0 0, 2px 3px;
+    }
+
+    .screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow:
+        inset 0 0 0 1px rgba(43, 26, 17, 0.11),
+        inset 0 0 60px rgba(43, 26, 17, 0.035);
+    }
+
+    /* Punch-hole camera, inset from the corner so it reads as a hole in the panel. */
+    .punch-hole {
+      position: absolute;
+      top: clamp(5px, 0.9vw, 10px);
+      left: clamp(5px, 0.9vw, 10px);
+      z-index: 2;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.32) 0 10%, transparent 11%),
+        radial-gradient(circle at 42% 46%, #1b110b 0 22%, #0a0604 68%, #000 100%);
+      box-shadow:
+        0 0 0 1px rgba(0, 0, 0, 0.72),
+        0 0 0 3px rgba(0, 0, 0, 0.18),
+        0 3px 8px rgba(0, 0, 0, 0.32);
+    }
+
+    .device-button {
+      position: absolute;
+      z-index: 4;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #33493c 0%, #1a2a21 100%);
+      border-radius: 2px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+    }
+
+    .device-button--power {
+      top: 12%;
+      left: -1px;
+      width: clamp(6px, 1vw, 10px);
+      height: 20px;
+    }
+
+    .device-button--volume-up,
+    .device-button--volume-down {
+      top: -1px;
+      width: 12px;
+      height: 4px;
+    }
+
+    .device-button--volume-up {
+      left: 12%;
+    }
+
+    .device-button--volume-down {
+      left: 20%;
+    }
+
+    /* A static design study: the values and shortcuts are illustrative. */
+    .screen { container-type: inline-size; }
+    .binder {
+      position: absolute;
+      inset: 0;
+      color: #3c4036;
+      font-family: "Just Another Hand", "Segoe Print", cursive;
+    }
+    .binder::before {
+      content: "";
+      position: absolute;
+      inset: 3% 2.2%;
+      border-radius: 1.5cqw;
+      background: linear-gradient(90deg, #ece4d5, #f8f3e8 3%, #f9f5eb 46%, #ded5c5 49.7%, #f7f1e5 52%, #faf6ed 96%, #e4dacb);
+      box-shadow: 0 0.5cqw 1.5cqw #51433327, inset 0 0 0 1px #a89b8229;
+    }
+    .page {
+      position: absolute;
+      top: 8%;
+      bottom: 7%;
+      width: 41%;
+    }
+    .page--left { left: 6%; }
+    .page--right { left: 53%; width: 37%; }
+    .clock { margin-left: 2%; }
+    .clock strong { display: block; font-size: 4.2cqw; font-weight: 500; line-height: 1.08; letter-spacing: -.05em; }
+    .clock span { font-size: 1.3cqw; color: #777366; }
+    .status { height: 6.5cqw; display: flex; align-items: flex-start; justify-content: flex-end; gap: 1.1cqw; font: 1.35cqw system-ui, sans-serif; color: #596558; }
+    .status svg { width: 1.6cqw; height: 1.6cqw; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .page-heading { margin: 6% 0 1%; font-size: 1.45cqw; font-weight: 500; color: #737568; }
+    .page-heading::after { content: ""; display: block; width: 22%; height: 1px; margin-top: .7cqw; background: #b9b6a7; }
+    .apps { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 2.5cqw; padding-top: 2cqw; }
+    .app { text-align: center; font-size: 1.2cqw; line-height: 1.3; }
+    .app-icon { display: grid; place-items: center; width: 5.4cqw; height: 5.4cqw; margin: 0 auto .6cqw; border: 1px solid #b9b5a4; border-radius: 1.4cqw; background: #f3eee1; color: #607565; font: 2.6cqw Georgia, serif; box-shadow: 0 .2cqw .3cqw #60534012; }
+    .app:nth-child(2) .app-icon { background: #e9e9db; color: #71816e; }
+    .app:nth-child(3) .app-icon { background: #eee5d9; color: #9b7865; }
+    .app:nth-child(4) .app-icon { background: #e8ede3; color: #6c8171; }
+    .app:nth-child(5) .app-icon { background: #f1e9da; color: #a58662; }
+    .app:nth-child(6) .app-icon { background: #e8e9e3; color: #78857f; }
+    .rings { position: absolute; left: 48.3%; top: 14%; bottom: 14%; width: 3.4%; display: flex; flex-direction: column; justify-content: space-between; }
+    .ring { height: 2.1cqw; position: relative; }
+    .ring::before, .ring::after { content: ""; position: absolute; top: 35%; width: .7cqw; height: .7cqw; border-radius: 50%; background: #807968; box-shadow: inset 0 1px 2px #3a332a; }
+    .ring::before { left: 0; } .ring::after { right: 0; }
+    .ring span { position: absolute; z-index: 1; left: 8%; right: 8%; top: 38%; height: .55cqw; border-radius: 1cqw; background: linear-gradient(#faf8ed, #aaa99e 50%, #6a6d63); box-shadow: 0 2px 2px #5f554a66; }
+    .tabs { position: absolute; top: 28%; right: 0; display: flex; flex-direction: column; gap: .5cqw; }
+    .tab { display: grid; place-items: center; width: 8cqw; height: 3.5cqw; padding-left: .8cqw; border-radius: 0 .7cqw .7cqw 0; background: #b5c6b1; color: #405144; font-size: 1.05cqw; box-shadow: 0 2px 3px #6053401c; }
+    .tab:nth-child(2) { background: #dcc7ad; color: #695a49; }
+    .tab:nth-child(3) { background: #c4d0c8; }
+    .tab:nth-child(4) { background: #d5c8b7; }
+    .page-number { position: absolute; bottom: 0; font: 1cqw Georgia, serif; color: #a39b89; }
+    .page--left .page-number { left: 0; } .page--right .page-number { right: 0; }
+
+    /* Hand-drawn UI and ruled notebook paper, inspired by the references. */
+    .binder { color: #393633; }
+    .binder::before {
+      background:
+        repeating-linear-gradient(to bottom, transparent 0, transparent calc(4.4cqw - 1px), #c8ad9166 calc(4.4cqw - 1px), #c8ad9166 4.4cqw),
+        linear-gradient(90deg, #f8f0eb 0%, #faf4f0 46%, #e2d6ce 49.7%, #faf4f0 52%, #faf4f0 100%);
+      background-position: 0 1.6cqw, 0 0;
+      box-shadow: 0 .5cqw 1.5cqw #51433327, inset 0 0 0 1px #b49f9238;
+    }
+    .clock strong { font-weight: 500; letter-spacing: -.03em; }
+    .clock span, .page-heading { color: #65605b; }
+    .page-heading::after { width: 25%; background: #766e655e; transform: rotate(-1deg); }
+    .status { color: #403c39; }
+    .app-icon {
+      background: #fbf6f1 !important;
+      color: #373432 !important;
+      border: 1.5px solid #45413d;
+      border-radius: 12% 16% 12% 14% / 15% 12% 17% 12%;
+      box-shadow: none;
+      transform: rotate(-1deg);
+    }
+    .app:nth-child(even) .app-icon { transform: rotate(1deg); }
+    .tab { background: #dc7544; color: #443a34; box-shadow: 1px 2px 4px #53483b55; border: 1px solid #8b796b55; }
+    .tab:nth-child(2) { background: #e1bca2; color: #443a34; }
+    .tab:nth-child(3) { background: #a2b5c1; }
+    .tab:nth-child(4) { background: #c2d9d6; }
+
+    /* Smaller elements leave more breathing room on the notebook pages. */
+    .clock strong { font-size: 3.1cqw; }
+    .clock span { font-size: 1.05cqw; }
+    .status { height: 6.5cqw; gap: .8cqw; font-size: 1.05cqw; }
+    .status svg { width: 1.25cqw; height: 1.25cqw; }
+    .page-heading { font-size: 1.15cqw; }
+    .apps { row-gap: 2.1cqw; padding-top: 1.7cqw; }
+    .app { font-size: .95cqw; }
+    .app-icon { width: 4cqw; height: 4cqw; margin-bottom: .45cqw; font-size: 2cqw; }
+    .tabs { gap: .4cqw; }
+    .tab { width: 6.6cqw; height: 2.8cqw; font-size: .85cqw; }
+    .rings { left: 48.6%; width: 2.8%; }
+    .ring { height: 1.7cqw; }
+    .ring::before, .ring::after { width: .55cqw; height: .55cqw; }
+    .ring span { height: .4cqw; }
+    .page-number { font-size: .8cqw; }
+
+    /* Squared notebook paper and tall, stacked index dividers. */
+    .binder::before {
+      right: 7%;
+      background:
+        repeating-linear-gradient(to right, transparent 0, transparent calc(2.2cqw - 1px), #bda99147 calc(2.2cqw - 1px), #bda99147 2.2cqw),
+        repeating-linear-gradient(to bottom, transparent 0, transparent calc(2.2cqw - 1px), #bda99147 calc(2.2cqw - 1px), #bda99147 2.2cqw),
+        linear-gradient(90deg, #f8f0eb 0%, #faf4f0 46%, #e2d6ce 49.7%, #faf4f0 52%, #faf4f0 100%);
+      background-position: 0 0;
+      z-index: 1;
+    }
+    .page, .rings { z-index: 2; }
+    .page--right { width: 35%; }
+    .tabs { z-index: 0; top: 4%; bottom: 4%; right: 2%; gap: 0; width: 7%; }
+    .tab {
+      flex: 1;
+      width: 100%;
+      height: auto;
+      padding: 0 0 0 45%;
+      border-radius: 0 1.2cqw 1.2cqw 0;
+      writing-mode: vertical-rl;
+      font-size: .95cqw;
+      box-shadow: 1px 2px 4px #53483b55;
+    }
+
+    /* This handwriting face is naturally narrow; scale labels for legibility. */
+    .clock span { font-size: 1.5cqw; }
+    .page-heading { font-size: 1.65cqw; }
+    .app { font-size: 1.4cqw; }
+    .tab { font-size: 1.4cqw; }
+
+    /* Cover peeks out behind the sheets; rings align with the paper's fold. */
+    .cover {
+      position: absolute;
+      z-index: 0;
+      inset: 0 5.5% 0 0;
+      border: 1px solid #243a2d;
+      border-radius: 1.8cqw;
+      background: linear-gradient(135deg, #52705a, #3a5743 55%, #243a2d);
+      box-shadow: 0 .5cqw 1cqw #1c302555, inset 0 0 0 2px #ffffff12;
+    }
+    .tabs { z-index: 0; }
+    .rings { left: 46.2%; }
+
+    /* Keep the divider strip compact; tabs share the available height. */
+    .tabs { z-index: auto; top: 3%; bottom: 3%; right: calc(7% - 2.9cqw); width: 2.9cqw; }
+    .tab { min-height: 0; overflow: hidden; font-size: 1.1cqw; }
+    .tab-add {
+      flex: 0 0 3cqw;
+      width: 100%;
+      border: 1px solid #8b796b77;
+      border-radius: 0 .8cqw .8cqw 0;
+      padding: 0 0 0 35%;
+      background: #f2ece5;
+      color: #514b45;
+      font: 2cqw "Just Another Hand", cursive;
+      cursor: pointer;
+      box-shadow: 1px 2px 4px #53483b55;
+    }
+    .tab.tab--home {
+      background: #faf4f0;
+      color: #403c39;
+      border-color: #b49f9238;
+      box-shadow: 1px 2px 4px #53483b38;
+    }
+    .tab-add:focus-visible { outline: 2px solid #796547; outline-offset: 2px; }
+    .tab-add:disabled { opacity: .55; cursor: default; }
+
+    /* The active divider and both sheets share a reference-palette color. */
+    .binder { --sheet: #f2f2f2; --sheet-fold: #dedede; --sheet-ink: #1b1b1b; --sheet-grid: #80808055; }
+    .binder::before {
+      background:
+        repeating-linear-gradient(to right, transparent 0, transparent calc(2.2cqw - 1px), var(--sheet-grid) calc(2.2cqw - 1px), var(--sheet-grid) 2.2cqw),
+        repeating-linear-gradient(to bottom, transparent 0, transparent calc(2.2cqw - 1px), var(--sheet-grid) calc(2.2cqw - 1px), var(--sheet-grid) 2.2cqw),
+        linear-gradient(90deg, var(--sheet) 0%, var(--sheet) 46%, var(--sheet-fold) 49.7%, var(--sheet) 52%, var(--sheet) 100%);
+    }
+    .page { color: var(--sheet-ink); }
+    .clock span, .page-heading, .status, .page-number { color: var(--sheet-ink); }
+    .tab {
+      background: var(--tab-color) !important;
+      color: var(--tab-ink) !important;
+      font-family: "Just Another Hand", cursive;
+      cursor: pointer;
+    }
+    .tab:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
+    .tab.is-active {
+      position: relative;
+      z-index: 2;
+      background: var(--tab-color) !important;
+      color: var(--tab-ink) !important;
+      border-color: #b49f9238;
+      box-shadow: 1px 2px 4px #53483b38;
+    }
+
+    /* The Home tab matches the sheet color without its grid. */
+    .tab.tab--home.is-active {
+      background: #fff9f3 !important;
+      border-left-color: transparent;
+    }
+
+    /* Notebook reference: a clean header and a fine, inset squared field. */
+    .binder::before {
+      background: linear-gradient(90deg, var(--sheet) 0%, var(--sheet) 46%, var(--sheet-fold) 49.7%, var(--sheet) 52%, var(--sheet) 100%);
+    }
+    .page::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      top: 18%; bottom: 4%; left: 0; right: 0;
+      background-image:
+        linear-gradient(to right, var(--sheet-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--sheet-grid) 1px, transparent 1px);
+      background-size: 1.15cqw 1.15cqw;
+      pointer-events: none;
+    }
+    .page { isolation: isolate; }
+    .page-heading::after { width: 65%; }
+    .rings { top: 8%; bottom: 8%; left: 45.6%; width: 4%; }
+    .ring { height: 1.3cqw; }
+    .ring::before, .ring::after {
+      top: 36%; width: .48cqw; height: .65cqw;
+      border-radius: 30%; background: #463128;
+      box-shadow: inset 0 1px 2px #211913, 0 1px 1px #fff7;
+    }
+    .ring span {
+      left: 4%; right: 4%; top: 6%; height: .95cqw;
+      border: .25cqw solid #76513c;
+      border-bottom-color: #443026;
+      border-top-color: #c6a488;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: 0 .2cqw .15cqw #3d281f77, inset 0 .12cqw .12cqw #f3d4ad88;
+    }
+
+    /* Compact two-line notebook header and sticker-style outline box. */
+    .page::before { top: 12%; }
+    .notebook-header { height: 5cqw; display: flex; align-items: flex-end; gap: 1.2cqw; font: 1.05cqw "Just Another Hand", cursive; }
+    .header-lines { width: 59%; }
+    .header-lines > div { height: 2cqw; display: flex; align-items: center; border-bottom: 1px solid currentColor; }
+    .clock { margin: 0; gap: .7cqw; }
+    .clock strong { display: inline; font-size: 1.55cqw; line-height: 1; }
+    .clock span { font-size: 1.05cqw; }
+    .header-box { flex: 1; min-width: 0; }
+    .header-box > span { display: block; line-height: 1; }
+    .header-box-inner { height: 3cqw; border: 1px solid currentColor; }
+    .status.header-box-inner { display: flex; align-items: center; justify-content: center; gap: .45cqw; font: .9cqw system-ui, sans-serif; }
+    .status svg { width: 1.1cqw; height: 1.1cqw; }
+    .page-heading { margin: 2% 0 1%; }
+    .apps { padding-top: 1.1cqw; }
+
+    /* Equal, mirrored page areas around the paper's center (47.6%). */
+    .page--left { left: 6%; width: 37.5%; }
+    .page--right { left: 51.7%; width: 37.5%; }
+    .page--left::before { background-position: -6cqw 0; }
+    .page--right::before { background-position: -51.7cqw 0; }
+
+    /* Slim iron-colored rings, centered on the same paper fold. */
+    .rings { left: 46.2%; width: 2.8%; }
+    .ring::before, .ring::after {
+      background: #484b49;
+      box-shadow: inset 0 1px 2px #202321, 0 1px 1px #ffffff77;
+    }
+    .ring span {
+      border-color: #777d7b;
+      border-top-color: #d9dcda;
+      border-bottom-color: #404644;
+      box-shadow: 0 .2cqw .15cqw #20252377, inset 0 .12cqw .12cqw #f2f4f288;
+    }
+
+    .page--right .notebook-header { justify-content: flex-end; }
+    .page--right .header-box { flex: 0 0 auto; width: 9cqw; }
+    .page--right .header-box > span { text-align: right; }
+    .page--right .status.header-box-inner { justify-content: flex-end; padding: 0 .65cqw; }
+
+    .home-note { display: grid; place-items: center; text-align: center; line-height: 1; font-size: 1.65cqw; }
+    .home-note span { transform: translateY(.2cqw); }
+
+    /* Bring both headers closer to the upper edge of the paper. */
+    .notebook-header { transform: translateY(-2.7cqw); }
+
+    /* Matching wider grid fields with a continuous outer boundary. */
+    .page::before {
+      left: -1.5cqw;
+      right: -1.5cqw;
+      border: 1px solid var(--sheet-grid);
+    }
+    .page--left::before { background-position: -4.5cqw 0; }
+    .page--right::before { background-position: -50.2cqw 0; }
+
+    /* Exactly 35 × 35 complete, equal squares on each page. */
+    .page::before {
+      top: 7%;
+      bottom: auto;
+      left: 50%;
+      right: auto;
+      width: 40.25cqw;
+      height: 40.25cqw;
+      transform: translateX(-50%);
+      border: 0;
+      outline: 1px solid var(--sheet-grid);
+      background-position: 0 0;
+    }
+    .page--left::before, .page--right::before { background-position: 0 0; }
+
+    /* One stroke per grid edge, with whole cells down to the page footer. */
+    .page::before {
+      box-sizing: content-box;
+      height: 47.15cqw; /* 41 rows of 1.15cqw */
+      border: 0;
+      border-top: 1px solid var(--sheet-grid);
+      border-left: 1px solid var(--sheet-grid);
+      outline: none;
+      background-image:
+        linear-gradient(to right, transparent calc(100% - 1px), var(--sheet-grid) calc(100% - 1px)),
+        linear-gradient(to bottom, transparent calc(100% - 1px), var(--sheet-grid) calc(100% - 1px));
+    }
+
+    .page-number {
+      bottom: auto;
+      top: calc(55.85% + 23.575cqw);
+      transform: translateY(-50%);
+    }
+
+    /* Align page numbers with the outside edges of the 40.25cqw grid. */
+    .page--left .page-number { left: -1.375cqw; }
+    .page--right .page-number { right: -1.375cqw; }
+
+    /* Match each header to the full width of its grid. */
+    .notebook-header { position: relative; left: -1.375cqw; width: 40.25cqw; }
+
+    .header-lines--datetime > div { gap: .8cqw; }
+    /* One grid column wide, spanning both header rows. */
+    .header-lines--datetime { position: relative; }
+    .header-lines--datetime::before {
+      content: "";
+      position: absolute;
+      /* The grid's 1px border sits just outside its content edge. */
+      left: -1px;
+      top: 0;
+      bottom: 0;
+      width: var(--grid-cell);
+      background: #000;
+      border: 1px solid #000;
+      pointer-events: none;
+    }
+    /* Start the first rule after the box so it does not divide its interior. */
+    .header-lines--datetime > div:first-child { position: relative; border-bottom-color: transparent; }
+    .header-lines--datetime > div:first-child::after {
+      content: "";
+      position: absolute;
+      left: var(--grid-cell);
+      right: 0;
+      bottom: -1px;
+      border-bottom: 1px solid currentColor;
+      pointer-events: none;
+    }
+    .field-label { position: relative; flex: 0 0 5.6cqw; margin-left: calc(var(--grid-cell) + .5cqw); padding-right: .5cqw; font-size: 1.35cqw; opacity: .8; }
+    .field-label::after { content: ":"; position: absolute; right: 0; }
+
+    /* Labels sit just above the rules; the note box uses the remaining width. */
+    .header-lines--datetime > div { align-items: flex-end; padding-bottom: .15cqw; }
+    .header-lines--datetime .field-label { font-size: 1.65cqw; line-height: 1; transform: translateY(.5cqw); }
+    .header-lines--datetime > div > span:not(.field-label) { font-size: 1.65cqw; font-weight: 700; line-height: 1; transform: translateY(.5cqw); }
+    .page--left .header-lines { width: 66%; }
+    .page--left .header-box { flex: 1; }
+
+    .calendar { position: absolute; top: 17%; left: 4%; width: 92%; color: var(--sheet-ink); font-family: "Just Another Hand", cursive; }
+    .calendar-heading { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid currentColor; padding: 0 .4cqw .3cqw; font-size: 1.7cqw; }
+    .calendar-heading strong { font-size: 1.55cqw; font-weight: 400; }
+    .calendar table { width: 100%; border-collapse: collapse; text-align: center; font-size: 1.5cqw; }
+    .calendar th { font-weight: 700; opacity: .7; height: 2.3cqw; }
+    .calendar td { width: 14.285%; height: 3.1cqw; }
+    .calendar-today { display: inline-grid; place-items: center; width: 2.3cqw; height: 2.3cqw; border: .5px solid currentColor; border-radius: 50%; }
+
+    /* Start the calendar at the work area's upper-left grid boundary. */
+    .calendar {
+      top: calc(7% + 1.15cqw);
+      left: -.225cqw;
+      width: 37.95cqw;
+      border: 1px solid var(--sheet-ink);
+      background: transparent;
+    }
+    .calendar-heading { padding: .4cqw .7cqw; }
+    .calendar th, .calendar td { border-right: 1px solid var(--sheet-ink); border-bottom: 1px solid var(--sheet-ink); }
+    .calendar tr > :last-child { border-right: 0; }
+    .calendar tbody tr:last-child td { border-bottom: 0; }
+
+    /* Calendar boundaries follow whole 1.15cqw grid cells. */
+    .calendar { width: 24.15cqw; border: 0; }
+    .calendar-heading {
+      box-sizing: border-box;
+      height: 2.3cqw;
+      padding: 0 .5cqw;
+      border: 0;
+      align-items: center;
+    }
+    .calendar table { table-layout: fixed; border-collapse: collapse; }
+    .calendar th, .calendar td { box-sizing: border-box; padding: 0; border: 0; }
+    .calendar th { height: 2.3cqw; }
+    .calendar td { height: 3.45cqw; }
+    .calendar tr > :last-child, .calendar tbody tr:last-child td { border: 0; }
+    .calendar-heading, .calendar th, .calendar td { outline: 1px solid var(--sheet-ink); outline-offset: -1px; }
+
+    /* Sketch-like strokes and Indonesian weekend / national-holiday colors. */
+    .calendar { --calendar-red: #9b4945; }
+    .calendar thead th:nth-child(6), .calendar thead th:nth-child(7),
+    .calendar tbody td:nth-child(6), .calendar tbody td:nth-child(7),
+    .calendar .national-holiday { color: var(--calendar-red); opacity: 1; }
+    .calendar-heading, .calendar th, .calendar td {
+      outline-color: var(--sheet-ink);
+      outline-style: solid;
+      border-radius: 1px 2px 1px 2px;
+    }
+    .calendar th:nth-child(even), .calendar td:nth-child(even) { border-radius: 2px 1px 2px 1px; }
+
+    /* Sketch just the strokes, leaving text and the underlying grid crisp. */
+    .calendar-heading, .calendar th, .calendar td { position: relative; outline: none; border-radius: 0; }
+    .calendar-heading::after, .calendar th::after, .calendar td::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 0;
+      border-top: 1px solid var(--sheet-ink);
+      border-left: 1px solid var(--sheet-ink);
+      border-radius: 0;
+      filter: none;
+      pointer-events: none;
+    }
+    .calendar-heading::after, .calendar tr > :last-child::after { border-right: 1px solid var(--sheet-ink); }
+    .calendar tbody tr:last-child td::after { border-bottom: 1px solid var(--sheet-ink); }
+    .calendar { top: calc(7% + 1.15cqw + 1px); left: calc(-.225cqw + 1px); }
+
+    /* Keep the table strokes on the grid and the same dark ink color. */
+    .calendar-heading::after, .calendar th::after, .calendar td::after {
+      border-color: var(--sheet-ink) !important;
+    }
+    .page::before {
+      border-color: var(--sheet-grid);
+      background-image:
+        linear-gradient(to right, transparent calc(100% - 1px), var(--sheet-grid) calc(100% - 1px)),
+        linear-gradient(to bottom, transparent calc(100% - 1px), var(--sheet-grid) calc(100% - 1px));
+    }
+
+    /* Fixed grid-cell dimensions avoid native table sizing drift. */
+    .calendar { left: calc(-.225cqw + .5px); }
+    .calendar table, .calendar thead, .calendar tbody { display: block; }
+    .calendar tr { display: grid; grid-template-columns: repeat(7, 3.45cqw); }
+    .calendar thead tr { height: 2.3cqw; }
+    .calendar tbody tr { height: 2.3cqw; }
+    .calendar th, .calendar td { display: grid; place-items: center; width: auto; height: 100%; }
+
+    /* Optical vertical centering for the handwriting font. */
+    .calendar th, .calendar td, .calendar-today { line-height: 1; }
+    .calendar-label, .calendar-heading > span, .calendar-heading > strong { display: inline-block; transform: translateY(.16cqw); }
+
+    .calendar-heading::after { display: none; }
+    .calendar-heading > span, .calendar-heading strong { font-size: 1.9cqw; font-weight: 700; }
+
+    /* Fade only weekday labels, never the header-cell strokes. */
+    .calendar th { opacity: 1; }
+    .calendar th .calendar-label { opacity: .7; }
+    .calendar th:nth-child(6) .calendar-label,
+    .calendar th:nth-child(7) .calendar-label { opacity: 1; }
+
+    .calendar-today { width: 1.7cqw; height: 1.7cqw; }
+
+    /* Subtle page grid; calendar strokes remain dark and legible. */
+    .page::before {
+      border-color: color-mix(in srgb, var(--sheet-grid), transparent 45%);
+      background-image:
+        linear-gradient(to right, transparent calc(100% - .6px), color-mix(in srgb, var(--sheet-grid), transparent 45%) calc(100% - .6px)),
+        linear-gradient(to bottom, transparent calc(100% - .6px), color-mix(in srgb, var(--sheet-grid), transparent 45%) calc(100% - .6px));
+    }
+    .calendar td.adjacent-month .calendar-label { opacity: .38; }
+
+    .calendar th .calendar-label { opacity: 1; }
+    .calendar td .calendar-label { font-size: 1.2cqw; }
+
+    /* Expand the book so its cover reaches the camera area. */
+    .binder { transform: translateX(2.4%) scale(1.02, .94); transform-origin: center; }
+    /* Match side margins to the 3% screen-height margin above the paper. */
+    .screen { container-type: size; }
+    .cover { left: calc(2.2% - 3cqh - .6cqw); right: calc(7% - 3cqh - .6cqw); top: -.6cqw; bottom: -.6cqw; }
+
+    .tab, .tab-add { border-radius: 0; }
+
+    /* Home is a separate divider on the outside of the left page. */
+    .tab.tab--home {
+      position: absolute;
+      top: 3%;
+      left: calc(2.2% - 2.9cqw);
+      width: 2.9cqw;
+      height: calc((94% - 3cqw) / 5);
+      padding: 0;
+      writing-mode: vertical-rl;
+    }
+
+    /* The first divider starts at the top; the invisible anchor marks the left edge. */
+    .home-tab-anchor { position: absolute; left: calc(2.2% - 2.9cqw); top: 3%; width: 2.9cqw; height: 0; pointer-events: none; }
+    .tabs { --tab-overlap: calc(var(--grid-cell) / 2); }
+    .tabs .tab {
+      flex: 0 0 calc((100% - 6cqw + (var(--right-tab-slots, 5) - 1) * var(--tab-overlap)) / var(--right-tab-slots, 5));
+    }
+
+    /* Align dark strokes with the trailing edge of the fine page-grid lines. */
+    .calendar { left: calc(-.225cqw - .1px); top: calc(7% + 1.15cqw + .4px); }
+
+    .holiday-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font: 1.6cqw/1 system-ui, sans-serif; color: #9b4945; opacity: .25; pointer-events: none; }
+    .national-holiday .calendar-label { position: relative; z-index: 1; }
+    .holiday-key { display: flex; flex-direction: column; gap: .25cqw; margin-top: .6cqw; color: #9b4945; font: 1.15cqw/1.1 "Just Another Hand", cursive; }
+    .holiday-key:empty { display: none; }
+
+    .month-nav { display: flex; align-items: center; gap: .35cqw; }
+    .month-nav strong { font-size: 1.9cqw; font-weight: 700; line-height: 1; transform: translateY(.16cqw); white-space: nowrap; }
+    .month-arrow { display: grid; place-items: center; width: 1.8cqw; height: 1.8cqw; padding: 0; border: 1px solid var(--sheet-ink); border-radius: 40% 45% 38% 44%; background: transparent; color: var(--sheet-ink); font: 1.7cqw/1 Georgia, serif; cursor: pointer; }
+    .month-arrow:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+
+    .calendar-title { display: flex; align-items: center; gap: .25cqw; }
+    .calendar-title > span { font-size: 1.9cqw; font-weight: 700; line-height: 1; transform: translateY(.16cqw); }
+    .month-arrow { border: 0; border-radius: 0; }
+
+    .calendar-heading > strong { margin-left: auto; text-align: right; white-space: nowrap; }
+
+    .month-letter { display: inline-block; }
+
+
+
+    .calendar td { overflow: hidden; }
+
+    .today-button { width: 1.35cqw; transform: translate(var(--dot-x, 0px), var(--dot-y, 0px)); }
+    .today-button svg { display: block; width: .75cqw; height: .75cqw; }
+
+    .month-arrow:not(.today-button) { font-weight: 700; transform: translateX(var(--arrow-x, 0px)); }
+
+    .calendar-controls { display: flex; align-items: center; gap: .25cqw; transform: translateX(1.15cqw); }
+
+    /* A fine black outline and centered labels on each tab. */
+    .tab, .tab-add { border: 1px solid #171717; padding: 0; text-align: center; }
+    .tab { display: grid; place-items: center; }
+    .tab-add { display: grid; place-items: center; }
+    .tab.is-active, .tab.tab--home.is-active { border-color: #171717; }
+
+    /* Open the edge touching the sheet and center the tab labels. */
+    .tabs .tab, .tabs .tab-add { border-left: 0; }
+    .tab.tab--home { border-right: 0; }
+    .tab, .tab-add { display: grid; place-items: center; padding: 0; text-align: center; }
+
+    /* Icons precede the vertical labels, centered as one group. */
+    .tab, .tab.tab--home {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: .25cqw;
+      writing-mode: horizontal-tb;
+    }
+    .tab-label { display: block; writing-mode: vertical-rl; line-height: 1; font-size: 1.55cqw; font-weight: 400; }
+    .tabs .tab-label { transform: translateX(-.35cqw); }
+
+    .tab, .tab.is-active, .tab.tab--home.is-active, .tab-add { color: #1b1b1b !important; }
+
+    /* Draw continuous table lines as a single overlay, not per-cell borders. */
+    .calendar table { position: relative; }
+    .calendar th::after, .calendar td::after { display: none; }
+    .calendar table::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--sheet-ink) 0 1px, transparent 1px),
+        linear-gradient(to bottom, var(--sheet-ink) 0 1px, transparent 1px);
+      background-size: 3.45cqw 2.3cqw;
+      box-shadow: inset -1px 0 var(--sheet-ink), inset 0 -1px var(--sheet-ink);
+    }
+
+    /* Holidays: make the symbol prominent and place the date in the first grid square. */
+    .holiday-icon { font-size: 1.8cqw; opacity: .7; }
+    .calendar td.national-holiday .calendar-label {
+      position: absolute;
+      top: .3cqw;
+      left: .1cqw;
+      width: 1.15cqw;
+      height: 1.15cqw;
+      display: grid;
+      place-items: center;
+      translate: none;
+      transform: none;
+      line-height: 1;
+      font-size: .9cqw;
+      font-weight: 700;
+      z-index: 1;
+    }
+
+    .calendar td:not(.national-holiday) .calendar-label {
+      position: relative;
+      top: .25cqw;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      line-height: 1;
+      transform: none;
+    }
+
+    .calendar-today {
+      position: absolute;
+      top: calc(50% + .08cqw);
+      left: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+    }
+    .national-holiday .calendar-today { position: static; transform: none; place-self: center; }
+
+    .calendar td:not(.national-holiday) .calendar-today .calendar-label { top: .33cqw; }
+
+    /* Digital clock occupies the grid above the calendar. */
+    .digital-clock {
+      position: absolute;
+      top: calc(7% + 1.15cqw + .4px);
+      left: calc(-.225cqw - .1px);
+      width: 24.15cqw;
+      height: 4.6cqw;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      color: var(--sheet-ink);
+      font: 1.9cqw/1 "Just Another Hand", cursive;
+    }
+    .digital-clock > span {
+      height: 2.3cqw;
+      display: flex;
+      align-items: center;
+      padding-left: .5cqw;
+      font-weight: 700;
+      transform: translateY(.16cqw);
+    }
+    .digital-clock strong { display: flex; align-items: center; height: 2.3cqw; padding-left: .5cqw; font-size: 2.5cqw; font-weight: 400; line-height: 1; transform: translateY(.4cqw); }
+    .calendar { top: calc(7% + 6.9cqw + .4px); }
+
+    /* 10 CSS px per cell, scaled down only when the preview is narrow. */
+    .screen {
+      --grid-cell: min(10px, 1.15cqw);
+      --grid-width: min(360px, 41.4cqw);
+      --grid-height: min(400px, 46cqw);
+      --grid-half-width: min(180px, 20.7cqw);
+      --grid-table-width: min(210px, 24.15cqw);
+      --grid-column: min(30px, 3.45cqw);
+      --grid-row: min(20px, 2.3cqw);
+    }
+    .page::before {
+      width: var(--grid-width);
+      height: var(--grid-height);
+      background-size: var(--grid-cell) var(--grid-cell);
+    }
+    /* Add one column toward the spine; keep both outer edges in place. */
+    .page--left::before { left: calc(50% + var(--grid-cell) / 2); }
+    .page--right::before { left: calc(50% - var(--grid-cell) / 2); }
+    .notebook-header { width: var(--grid-width); }
+    .page--left .notebook-header { left: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
+    /* The note box ends one grid column before the page-one grid's right edge. */
+    .page--left .header-box { margin-right: var(--grid-cell); }
+    .page--right .notebook-header { left: calc(50% - var(--grid-half-width) - var(--grid-cell) / 2); }
+    .page--left .page-number { left: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
+    .page--right .page-number { right: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
+    .page-number { top: calc(55.85% + min(200px, 23cqw)); }
+    .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw) - .1px); width: var(--grid-table-width); }
+    .digital-clock { top: calc(7% + var(--grid-cell) + .4px); height: min(40px, 4.6cqw); }
+    .digital-clock > span, .digital-clock strong { height: var(--grid-row); }
+    .calendar { top: calc(7% + min(60px, 6.9cqw) + .4px); }
+    .calendar-heading, .calendar thead tr, .calendar tbody tr { height: var(--grid-row); }
+    .calendar tr { grid-template-columns: repeat(7, var(--grid-column)); }
+    .calendar table::after { background-size: var(--grid-column) var(--grid-row); }
+    .calendar td.national-holiday .calendar-label { width: var(--grid-cell); height: var(--grid-cell); }
+
+    /* Seven empty three-grid-wide cells under the clock heading. */
+    .clock-slots { display: block; position: relative; width: var(--grid-table-width); height: var(--grid-row); border-collapse: collapse; }
+    .clock-slots tbody { display: block; }
+    .clock-slots tr { display: grid; grid-template-columns: repeat(7, var(--grid-column)); height: var(--grid-row); }
+    .clock-slots td { display: block; padding: 0; }
+    .clock-slots::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, var(--sheet-ink) 0 1px, transparent 1px),
+        linear-gradient(to bottom, var(--sheet-ink) 0 1px, transparent 1px);
+      background-size: var(--grid-column) var(--grid-row);
+      box-shadow: inset -1px 0 var(--sheet-ink), inset 0 -1px var(--sheet-ink);
+    }
+
+    .clock-slots td { display: grid; place-items: center; color: var(--sheet-ink); }
+    .clock-value { display: grid; width: 100%; height: 100%; place-items: center; text-align: center; font: 700 1.5cqw/1 "Just Another Hand", cursive; transform: translateY(.25cqw); }
+
+    /* Table strokes start at each track edge and are 1px wide. Their centers,
+       and hence the centers between them, are half a stroke past the track edge. */
+    .clock-tool { display: grid; place-items: center; width: 1.6cqw; height: 1.6cqw; color: var(--sheet-ink); transform: translate(.5px, .5px); }
+    .clock-tool svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+
+    .calendar td[data-holiday] { cursor: pointer; }
+    .calendar td[data-holiday]:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: -2px; }
+    .holiday-popup {
+      position: absolute;
+      z-index: 5;
+      width: min(180px, 19cqw);
+      padding: .8cqw 2cqw .7cqw .8cqw;
+      display: flex;
+      flex-direction: column;
+      gap: .2cqw;
+      border: 1px solid var(--sheet-ink);
+      border-radius: .3cqw;
+      background: var(--sheet);
+      color: var(--sheet-ink);
+      box-shadow: 0 .3cqw .8cqw #00000033;
+      font: 1.4cqw/1.1 "Just Another Hand", cursive;
+    }
+    .holiday-popup[hidden] { display: none; }
+    .holiday-popup-date { font-size: 1.5cqw; }
+    .holiday-popup-close { position: absolute; top: .15cqw; right: .35cqw; border: 0; background: transparent; color: inherit; font: 1.6cqw/1 sans-serif; cursor: pointer; }
+
+    /* The popup occupies four date columns and exactly one calendar row. */
+    .holiday-popup {
+      width: min(120px, 13.8cqw);
+      height: var(--grid-row);
+      padding: 0 2cqw 0 .45cqw;
+      justify-content: center;
+      gap: 0;
+      border-radius: 0;
+    }
+    .holiday-popup-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; transform: translateY(.08cqw); }
+    .holiday-popup-close { top: 50%; right: .1cqw; padding: 0; transform: translateY(-50%); }
+
+    /* One red event label per calendar row, with aligned separators. */
+    .holiday-popup { padding: 0; display: block; }
+    .holiday-popup[hidden] { display: none; }
+    .holiday-popup-list { position: absolute; inset: 0; display: grid; grid-auto-rows: var(--popup-row-height); }
+    .holiday-popup-name {
+      display: flex;
+      align-items: center;
+      padding: 0 2cqw 0 .45cqw;
+      color: #9b4945;
+      font-size: 1.2cqw;
+      transform: none;
+    }
+    .holiday-popup-name + .holiday-popup-name { border-top: 1px solid var(--sheet-ink); }
+    .holiday-popup-close { z-index: 1; top: calc(var(--popup-row-height) / 2); }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 16px;
+      }
+
+      .device {
+        width: 94vw;
+      }
+    }
+    /* Keep the device centered in the first viewport; specifications scroll below it. */
+    body { display: block; min-height: 100vh; padding: 0; overflow-x: hidden; overflow-y: auto; }
+    .stage { min-height: 100svh; padding: clamp(22px, 5vw, 72px); }
+    .specs {
+      position: relative;
+      z-index: 1;
+      width: min(1040px, calc(100% - 40px));
+      margin: 0 auto 72px;
+      padding: clamp(24px, 4vw, 48px);
+      border: 1px solid #b9ad9b;
+      border-radius: 18px;
+      background: #fffaf2;
+      color: #342f29;
+      box-shadow: 0 16px 42px #40382b18;
+      font: 15px/1.6 system-ui, -apple-system, sans-serif;
+    }
+    .specs-kicker { margin: 0 0 4px; color: #5a725d; font-size: 12px; font-weight: 700; letter-spacing: .13em; text-transform: uppercase; }
+    .specs h1 { margin: 0; font: 400 clamp(27px, 3vw, 38px)/1.15 Georgia, serif; }
+    .specs-intro { margin: 10px 0 28px; max-width: 72ch; color: #625b50; }
+    .specs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .spec-card { min-width: 0; padding: 18px; border: 1px solid #ded4c6; border-radius: 10px; background: #fffdf8; }
+    .spec-card h2 { margin: 0 0 10px; font-size: 16px; }
+    .spec-card dl { margin: 0; }
+    .spec-card dl > div { padding: 7px 0; border-top: 1px solid #eee6d9; }
+    .spec-card dt { font-weight: 700; }
+    .spec-card dd { margin: 1px 0 0; color: #5d584f; }
+    .spec-card p, .spec-card ul { margin: 0; color: #5d584f; }
+    .spec-card ul { padding-left: 20px; }
+    .spec-card li + li { margin-top: 6px; }
+    .spec-card code { font-size: .92em; color: #334c3c; overflow-wrap: anywhere; }
+    .spec-note { margin: 22px 0 0; padding: 14px 16px; border-left: 3px solid #78947b; background: #edf2e9; color: #435244; }
+    @media (max-width: 640px) {
+      body { padding: 0; }
+      .stage { padding: 16px; }
+      .specs-grid { grid-template-columns: 1fr; }
+    }
+    /* Leave room for the start of the specifications in the first viewport. */
+    .stage { min-height: 0; height: 72svh; padding: clamp(12px, 2vh, 24px); }
+    .stage .device { width: min(92vw, 1040px, calc(115.2svh - clamp(38.4px, 6.4vh, 76.8px))); }
+    /* Fixed device area; only the specification panel scrolls. */
+    html, body { height: 100%; }
+    body { display: flex; flex-direction: column; height: 100svh; min-height: 0; overflow: hidden; }
+    .stage { flex: 0 0 65svh; height: 65svh; }
+    .stage .device { width: min(92vw, 1040px, calc(104svh - clamp(38.4px, 6.4vh, 76.8px))); }
+    .specs {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin: 0 auto 16px;
+      padding: clamp(16px, 2vw, 24px);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .specs h1 { font-size: clamp(21px, 2vw, 27px); }
+    .specs-kicker { font-size: 10px; }
+    .specs-intro { margin: 6px 0 16px; }
+    .specs-grid { gap: 10px; }
+    .spec-card { padding: 12px; }
+    .spec-card h2 { font-size: 13px; margin-bottom: 6px; }
+    .spec-card dl > div { padding: 5px 0; }
+    .spec-note { margin-top: 14px; padding: 10px 12px; }
+    /* Extend the add tab inward, keeping its outer edge and plus aligned. */
+    .tabs .tab-add { width: calc(100% + .8cqw); align-self: flex-end; }
+    .tab-add-icon { display: block; line-height: 1; transform: translate(.4cqw, .2cqw); }
+    /* Each upper divider sits in front of the next; + remains a separate size. */
+    .tabs .tab + .tab { margin-top: calc(-1 * var(--tab-overlap)); }
+    .tabs .tab + .tab-add { margin-top: 0; }
+    /* Weather sits right of the clock and calendar, all inside page-one grid. */
+    .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw) - .1px); }
+    .weather {
+      position: absolute;
+      top: calc(7% + var(--grid-cell) + .4px);
+      left: calc(50% + min(55px, 6.325cqw) - .1px);
+      width: min(120px, 13.8cqw); /* Twelve grid columns. */
+      color: var(--sheet-ink);
+      font-family: "Just Another Hand", cursive;
+    }
+    .weather h2 { display: flex; align-items: center; height: var(--grid-row); margin: 0; padding-left: .5cqw; font-size: 1.9cqw; font-weight: 700; line-height: 1; transform: translateY(.16cqw); }
+    .weather-body { display: flex; flex-direction: column; align-items: center; padding-top: .6cqw; text-align: center; }
+    .weather-body svg { width: 4cqw; height: 4cqw; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    .weather-body strong { font-size: 3cqw; font-weight: 400; line-height: 1; }
+    .weather-body span { font-size: 1.45cqw; line-height: 1.1; }
+    .weather-body small { margin-top: .3cqw; font: .85cqw/1 system-ui, sans-serif; opacity: .65; }
+    /* Weather content gets a grid-aligned outline, like the clock and calendar. */
+    .weather-body { position: relative; height: min(90px, 10.35cqw); }
+    .weather-body::after {
+      content: "";
+      position: absolute;
+      inset: 0 -1px -1px 0;
+      border: 1px solid var(--sheet-ink);
+      pointer-events: none;
+    }
+    /* Three 4-by-2-grid forecast cells share the weather box's bottom stroke. */
+    .weather-columns { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); height: calc(2 * var(--grid-cell)); }
+    .weather-columns::after { content: ""; position: absolute; inset: 0 -1px -1px 0; border: 1px solid var(--sheet-ink); pointer-events: none; }
+    /* Daily forecasts: three two-grid-high rows across the full width. */
+    .weather-extra-rows { position: relative; display: grid; grid-template-rows: repeat(3, 1fr); height: calc(6 * var(--grid-cell)); }
+    .weather-extra-rows::after { content: ""; position: absolute; inset: 0 -1px -1px 0; border: 1px solid var(--sheet-ink); pointer-events: none; }
+    .weather-extra-row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; }
+    .daily-text { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; white-space: nowrap; font: 1.45cqw/1 "Just Another Hand", cursive; }
+    .daily-text .ink-text { transform: translate(var(--forecast-ink-x, 0px), var(--forecast-ink-y, 0px)); }
+    .weather-extra-row + .weather-extra-row::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--sheet-ink); pointer-events: none; }
+    .weather-column { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-width: 0; }
+    /* Draw separators without consuming any of the 4-grid-wide cell. */
+    .weather-column + .weather-column::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--sheet-ink); pointer-events: none; }
+    .forecast-time, .forecast-icon-slot { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; }
+    .forecast-time { font: 1.35cqw/1 "Just Another Hand", cursive; white-space: nowrap; }
+    .forecast-time .ink-text { transform: translate(var(--forecast-ink-x, 0px), var(--forecast-ink-y, 0px)); }
+    .forecast-icon { width: 1.8cqw; height: 1.8cqw; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transform: translate(.5px, .5px); }
+    .forecast-icon[hidden] { display: none; }
+    .forecast-icon-slot .forecast-placeholder { font: 1.35cqw/1 "Just Another Hand", cursive; }
+
+    .weather-body { padding-top: .2cqw; }
+    .weather-body svg { width: 3.3cqw; height: 3.3cqw; }
+    .weather-body strong { font-size: 2.5cqw; }
+    .weather-body span { font-size: 1.15cqw; }
+    .weather-body small { margin-top: .15cqw; font-size: .7cqw; }
+    .weather-refresh { position: relative; z-index: 1; margin-top: .2cqw; padding: .1cqw .35cqw; border: 1px solid currentColor; background: var(--sheet); color: var(--sheet-ink); font: 1cqw/1.1 "Just Another Hand", cursive; cursor: pointer; }
+    .weather-refresh:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
+    .weather-refresh:disabled { opacity: .6; cursor: wait; }
+    .weather-body .weather-city { font: 1.15cqw/1 "Just Another Hand", cursive; white-space: nowrap; }
+    .weather-status:empty { display: none; }
+    .weather-refresh {
+      position: absolute;
+      z-index: 2;
+      top: calc(var(--grid-cell) - .8cqw);
+      right: calc(var(--grid-cell) - .8cqw);
+      display: grid;
+      place-items: center;
+      width: 1.6cqw;
+      height: 1.6cqw;
+      margin: 0;
+      padding: .12cqw;
+      border: 0;
+      background: transparent;
+    }
+    .weather-body .weather-refresh svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .weather-refresh { transform: translate(var(--refresh-x, 0px), var(--refresh-y, 0px)); }
+    /* Draw all grid edges and interior lines with the same fine stroke. */
+    .page::before {
+      border: 0;
+      background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--sheet-grid), transparent 45%) 0 .6px, transparent .6px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--sheet-grid), transparent 45%) 0 .6px, transparent .6px),
+        linear-gradient(to left, color-mix(in srgb, var(--sheet-grid), transparent 45%) 0 .6px, transparent .6px),
+        linear-gradient(to top, color-mix(in srgb, var(--sheet-grid), transparent 45%) 0 .6px, transparent .6px);
+      background-size: var(--grid-cell) var(--grid-cell), var(--grid-cell) var(--grid-cell), 100% 100%, 100% 100%;
+    }
+    .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw)); }
+    .digital-clock { top: calc(7% + var(--grid-cell)); }
+    .calendar { top: calc(7% + min(60px, 6.9cqw)); }
+    .weather { left: calc(50% + min(55px, 6.325cqw)); top: calc(7% + var(--grid-cell)); }
+    /* The outer grid edge is a real border; inner lines remain a subtle pattern. */
+    .page::before {
+      top: calc(7% - 1px);
+      border: 1px solid color-mix(in srgb, var(--sheet-grid), transparent 45%);
+      background-image:
+        linear-gradient(to right, transparent calc(100% - .6px), color-mix(in srgb, var(--sheet-grid), transparent 45%) calc(100% - .6px)),
+        linear-gradient(to bottom, transparent calc(100% - .6px), color-mix(in srgb, var(--sheet-grid), transparent 45%) calc(100% - .6px));
+      background-size: var(--grid-cell) var(--grid-cell);
+    }
+    /* A 1px outer border and 0.5px internal grid with the same color. */
+    .page::before {
+      --grid-stroke: color-mix(in srgb, var(--sheet-grid), transparent 45%);
+      border-color: var(--grid-stroke);
+      background-image:
+        repeating-linear-gradient(to right, transparent 0 calc(var(--grid-cell) - .5px), var(--grid-stroke) calc(var(--grid-cell) - .5px) var(--grid-cell)),
+        repeating-linear-gradient(to bottom, transparent 0 calc(var(--grid-cell) - .5px), var(--grid-stroke) calc(var(--grid-cell) - .5px) var(--grid-cell));
+      background-size: calc(100% - .5px) calc(100% - .5px);
+      background-repeat: no-repeat;
+    }
+    /* Clock, calendar, and weather outlines use consistent 1px strokes. */
+    .calendar table::after, .clock-slots::after {
+      background-image:
+        linear-gradient(to right, var(--sheet-ink) 0 1px, transparent 1px),
+        linear-gradient(to bottom, var(--sheet-ink) 0 1px, transparent 1px);
+      box-shadow: inset -1px 0 var(--sheet-ink), inset 0 -1px var(--sheet-ink);
+    }
+    .weather-body::after { border-width: 1px; }
+    /* Diagonal hatching outside the right and bottom edges, as in the kit. */
+    .weather-surface { position: relative; }
+    .clock-slots::before, .calendar table::before, .weather-surface::after, .app-search::before {
+      content: "";
+      position: absolute;
+      /* The table's outline extends 1px beyond its layout box. */
+      inset: 0 -2.5px -2.5px 0;
+      /* Paint only the narrow exposed strips; the outer contour covers their ends. */
+      background:
+        linear-gradient(var(--sheet-ink), var(--sheet-ink)) right / .5px 100% no-repeat,
+        linear-gradient(var(--sheet-ink), var(--sheet-ink)) bottom / 100% .5px no-repeat,
+        linear-gradient(45deg, transparent calc(50% - .25px), var(--sheet-ink) calc(50% - .25px) calc(50% + .25px), transparent calc(50% + .25px)) top right / 1.5px 1.5px no-repeat,
+        linear-gradient(45deg, transparent calc(50% - .25px), var(--sheet-ink) calc(50% - .25px) calc(50% + .25px), transparent calc(50% + .25px)) bottom left / 1.5px 1.5px no-repeat,
+        /* Anchor each pattern at its table corner: right/top and left/bottom. */
+        repeating-linear-gradient(225deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
+        repeating-linear-gradient(45deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
+      clip-path: polygon(calc(100% - 1.5px) 0, 100% 1.5px, 100% 100%, 1.5px 100%, 0 calc(100% - 1.5px), calc(100% - 1.5px) calc(100% - 1.5px));
+      pointer-events: none;
+    }
+    /* Keep popup event rows on the same tracks as the calendar cells. */
+    .holiday-popup-list { inset: -1px; grid-auto-rows: var(--popup-row-height); }
+    .holiday-popup-name { height: var(--popup-row-height); box-sizing: border-box; }
+    /* Draw the popup's bottom line directly on the calendar row boundary. */
+    .holiday-popup { border-bottom: 0; box-shadow: none; }
+    .holiday-popup::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: -1px;
+      right: -1px;
+      height: 1px;
+      background: var(--sheet-ink);
+      pointer-events: none;
+    }
+    .holiday-popup.at-calendar-bottom::after { top: calc(100% - 1px); }
+    .holiday-popup { border: 1px solid var(--sheet-ink); box-shadow: none; }
+    .holiday-popup::after { display: none; }
+    /* Match the popup border-box to whole table rows and center each label. */
+    .holiday-popup-list {
+      inset: 0;
+      grid-auto-rows: auto;
+      grid-template-rows: repeat(var(--popup-event-count, 1), minmax(0, 1fr));
+    }
+    .holiday-popup-name { height: auto; min-height: 0; align-items: center; }
+    .holiday-popup-name > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transform: translateY(.1cqw); }
+    .holiday-popup-close { font-size: min(9px, 1.6cqw); }
+
+    .holiday-popup { box-sizing: border-box; }
+    /* Center each 1px component stroke over the 0.5px grid stroke. */
+    .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw) - .75px); }
+    .digital-clock { top: calc(7% + var(--grid-cell) - .75px); }
+    .calendar { top: calc(7% + min(60px, 6.9cqw) - .75px); }
+    .weather { left: calc(50% + min(55px, 6.325cqw) - .75px); top: calc(7% + var(--grid-cell) - .75px); }
+    .digital-clock, .calendar { transform: translate(var(--component-x, 0px), var(--component-y, 0px)); }
+    /* Put right and bottom strokes on the grid boundary, not inside the last cell. */
+    .calendar table::after, .clock-slots::after { inset: 0 -1px -1px 0; }
+    .weather { transform: translate(var(--component-x, 0px), var(--component-y, 0px)); }
+    /* Optical centering for the hand-drawn calendar labels. */
+    .calendar th .calendar-label { transform: translateY(.26cqw); }
+    .calendar td:not(.national-holiday) .calendar-label { top: .35cqw; }
+    .calendar td:not(.national-holiday) .calendar-today .calendar-label { top: .43cqw; }
+    /* Center the visible handwriting in each table cell using measured font metrics. */
+    .clock-value { transform: translateY(var(--ink-shift, 0px)); }
+    .calendar th .calendar-label,
+    .calendar td:not(.national-holiday) .calendar-label,
+    .calendar td:not(.national-holiday) .calendar-today .calendar-label {
+      position: relative;
+      top: 0;
+      transform: translateY(var(--ink-shift, 0px));
+    }
+    .calendar td.national-holiday .calendar-label {
+      top: 0;
+      left: 0;
+      transform: translateY(var(--ink-shift, 0px));
+    }
+    /* Center the complete calendar header within its two-grid-high area. */
+    .calendar-heading { height: var(--grid-row); align-items: center; }
+    .calendar-title, .calendar-controls { height: 100%; align-items: center; }
+    .calendar-title > span, .calendar-heading > strong {
+      line-height: 1;
+      transform: translateY(var(--ink-shift, 0px));
+    }
+    .month-arrow:not(.today-button) { transform: translate(var(--arrow-x, 0px), calc(var(--ink-shift, 0px) + .1px)); }
+    .ink-text { display: inline-block; white-space: nowrap; line-height: 1; }
+    .ink-baseline { display: inline-block; width: 0; height: 0; margin: 0; padding: 0; vertical-align: baseline; }
+    /* A holiday occurring today has its ring around the same first grid square. */
+    .national-holiday .calendar-today {
+      position: absolute;
+      left: calc(var(--grid-cell) / 2 + .5px);
+      top: calc(var(--grid-cell) / 2 + .5px);
+      transform: translate(-50%, -50%);
+    }
+    /* Center visible ink in both directions, not just the font's layout box. */
+    .clock-value,
+    .calendar th .calendar-label,
+    .calendar td:not(.national-holiday) .calendar-label,
+    .calendar td:not(.national-holiday) .calendar-today .calendar-label,
+    .calendar td.national-holiday .calendar-label {
+      transform: translate(var(--ink-x, 0px), var(--ink-shift, 0px));
+    }
+    .holiday-icon { transform: translate(calc(-50% + var(--ink-x, 0px)), calc(-50% + var(--ink-shift, 0px))); }
+    /* Calendar starts on grid row 7; place search at column 2, row 38. */
+    .app-search-panel { position: absolute; left: 0; top: calc(31 * var(--grid-cell)); width: 100%; }
+    /* The input shares the calendar's grid-aligned width. */
+    .app-search { position: relative; display: grid; grid-template-columns: calc(2 * var(--grid-cell)) 1fr; width: 100%; height: var(--grid-row); }
+    .app-search::before { z-index: 2; }
+    .app-search::after { content: ""; position: absolute; inset: 0 -1px -1px 0; border: 1px solid var(--sheet-ink); pointer-events: none; }
+    .app-search-button { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: var(--sheet-ink); cursor: pointer; }
+    .app-search-button svg { width: 1.6cqw; height: 1.6cqw; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: translate(.5px, .5px); }
+    .app-search-entry { position: relative; min-width: 0; height: 100%; }
+    .app-search-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0 .3cqw; border: 0; border-radius: 0; outline: 0; appearance: none; background: transparent; color: var(--sheet-ink); text-align: center; font: 1.5cqw/1 "Just Another Hand", cursive; }
+    .app-search-input::-webkit-search-cancel-button { display: none; }
+    .app-search:focus-within { outline: 1px solid var(--sheet-ink); outline-offset: 1px; }
+    .app-search-status { position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: var(--grid-row); display: grid; place-items: center; font: 1.2cqw/1 "Just Another Hand", cursive; text-align: center; }
+    .app-search-status[hidden] { display: none; }
+    /* Each divider has the same page-shaped edge: only its bottom edge and
+       rounded outside corner are exposed below the sheet above it. */
+    .binder .tab, .binder .tab.is-active, .binder .tab.tab--home.is-active,
+    .binder .tab-add {
+      background: transparent !important;
+      border: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    .tab::before, .tab-add::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--tab-color, #f2f2f2);
+      border: 0;
+      border-right: 1px solid #777;
+      border-bottom: 1px solid #777;
+      border-radius: 0 1cqw 1cqw 0;
+      box-shadow: 0 1px 1px #0001;
+      pointer-events: none;
+    }
+    .tabs .tab-add { position: relative; }
+    .tab-label, .tab-add-icon { z-index: 1; }
+    .tab-add-icon { position: relative; }
+    /* Keep the old Home slot empty so the other tabs do not shift. */
+    .tabs .tab-home-spacer { flex: 0 0 3cqw; width: 100%; pointer-events: none; }
+    .custom-tab-delete { position: absolute; z-index: 50; width: 1.45cqw; height: 1.45cqw; padding: 0; display: grid; place-items: center; border: 0; background: transparent; color: #1b1b1b; font: 1.5cqw/1 system-ui, sans-serif; cursor: pointer; touch-action: manipulation; }
+    .custom-tab-delete:focus-visible { outline: 1px solid #1b1b1b; }
+    .binder.is-turning .custom-tab-delete { visibility: hidden; }
+    .home-note [contenteditable="true"] { cursor: text; min-width: 2em; outline-offset: 2px; }
+    .home-note [contenteditable="true"]:focus { outline: 1px dashed #777; }
+    /* Home is a compact index tab, matching the separate + tab. */
+    .tabs .tab-home {
+      position: relative; z-index: 40; display: grid; place-items: center;
+      flex: 0 0 3cqw; width: calc(100% + .8cqw); align-self: flex-end;
+      padding: 0; border: 0; background: transparent; color: #1b1b1b; cursor: pointer;
+    }
+    .tab-home::before {
+      content: ""; position: absolute; inset: 0; background: #f2f2f2;
+      border-right: 1px solid #777; border-bottom: 1px solid #777;
+      border-radius: 0 1cqw 1cqw 0; box-shadow: 0 1px 1px #0001; pointer-events: none;
+    }
+    .tab-home:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
+    /* The extra width is under the paper; the icon is centered in the exposed tab. */
+    .tab-home-icon { position: absolute; z-index: 1; right: 0; top: 0; bottom: 0; width: 2.9cqw; display: grid; place-items: center; pointer-events: none; }
+    .tab-home-icon svg { width: 1.65cqw; height: 1.65cqw; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    /* Two paper sheets end at opposite sides of the same ring axis. */
+    .binder::before { visibility: hidden; }
+    .binder-paper { position: absolute; top: 3%; bottom: 3%; z-index: 1; pointer-events: none; background: var(--sheet); }
+    .binder-paper--left {
+      left: 2.2%; right: calc(52.4% + .5px);
+      border-radius: 1.5cqw 0 0 1.5cqw;
+      box-shadow: 0 .5cqw 1.5cqw #51433327, inset -2px 0 3px #0000001c;
+    }
+    .binder-paper--right {
+      left: calc(47.6% + .5px); right: 7%;
+      border-radius: 0 1.5cqw 1.5cqw 0;
+      box-shadow: 0 .5cqw 1.5cqw #51433327, inset 2px 0 3px #0000001c;
+    }
+    /* Dividers are sheets underneath the paper, with only their tabs exposed. */
+    .binder-divider-stack { position: absolute; top: 3%; bottom: 3%; z-index: 0; pointer-events: none; overflow: hidden; }
+    .binder-divider-stack--left { left: 2.2%; right: 52.4%; border-radius: 1.5cqw 0 0 1.5cqw; }
+    .binder-divider-stack--right { left: 47.6%; right: 7%; border-radius: 0 1.5cqw 1.5cqw 0; }
+    .binder-divider-sheet { position: absolute; inset: 0; background: var(--divider-color, #f2f2f2); }
+    /* The paper surfaces cover the divider bodies and inset portions of tabs. */
+    .tabs { z-index: 0; }
+    /* Beranda owns the clock, calendar and weather; other tab pages are blank. */
+    .page--left.is-tab-page .digital-clock,
+    .page--left.is-tab-page .calendar,
+    .page--left.is-tab-page .weather { visibility: hidden; pointer-events: none; }
+    /* The top divider shares the page's upper edge and outer corner. */
+    .tabs .tab-home::before { left: -1cqw; border-top-right-radius: 1cqw; }
+    /* A turned divider keeps its original slot while appearing beside the left page. */
+    .tabs .tab--turned {
+      z-index: 4;
+      transform: translateX(var(--turned-x, 0px));
+    }
+    .tabs .tab-home.tab--turned { z-index: 19; }
+    .tabs .tab-home.tab--turned::before { left: 0; right: -1cqw; border-radius: 1cqw 0 0 1cqw; }
+    .tabs .tab-home.tab--turned .tab-home-icon { left: 0; right: auto; }
+    .tabs .tab--turned::before {
+      border-right: 0;
+      border-bottom: 0;
+      border-left: 1px solid #777;
+      border-top: 1px solid #777;
+      border-radius: 1cqw 0 0 1cqw;
+    }
+    .rings { z-index: 6; pointer-events: none; }
+    /* Punched holes sit under the two lower ends of each ring. Their centres
+       are derived from the same insets and height as the metal loop. */
+    .ring::before, .ring::after {
+      top: calc(6% + .95cqw - .125cqw);
+      width: .8cqw;
+      height: .8cqw;
+      border-radius: 50%;
+      background: #4a4b47;
+      box-shadow: inset 0 1px 2px #151815cc, 0 0 0 .08cqw #b8b8b2, 0 1px 1px #fff9;
+    }
+    .ring::before { left: 4%; right: auto; transform: translate(-50%, -50%); }
+    .ring::after { right: 4%; left: auto; transform: translate(50%, -50%); }
+    /* Holes belong to the stationary, ring-bound paper edges, not the metal.
+       During a turn the moving sheet can pass in front of the metal loops. */
+    .rings--metal .ring::before, .rings--metal .ring::after { visibility: hidden; }
+    .binder.is-turning .rings--metal { z-index: 3; }
+    /* The near arc stays in front of the sheet; the far arc is behind it. */
+    .rings--near { z-index: 5; visibility: hidden; }
+    .rings--near .ring::before, .rings--near .ring::after { visibility: hidden; }
+    .rings--near .ring span { clip-path: inset(0 0 var(--near-ring-occlusion, 50%) 0); box-shadow: none; }
+    .binder.is-turning .rings--near { visibility: visible; }
+    /* Drag gestures belong only to divider tabs, not the paper or specs panel. */
+    .tabs .tab { touch-action: none; user-select: none; }
+    .page-curl-layer { position: absolute; z-index: 4; transform-origin: left top; pointer-events: none; overflow: visible; }
+    .page-curl-face { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
+    .page-curl-divider { position: absolute; top: 0; left: 0; height: 100%; z-index: 0; background: var(--sheet); border-radius: 0 1.5cqw 1.5cqw 0; box-shadow: 0 1px 2px #0002; overflow: visible; }
+    .page-curl-paper { position: absolute; top: 0; left: 0; height: 100%; z-index: 1; background: var(--sheet); border-radius: 0 1.5cqw 1.5cqw 0; box-shadow: 0 1px 1px #0002; overflow: visible; }
+    .page-curl-left-content { position: absolute; inset: 0; transform: scaleX(-1); }
+    .page-curl-back { filter: drop-shadow(0 2px 3px #0003); }
+    .page-curl-light { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+    .page-turn-tab {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      background: var(--sheet);
+      border: 0;
+      border-right: 1px solid #777;
+      border-bottom: 1px solid #777;
+      border-radius: 0 1cqw 1cqw 0;
+      box-shadow: 0 1px 1px #0001;
+      color: #1b1b1b;
+      font: 1.55cqw/1 "Just Another Hand", cursive;
+      writing-mode: vertical-rl;
+    }
+    /* During a turn the top divider must remain one continuous shape with
+       the paper, including the rounded top outer corner. */
+    .page-turn-tab--first { border-top-right-radius: 1cqw; }
+    .page-turn-tab--first::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 100%;
+      width: 1cqw;
+      height: 1cqw;
+      background: var(--sheet);
+      pointer-events: none;
+    }
+    /* Rotate horizontal text so its measured ink can be centered on each tab. */
+    .tabs .tab { position: relative; z-index: calc(20 - var(--tab-order, 0)); }
+    /* Once turned, the lower divider is the frontmost sheet. */
+    .tabs .tab.tab--turned { z-index: calc(20 + var(--tab-order, 0)); }
+    .tab .tab-label {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      writing-mode: horizontal-tb;
+      white-space: nowrap;
+      transform: translate(calc(-50% + var(--tab-ink-x, 0px)), calc(-50% + var(--tab-ink-y, 0px))) rotate(90deg);
+    }
+    /* Mirroring both axes reverses the left label's rotation by 180 degrees. */
+    .tab--home .tab-label, .tab--turned .tab-label {
+      transform: translate(calc(-50% + var(--tab-ink-x, 0px)), calc(-50% + var(--tab-ink-y, 0px))) rotate(-90deg);
+    }
+  </style>
+</head>
+<body>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute">
+    <defs><filter id="pencil-stroke" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="4" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="0.45" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+  </svg>
+  <main class="stage">
+    <div
+      class="device"
+      aria-label="Pratinjau konsep homescreen binder pada tablet landscape"
+    >
+      <div class="screen">
+        <div class="binder" aria-label="Ilustrasi homescreen dua halaman; jam, status dan aplikasi hanya contoh">
+          <div class="cover" aria-hidden="true"></div>
+          <div class="binder-divider-stack binder-divider-stack--left" aria-hidden="true"></div>
+          <div class="binder-divider-stack binder-divider-stack--right" aria-hidden="true"></div>
+          <div class="binder-paper binder-paper--left" aria-hidden="true"></div>
+          <div class="binder-paper binder-paper--right" aria-hidden="true"></div>
+          <span class="home-tab-anchor" aria-hidden="true"></span>
+          <div class="tabs" aria-label="Tab aplikasi bawaan"><span class="tab-home-spacer" aria-hidden="true"></span><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Absen</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jurnal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Nilai</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Materi</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Soal</span></button><button class="tab-add" type="button" aria-label="Tambah tab contoh" title="Tambah tab contoh"><span class="tab-add-icon" aria-hidden="true">+</span></button></div>
+          <section class="page page--left" aria-label="Halaman kiri homescreen">
+            <div class="notebook-header">
+              <div class="header-lines header-lines--datetime"><div><span class="field-label">Waktu</span><span id="device-time">09.41</span></div><div><span class="field-label">Hari/Tanggal</span><span id="device-date">Senin, 15 Desember</span></div></div>
+              <div class="header-box"><span>CATATAN</span><div class="header-box-inner home-note"><span>Beranda</span></div></div>
+            </div>
+            <section class="weather" aria-label="Cuaca Rembang, Jawa Tengah">
+              <h2>Cuaca</h2>
+              <div class="weather-surface">
+              <div class="weather-body">
+                <svg class="weather-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M31 16c-1.2-4.4-5.4-7.1-9.7-6.4-4.7.8-7.8 5-7.1 9.4.2 1.6.9 3.2 2 4.4M31 10.7l.2-3.8M38.6 15.2l3.1-2.8M39.6 23l3.7.2M13.2 12.2l-2.8-3M22 8.7l.2-3.8"/><path d="M13 34.1c5.9.2 14.7-.1 21 .1 3.9.1 6-2.4 5.9-5.5-.1-3.2-2.6-5.4-5.8-5.3-1.5 0-2.6.4-3.5 1.2-1.2-3.6-4.1-5.6-7.6-5.3-3.4.2-6.2 2.4-7 5.9-3.9-.5-6.8 1.4-6.8 4.5 0 2.5 1.4 4.4 3.8 4.4Z"/></svg>
+                <strong class="weather-temperature">—</strong>
+                <span class="weather-condition">Memuat…</span>
+                <span class="weather-city">Rembang - Jawa Tengah</span>
+                <small class="weather-status" role="status"></small>
+                <button type="button" class="weather-refresh" aria-label="Perbarui cuaca Rembang dari Open-Meteo" title="Perbarui cuaca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9c-1.1-3.4-4.1-5.3-7.5-5.1C7.4 4.1 4.1 7.6 4.2 11.8M5 15.1c1.1 3.2 4 5.1 7.3 5 4.2-.1 7.4-3.6 7.4-7.8M16.6 8.5l2.7.7.7-2.8M7.5 15.5l-2.8-.7-.7 2.7"/></svg></button>
+              </div>
+              <div class="weather-columns" aria-label="Prakiraan tiga jam pertama di Rembang"><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div></div>
+              <div class="weather-columns" aria-label="Prakiraan tiga jam selanjutnya di Rembang"><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div></div>
+              <div class="weather-extra-rows" role="group" aria-label="Prakiraan cuaca harian Rembang"><div class="weather-extra-row" role="group" aria-label="Hari ini, prakiraan belum tersedia"><span class="daily-text daily-label">Hari ini</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Besok, prakiraan belum tersedia"><span class="daily-text daily-label">Besok</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Lusa, prakiraan belum tersedia"><span class="daily-text daily-label">Lusa</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div></div>
+              </div>
+            </section>
+            <div class="digital-clock" aria-label="Area jam digital">
+              <span>Jam</span>
+              <table class="clock-slots" aria-label="Jam digital: jam, menit, detik, satu kolom kosong, alarm, timer, dan stopwatch"><tbody><tr><td><span class="clock-value" id="clock-hours">00</span></td><td><span class="clock-value" id="clock-minutes">00</span></td><td><span class="clock-value" id="clock-seconds">00</span></td><td></td>
+                <td><span class="clock-tool" role="img" aria-label="Alarm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5c4-.1 7 2.9 7 6.8.1 3.9-3 6.8-6.9 6.9-3.9 0-7-3-7-6.8S8.1 5.5 12 5.5Z M12 8.5l-.1 4 2.9 1.7 M6.9 3.8 4 6.5 M17 3.8l3 2.6 M7.6 18.7 6 21 M16.5 18.8l1.6 2.1"/></svg></span></td>
+                <td><span class="clock-tool" role="img" aria-label="Timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.4 17 3.5 M7 20.6l10-.1 M8 4c-.1 3.7.5 5.2 4 7.8-3.5 2.4-4.1 4.1-4 8.1 M16 4c.2 3.7-.5 5.2-4 7.8 3.5 2.4 4.1 4.1 4 8.1 M10.4 17.5q1.6-.8 3.3 0"/></svg></span></td>
+                <td><span class="clock-tool" role="img" aria-label="Stopwatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c3.9-.1 7 3 7 6.9 0 3.8-3.1 6.9-7 6.9-3.8 0-7-3.1-7-6.9C5 9 8.2 6 12 6Z M10 3.1l4 .1 M12 3.3V6 M17.1 6.5l1.7-1.6 M12 9v4l2.7 1.6"/></svg></span></td></tr></tbody></table>
+            </div>
+            <section class="calendar" aria-label="Contoh kalender Desember 2025">
+              <div class="calendar-heading"><div class="calendar-title"><span>Kalender</span><div class="calendar-controls" role="group" aria-label="Navigasi kalender"><button type="button" class="month-arrow" data-step="-1" aria-label="Bulan sebelumnya">‹</button><button type="button" class="month-arrow today-button" data-today aria-label="Kembali ke hari ini" title="Kembali ke hari ini"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.7" fill="currentColor"/></svg></button><button type="button" class="month-arrow" data-step="1" aria-label="Bulan berikutnya">›</button></div></div><strong>Desember 2025</strong></div>
+              <table aria-label="Desember 2025">
+                <thead><tr><th><span class="calendar-label">Sen</span></th><th><span class="calendar-label">Sel</span></th><th><span class="calendar-label">Rab</span></th><th><span class="calendar-label">Kam</span></th><th><span class="calendar-label">Jum</span></th><th><span class="calendar-label">Sab</span></th><th><span class="calendar-label">Min</span></th></tr></thead>
+                <tbody>
+                  <tr><td><span class="calendar-label">1</span></td><td><span class="calendar-label">2</span></td><td><span class="calendar-label">3</span></td><td><span class="calendar-label">4</span></td><td><span class="calendar-label">5</span></td><td><span class="calendar-label">6</span></td><td><span class="calendar-label">7</span></td></tr>
+                  <tr><td><span class="calendar-label">8</span></td><td><span class="calendar-label">9</span></td><td><span class="calendar-label">10</span></td><td><span class="calendar-label">11</span></td><td><span class="calendar-label">12</span></td><td><span class="calendar-label">13</span></td><td><span class="calendar-label">14</span></td></tr>
+                  <tr><td><span class="calendar-today"><span class="calendar-label">15</span></span></td><td><span class="calendar-label">16</span></td><td><span class="calendar-label">17</span></td><td><span class="calendar-label">18</span></td><td><span class="calendar-label">19</span></td><td><span class="calendar-label">20</span></td><td><span class="calendar-label">21</span></td></tr>
+                  <tr><td><span class="calendar-label">22</span></td><td><span class="calendar-label">23</span></td><td><span class="calendar-label">24</span></td><td class="national-holiday" title="Hari Raya Natal" aria-label="25 Desember: Hari Raya Natal"><span class="calendar-label">25</span></td><td><span class="calendar-label">26</span></td><td><span class="calendar-label">27</span></td><td><span class="calendar-label">28</span></td></tr>
+                  <tr><td><span class="calendar-label">29</span></td><td><span class="calendar-label">30</span></td><td><span class="calendar-label">31</span></td><td></td><td></td><td></td><td></td></tr>
+                </tbody>
+              </table>
+              <section class="app-search-panel" aria-label="Pencarian aplikasi">
+              <form class="app-search" role="search" aria-label="Cari aplikasi">
+                <button class="app-search-button" type="submit" aria-label="Cari aplikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.1c3.5-.2 6.4 2.6 6.4 6.1.1 3.5-2.8 6.3-6.2 6.4-3.6 0-6.4-2.8-6.4-6.2 0-3.4 2.7-6.2 6.2-6.3Z M15 15.1l4.7 4.7"/></svg></button>
+                <span class="app-search-entry"><input class="app-search-input" type="search" aria-label="Cari aplikasi" autocomplete="off"></span>
+                <span class="app-search-status" role="status" hidden>Pencarian aplikasi belum tersedia di preview.</span>
+              </form>
+              </section>
+              <div class="holiday-popup" role="dialog" aria-label="Keterangan hari libur" hidden>
+                <button type="button" class="holiday-popup-close" aria-label="Tutup keterangan">×</button>
+                <div class="holiday-popup-list"></div>
+              </div>
+            </section>
+            <span class="page-number">01</span>
+          </section>
+          <section class="page page--right" aria-label="Halaman kanan dengan indikator status">
+            <div class="notebook-header">
+              <div class="header-box"><span>STATUS</span><div class="header-box-inner status" aria-label="Contoh indikator: Wi-Fi, notifikasi, baterai 85 persen">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M9 16a4 4 0 0 1 6 0M12 20h.01"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M22 10v4M5 9h11v6H5z"/></svg><span>85%</span>
+              </div></div>
+            </div>
+            <span class="page-number">02</span>
+          </section>
+          <div class="rings rings--metal" aria-hidden="true"><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div></div>
+        </div>
+        <div class="punch-hole" aria-hidden="true"></div>
+      </div>
+      <span class="device-button device-button--power" aria-hidden="true"></span>
+      <span class="device-button device-button--volume-up" aria-hidden="true"></span>
+      <span class="device-button device-button--volume-down" aria-hidden="true"></span>
+    </div>
+  </main>
+  <section class="specs" aria-labelledby="specs-title" tabindex="0">
+    <p class="specs-kicker">Catatan konsep · Preview</p>
+    <h1 id="specs-title">Spesifikasi homescreen binder</h1>
+    <p class="specs-intro">Acuan desain untuk pembahasan dan implementasi Android nanti. Perangkat tetap di atas; gulir panel ini untuk membaca keterangan lengkap.</p>
+    <div class="specs-grid">
+      <article class="spec-card">
+        <h2>01 · Perangkat &amp; komposisi</h2>
+        <dl>
+          <div><dt>Orientasi</dt><dd>Tampak depan landscape; proporsi mockup 16:10. Ini bukan render resmi atau ukuran fisik presisi.</dd></div>
+          <div><dt>Bingkai &amp; kamera</dt><dd>Frame spruce green, bezel hitam, dan punch-hole 20 × 20 px CSS di sudut kiri atas layar aktif.</dd></div>
+          <div><dt>Tab tambahan</dt><dd>Pilih tab tambahan, lalu ubah teks CATATAN untuk mengganti namanya. Tekan × pada tab untuk menghapusnya. Perubahan hanya berlaku selama preview terbuka.</dd></div>
+          <div><dt>Pencarian aplikasi</dt><dd>Kolom pencarian pada kolom grid 2, baris 38 adalah tampilan awal; pencarian aplikasi perangkat belum terhubung pada preview HTML.</dd></div>
+          <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Absen dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
+          <div><dt>Area kerja</dt><dd>Konten ditempatkan di dalam grid; header, tab, dan nomor halaman berada di luarnya. Nomor ganjil rata kiri dan genap rata kanan.</dd></div>
+        </dl>
+      </article>
+      <article class="spec-card">
+        <h2>02 · Grid &amp; pengukuran</h2>
+        <dl>
+          <div><dt>Jumlah</dt><dd>36 kolom × 40 baris per halaman; garis dalam 0,5 px dan border luar 1 px CSS, dengan warna transparan yang sama.</dd></div>
+          <div><dt>Ukuran dasar satu kotak</dt><dd><code>min(10px, 1.15cqw)</code>: maksimal 10 × 10 piksel CSS; mengecil pada preview yang sempit.</dd></div>
+          <div><dt>Ukuran dasar area</dt><dd>Maksimal 360 × 400 piksel CSS, sebelum transformasi tampilan buku.</dd></div>
+          <div><dt>Skala visual</dt><dd>Buku memakai skala horizontal 1,02 dan vertikal 0,94. Karena itu kotak yang terlihat tidak sepenuhnya persegi: pada ukuran dasar 10 px, kira-kira 10,2 × 9,4 px CSS sebelum zoom browser.</dd></div>
+          <div><dt>Satuan</dt><dd><code>cqw</code> mengacu pada 1% lebar container layar preview; piksel CSS bukan piksel fisik atau milimeter tablet.</dd></div>
+        </dl>
+      </article>
+      <article class="spec-card">
+        <h2>03 · Font &amp; gaya visual</h2>
+        <dl>
+          <div><dt>Font utama</dt><dd>Just Another Hand, berkas lokal <code>preview/fonts/JustAnotherHand-Regular.ttf</code>; lisensi Apache 2.0 disertakan di folder yang sama.</dd></div>
+          <div><dt>Judul jam &amp; kalender</dt><dd>1,9 cqw, tebal; diletakkan di atas masing-masing komponen.</dd></div>
+          <div><dt>Angka</dt><dd>Jam 1,5 cqw tebal; tanggal biasa 1,2 cqw. Tanggal dengan penanda 0,9 cqw dan tebal.</dd></div>
+          <div><dt>Tab</dt><dd>Label 1,55 cqw normal, orientasi vertikal, hitam; outline hitam tipis dengan sisi yang menyentuh kertas terbuka.</dd></div>
+          <div><dt>Karakter UI</dt><dd>Kertas grid, warna hangat, ikon garis bergaya hand drawn, dan garis jam, kalender, serta cuaca setebal 1 px CSS yang mengikuti grid. Bingkai luar tabel jam, kalender, dan kelompok cuaca memakai bayangan arsiran diagonal raised surface dari referensi Neo-Skeuo. Ikon baru berikutnya juga mengikuti gaya hand drawn.</dd></div>
+        </dl>
+      </article>
+      <article class="spec-card">
+        <h2>04 · Warna</h2>
+        <dl>
+          <div><dt>Frame &amp; cover</dt><dd>Spruce green: <code>#52705A</code>, <code>#3A5743</code>, <code>#243A2D</code>; bezel <code>#0A0A0B</code>.</dd></div>
+          <div><dt>Kertas &amp; tab awal</dt><dd>Semua tab dan kertas menggunakan putih keabu-abuan <code>#F2F2F2</code>, mengikuti referensi pembatas kertas.</dd></div>
+          <div><dt>Tinta &amp; penanda</dt><dd>Label tab <code>#1B1B1B</code>; akhir pekan dan label libur memakai merah lembut <code>#9B4945</code>.</dd></div>
+          <div><dt>Tab aktif</dt><dd>Warna kertas mengikuti tab yang dipilih; tab aktif tampil di depan kertas.</dd></div>
+        </dl>
+      </article>
+      <article class="spec-card">
+        <h2>05 · Jam &amp; kalender</h2>
+        <dl>
+          <div><dt>Cuaca</dt><dd>Panel berkotak di kanan jam dan kalender, lebar 12 × tinggi 9 kotak grid. Lokasi sementara Rembang, Jawa Tengah, menggunakan data Open-Meteo; enam kolom di bawahnya menampilkan prakiraan enam jam berikutnya dalam WIB. Tiga baris berikutnya menampilkan perkiraan cuaca dan suhu minimum–maksimum hari ini, besok, dan lusa. Tombol tersedia untuk memperbarui.</dd></div>
+          <div><dt>Jam digital</dt><dd>Tabel 7 kolom × 1 baris; tiap kolom 3 × 2 kotak grid. Kolom 1–3 menunjukkan jam, menit, detik; kolom 4 kosong; kolom 5–7 berisi ikon alarm, timer, dan stopwatch.</dd></div>
+          <div><dt>Kalender</dt><dd>Senin–Minggu, 7 kolom × 6 baris tanggal; sel 3 × 2 kotak grid (tinggi maksimal 20 px CSS). Tanggal bulan lain tampil lebih transparan.</dd></div>
+          <div><dt>Navigasi</dt><dd>Panah berganti bulan; titik kembali ke bulan berjalan. Tanggal hari ini dilingkari. Waktu mengikuti perangkat yang membuka preview.</dd></div>
+          <div><dt>Hari libur</dt><dd>Sabtu, Minggu, dan libur yang tersedia ditandai merah. Ketuk tanggal libur untuk melihat keterangan; pop-up menggunakan lebar 4 kolom dan tinggi satu baris kalender per acara.</dd></div>
+          <div><dt>Gerak</dt><dd>Bulan terhapus dan ditulis per huruf; tanggal bergeser berurutan. Animasi dilewati jika pengurangan gerakan diaktifkan.</dd></div>
+        </dl>
+      </article>
+      <article class="spec-card">
+        <h2>06 · Batasan preview</h2>
+        <ul>
+          <li>Ini prototipe HTML/CSS/JavaScript, bukan launcher atau APK Android.</li>
+          <li>Data hari libur hanya mencakup beberapa tanggal tetap; libur yang berubah tiap tahun belum lengkap.</li>
+          <li>Cuaca Rembang memerlukan koneksi internet dan layanan Open-Meteo; pembaruan berikutnya dilakukan secara manual. Ikon alarm, timer, dan stopwatch belum memiliki fungsi.</li>
+          <li>Indikator baterai, Wi-Fi, dan notifikasi masih contoh, bukan status perangkat aktual.</li>
+          <li>Tab mengganti warna contoh, belum membuka aplikasi. Tab yang ditambahkan lewat + tidak tersimpan setelah refresh.</li>
+          <li>Tampilan, ukuran sentuh, akses notifikasi, dan perilaku launcher tetap perlu diuji di HarmonyOS 4.3 melalui kompatibilitas Android.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="spec-note">Nilai di atas menjelaskan implementasi preview saat ini, bukan spesifikasi final perangkat atau jaminan ukuran pada Android.</p>
+  </section>
+  <script>
+    // Measure rendered glyph pixels, including the handwriting's uneven bearings.
+    const inkContext = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const inkBoundsCache = new Map();
+    function visibleInkBounds(text, style) {
+      if (!inkContext) return null;
+      const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const key = `${font}|${text}`;
+      if (inkBoundsCache.has(key)) return inkBoundsCache.get(key);
+      inkContext.font = font;
+      const measured = inkContext.measureText(text);
+      const fontSize = parseFloat(style.fontSize);
+      const scale = 8;
+      const originX = fontSize * 2 + 8;
+      const baselineY = fontSize * 2 + 8;
+      const width = Math.ceil(measured.width + fontSize * 4 + 16);
+      const height = Math.ceil(fontSize * 4 + 16);
+      inkContext.canvas.width = width * scale;
+      inkContext.canvas.height = height * scale;
+      inkContext.setTransform(scale, 0, 0, scale, 0, 0);
+      inkContext.font = font;
+      inkContext.textBaseline = 'alphabetic';
+      inkContext.textAlign = 'left';
+      inkContext.fillStyle = '#000';
+      inkContext.fillText(text, originX, baselineY);
+      const image = inkContext.getImageData(0, 0, width * scale, height * scale);
+      let minX = image.width, minY = image.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < image.height; y++) {
+        for (let x = 0; x < image.width; x++) {
+          if (image.data[(y * image.width + x) * 4 + 3] < 64) continue;
+          minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+          minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+        }
+      }
+      const bounds = maxX < 0 ? null : {
+        x: (minX + maxX + 1) / (2 * scale) - originX,
+        y: (minY + maxY + 1) / (2 * scale) - baselineY
+      };
+      if (inkBoundsCache.size > 256) inkBoundsCache.clear();
+      inkBoundsCache.set(key, bounds);
+      return bounds;
+    }
+    function centerTableLabels(labels) {
+      if (!inkContext) return;
+      const page = document.querySelector('.page--left');
+      const pageStyle = getComputedStyle(page);
+      const pageRect = page.getBoundingClientRect();
+      const scaleX = pageRect.width / parseFloat(pageStyle.width);
+      const scaleY = pageRect.height / parseFloat(pageStyle.height);
+      if (!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || !scaleX || !scaleY) return;
+      for (const label of labels) {
+        const text = label.textContent;
+        if (!text.trim()) continue;
+        const style = getComputedStyle(label);
+        if (label.matches('.clock-value, .calendar-label, .holiday-icon')) {
+          const bounds = visibleInkBounds(text, style);
+          if (!bounds) continue;
+          let textBox = label.querySelector(':scope > .ink-text');
+          if (!textBox) {
+            textBox = document.createElement('span');
+            textBox.className = 'ink-text';
+            textBox.append(document.createTextNode(text));
+            const baseline = document.createElement('span');
+            baseline.className = 'ink-baseline';
+            baseline.setAttribute('aria-hidden', 'true');
+            textBox.append(baseline);
+            label.replaceChildren(textBox);
+          }
+          label.style.setProperty('--ink-x', '0px');
+          label.style.setProperty('--ink-shift', '0px');
+          const baseline = textBox.querySelector('.ink-baseline').getBoundingClientRect();
+          const textRect = textBox.getBoundingClientRect();
+          const markedDate = label.matches('.calendar-label') && label.closest('td.national-holiday');
+          const target = label.closest('td, th');
+          if (!target) continue;
+          const rect = target.getBoundingClientRect();
+          // A calendar cell spans three grid columns and two grid rows.
+          // Holiday dates belong in the upper-left one-grid square.
+          // Table strokes are 1px and lie inside the table's top/left edge.
+          // Measure from their centers, which are snapped to the grid lines.
+          const targetX = rect.left + rect.width * (markedDate ? 1 / 6 : 1 / 2) + (markedDate ? .5 * scaleX : 0);
+          const targetY = rect.top + rect.height * (markedDate ? 1 / 4 : 1 / 2) + (markedDate ? .5 * scaleY : 0);
+          const visibleX = textRect.left + bounds.x * scaleX;
+          const visibleY = baseline.top + bounds.y * scaleY;
+          const shiftX = (targetX - visibleX) / scaleX;
+          const shiftY = (targetY - visibleY) / scaleY;
+          if (Number.isFinite(shiftX) && Number.isFinite(shiftY)) {
+            label.style.setProperty('--ink-x', `${shiftX}px`);
+            label.style.setProperty('--ink-shift', `${shiftY}px`);
+          }
+        } else {
+          // Non-cell headings preserve their existing horizontal alignment.
+          inkContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          const metrics = inkContext.measureText(text);
+          if (![metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent,
+            metrics.fontBoundingBoxAscent, metrics.fontBoundingBoxDescent].every(Number.isFinite)) continue;
+          const shift = (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent
+            - metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent) / 2;
+          label.style.setProperty('--ink-shift', `${shift}px`);
+        }
+      }
+    }
+
+    // Rotate the measured ink bounds along with each tab label.
+    function centerTabLabels() {
+      const page = document.querySelector('.page--left');
+      const pageRect = page.getBoundingClientRect();
+      const pageStyle = getComputedStyle(page);
+      const scaleX = pageRect.width / parseFloat(pageStyle.width);
+      const scaleY = pageRect.height / parseFloat(pageStyle.height);
+      if (!scaleX || !scaleY || !Number.isFinite(scaleX) || !Number.isFinite(scaleY)) return;
+      document.querySelectorAll('.tab .tab-label').forEach(label => {
+        const text = label.textContent;
+        const bounds = visibleInkBounds(text, getComputedStyle(label));
+        if (!bounds) return;
+        let textBox = label.querySelector(':scope > .ink-text');
+        if (!textBox) {
+          textBox = document.createElement('span');
+          textBox.className = 'ink-text';
+          textBox.append(document.createTextNode(text));
+          const baseline = document.createElement('span');
+          baseline.className = 'ink-baseline';
+          baseline.setAttribute('aria-hidden', 'true');
+          textBox.append(baseline);
+          label.replaceChildren(textBox);
+        }
+        label.style.setProperty('--tab-ink-x', '0px');
+        label.style.setProperty('--tab-ink-y', '0px');
+        const baseline = textBox.querySelector('.ink-baseline').getBoundingClientRect();
+        const textRect = textBox.getBoundingClientRect();
+        const tabElement = label.closest('.tab');
+        const tab = tabElement.getBoundingClientRect();
+        const mirrored = tabElement.classList.contains('tab--turned');
+        const previous = tabElement.previousElementSibling;
+        const next = tabElement.nextElementSibling;
+        // On the right the upper divider is in front; on the left the lower
+        // one is in front. Center in the actually exposed part of the tab.
+        let hiddenTop = !mirrored && previous && previous.classList.contains('tab') &&
+          !previous.classList.contains('tab--turned')
+          ? Math.max(0, previous.getBoundingClientRect().bottom - tab.top) : 0;
+        if (tabElement.dataset.custom === 'true' && tabElement._deleteButton) {
+          hiddenTop += (parseFloat(getComputedStyle(tabElement._deleteButton).height) + 1) * scaleY;
+        }
+        const hiddenBottom = mirrored && next && next.classList.contains('tab--turned')
+          ? Math.max(0, tab.bottom - next.getBoundingClientRect().top) : 0;
+        const visibleX = baseline.left + (mirrored ? bounds.y : -bounds.y) * scaleX;
+        const visibleY = mirrored ? textRect.bottom - bounds.x * scaleY : textRect.top + bounds.x * scaleY;
+        label.style.setProperty('--tab-ink-x', `${(tab.left + tab.width / 2 - visibleX) / scaleX}px`);
+        label.style.setProperty('--tab-ink-y', `${(tab.top + (tab.height + hiddenTop - hiddenBottom) / 2 - visibleY) / scaleY}px`);
+      });
+    }
+
+    // Center the visible geometry of each hand-drawn icon inside its own slot.
+    function centerIconGraphics() {
+      document.querySelectorAll('.clock-tool svg, .status svg, .weather-icon, .weather-refresh svg, .forecast-icon:not([hidden]), .tab-home-icon svg, .app-search-button svg').forEach(svg => {
+        const view = svg.viewBox.baseVal;
+        if (!view.width || !view.height) return;
+        const shapes = [...svg.children];
+        shapes.forEach(shape => shape.removeAttribute('transform'));
+        try {
+          const bounds = svg.getBBox();
+          if (!bounds.width || !bounds.height) return;
+          const dx = view.x + view.width / 2 - (bounds.x + bounds.width / 2);
+          const dy = view.y + view.height / 2 - (bounds.y + bounds.height / 2);
+          shapes.forEach(shape => shape.setAttribute('transform', `translate(${dx} ${dy})`));
+        } catch (_) { /* Detached or unavailable SVG: preserve its original drawing. */ }
+      });
+    }
+
+    // Center the visible handwriting in each forecast text slot.
+    function centerForecastLabels() {
+      const page = document.querySelector('.page--left');
+      const rect = page.getBoundingClientRect(), style = getComputedStyle(page);
+      const sx = rect.width / parseFloat(style.width), sy = rect.height / parseFloat(style.height);
+      if (!sx || !sy) return;
+      document.querySelectorAll('.forecast-time, .daily-text').forEach(label => {
+        const bounds = visibleInkBounds(label.textContent, getComputedStyle(label));
+        if (!bounds) return;
+        let textBox = label.querySelector('.ink-text');
+        if (!textBox) {
+          const text = label.textContent;
+          textBox = document.createElement('span');
+          textBox.className = 'ink-text';
+          textBox.append(document.createTextNode(text));
+          const baseline = document.createElement('span');
+          baseline.className = 'ink-baseline';
+          baseline.setAttribute('aria-hidden', 'true');
+          textBox.append(baseline);
+          label.replaceChildren(textBox);
+        }
+        const previousX = parseFloat(label.style.getPropertyValue('--forecast-ink-x')) || 0;
+        const previousY = parseFloat(label.style.getPropertyValue('--forecast-ink-y')) || 0;
+        const target = label.getBoundingClientRect();
+        const text = textBox.getBoundingClientRect();
+        const baseline = textBox.querySelector('.ink-baseline').getBoundingClientRect();
+        label.style.setProperty('--forecast-ink-x', `${previousX + (target.left + target.width / 2 + .5 * sx - text.left - bounds.x * sx) / sx}px`);
+        label.style.setProperty('--forecast-ink-y', `${previousY + (target.top + target.height / 2 + .5 * sy - baseline.top - bounds.y * sy) / sy}px`);
+      });
+    }
+
+    // Center the rendered clock and calendar strokes over the grid strokes.
+    function alignComponentLines() {
+      const page = document.querySelector('.page--left');
+      const pageRect = page.getBoundingClientRect();
+      const pageStyle = getComputedStyle(page);
+      const grid = getComputedStyle(page, '::before');
+      const scaleX = pageRect.width / parseFloat(pageStyle.width);
+      const scaleY = pageRect.height / parseFloat(pageStyle.height);
+      const leftBorder = parseFloat(grid.borderLeftWidth) || 0;
+      const rightBorder = parseFloat(grid.borderRightWidth) || 0;
+      const topBorder = parseFloat(grid.borderTopWidth) || 0;
+      const gridWidth = parseFloat(grid.width) + leftBorder + rightBorder;
+      const stepX = parseFloat(grid.width) / 36 * scaleX;
+      const stepY = parseFloat(grid.height) / 40 * scaleY;
+      if (!Number.isFinite(stepX) || !Number.isFinite(stepY) || !stepX || !stepY) return;
+      // Inner grid lines are 0.5px wide and end at each grid-cell boundary.
+      const originX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .25) * scaleX;
+      const originY = pageRect.top + (parseFloat(grid.top) + topBorder - .25) * scaleY;
+      for (const [parentSelector, tableSelector] of [['.digital-clock', '.clock-slots'], ['.calendar', '.calendar table'], ['.weather', '.weather-body']]) {
+        const parent = document.querySelector(parentSelector);
+        parent.style.setProperty('--component-x', '0px');
+        parent.style.setProperty('--component-y', '0px');
+        const rect = document.querySelector(tableSelector).getBoundingClientRect();
+        // Component strokes are 1px wide; measure their center, not their edge.
+        const strokeX = rect.left + .5 * scaleX;
+        const strokeY = rect.top + .5 * scaleY;
+        const targetX = originX + Math.round((strokeX - originX) / stepX) * stepX;
+        const targetY = originY + Math.round((strokeY - originY) / stepY) * stepY;
+        parent.style.setProperty('--component-x', `${(targetX - strokeX) / scaleX}px`);
+        parent.style.setProperty('--component-y', `${(targetY - strokeY) / scaleY}px`);
+      }
+    }
+    function alignPreview() {
+      alignComponentLines();
+      alignTodayDot();
+      if (!switchingMonth) centerTableLabels(document.querySelectorAll('.clock-value, .calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .month-arrow:not(.today-button)'));
+      centerIconGraphics();
+      centerForecastLabels();
+      centerTabLabels();
+    }
+
+    // Snap the center of the today dot to the nearest page-grid intersection.
+    function alignTodayDot() {
+      const button = document.querySelector('.today-button');
+      const dot = button.querySelector('svg');
+      const page = document.querySelector('.page--left');
+      const grid = getComputedStyle(page, '::before');
+      const pageRect = page.getBoundingClientRect();
+      const pageStyle = getComputedStyle(page);
+      const scaleX = pageRect.width / parseFloat(pageStyle.width);
+      const scaleY = pageRect.height / parseFloat(pageStyle.height);
+      const leftBorder = parseFloat(grid.borderLeftWidth) || 0;
+      const topBorder = parseFloat(grid.borderTopWidth) || 0;
+      const gridWidth = parseFloat(grid.width) + leftBorder + (parseFloat(grid.borderRightWidth) || 0);
+      const stepX = (parseFloat(grid.width) / 36) * scaleX;
+      const stepY = (parseFloat(grid.height) / 40) * scaleY;
+      if (!Number.isFinite(stepX) || !Number.isFinite(stepY) || !stepX || !stepY) return;
+      const gridX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .5) * scaleX;
+      const gridY = pageRect.top + (parseFloat(grid.top) + topBorder - .5) * scaleY;
+      button.style.setProperty('--dot-x', '0px');
+      button.style.setProperty('--dot-y', '0px');
+      const rect = dot.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const targetX = gridX + Math.round((x - gridX) / stepX) * stepX + .2 * scaleX;
+      const targetY = gridY + Math.round((y - gridY) / stepY) * stepY + .4 * scaleY;
+      button.style.setProperty('--dot-x', `${(targetX - x) / scaleX + .1}px`);
+      button.style.setProperty('--dot-y', `${(targetY - y) / scaleY}px`);
+      const arrows = [...document.querySelectorAll('.month-arrow[data-step]')];
+      arrows.forEach(arrow => arrow.style.setProperty('--arrow-x', '0px'));
+      const [leftArrow, rightArrow] = arrows;
+      const leftRect = leftArrow.getBoundingClientRect();
+      const rightRect = rightArrow.getBoundingClientRect();
+      const buttonRect = button.getBoundingClientRect();
+      const leftCenter = leftRect.left + leftRect.width / 2;
+      const rightCenter = rightRect.left + rightRect.width / 2;
+      const distance = Math.max((rightCenter - leftCenter) / 2, (leftRect.width + buttonRect.width) / 2 + 2 * scaleX);
+      leftArrow.style.setProperty('--arrow-x', `${(targetX - distance - leftCenter) / scaleX}px`);
+      rightArrow.style.setProperty('--arrow-x', `${(targetX + distance - rightCenter) / scaleX + .1}px`);
+
+      // Snap the weather refresh icon using the same rendered grid geometry.
+      const refresh = document.querySelector('.weather-refresh');
+      const refreshIcon = refresh.querySelector('svg');
+      refresh.style.setProperty('--refresh-x', '0px');
+      refresh.style.setProperty('--refresh-y', '0px');
+      const refreshRect = refreshIcon.getBoundingClientRect();
+      const refreshX = refreshRect.left + refreshRect.width / 2;
+      const refreshY = refreshRect.top + refreshRect.height / 2;
+      const snappedX = gridX + Math.round((refreshX - gridX) / stepX) * stepX;
+      const snappedY = gridY + Math.round((refreshY - gridY) / stepY) * stepY;
+      refresh.style.setProperty('--refresh-x', `${(snappedX - refreshX) / scaleX + .4}px`);
+      refresh.style.setProperty('--refresh-y', `${(snappedY - refreshY) / scaleY + .4}px`);
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(alignPreview));
+    if (document.fonts) document.fonts.ready.then(() => { inkBoundsCache.clear(); requestAnimationFrame(alignPreview); });
+
+    // Temporary fixed location: Rembang, Central Java. No device geolocation is requested.
+    const weatherButton = document.querySelector('.weather-refresh');
+    const weatherStatus = document.querySelector('.weather-status');
+    const weatherTemperature = document.querySelector('.weather-temperature');
+    const weatherCondition = document.querySelector('.weather-condition');
+    const weatherIcon = document.querySelector('.weather-icon');
+    function describeWeather(code) {
+      if (code === 0) return ['Cerah', 'sun'];
+      if ([1, 2, 3].includes(code)) return ['Berawan', 'cloud'];
+      if ([45, 48].includes(code)) return ['Berkabut', 'cloud'];
+      if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return ['Hujan', 'rain'];
+      if ([71, 73, 75, 77, 85, 86].includes(code)) return ['Salju', 'snow'];
+      if ([95, 96, 99].includes(code)) return ['Badai petir', 'storm'];
+      return ['Kondisi lain', 'cloud'];
+    }
+    function drawWeather(kind, icon = weatherIcon) {
+      const cloud = 'M11 32.2c6 .2 16.4-.2 24 .1 3.8.1 6-2.4 5.9-5.6-.1-3-2.8-5.4-6.1-5.2-1.5.1-2.6.5-3.5 1.2-1.2-3.6-4-5.7-7.6-5.4-3.5.3-6.3 2.6-7.1 6-4-.6-7 1.4-7 4.5 0 2.2.6 3.8 1.4 4.4Z';
+      const shapes = {
+        sun: ['M24.2 13.7c5.8-.2 10.2 4.7 9.9 10.2-.2 5.6-4.8 10.4-10.5 10.1-5.6-.1-10-4.6-9.8-10.2.2-5.7 4.8-10 10.4-10.1Z M24.1 4.1l-.2 4.8 M24.2 39l-.1 4.7 M4.1 24l4.7-.1 M39.1 24.1l4.8-.2 M10.2 10.1l3.5 3.7 M34 34.1l3.9 3.7 M37.9 10.1l-3.7 3.8 M13.8 34.1l-3.7 3.8'],
+        moon: ['M29.8 8.3c-9.5 2.8-12.1 17-4.2 23.5 4.4 3.7 10.4 3.5 14.3.9-2.6 6-8.3 9.3-14.7 8.7C15 40.7 8 32.2 9.4 22.4c1.2-8 8.8-14.7 20.4-14.1Z'],
+        cloud: [cloud],
+        rain: [cloud, 'M17.2 35.7q-.7 2.7-2.1 5.1 M26 35.9q-.8 2.5-2 4.9 M35.1 35.8q-.7 2.7-2.1 5'],
+        snow: [cloud, 'M17 36.2l.1 4.7 M14.7 38.5l4.7.1 M28.1 36l-.1 4.8 M25.7 38.4l4.8.2'],
+        storm: [cloud, 'M25.2 33.1l-4.1 5.8 4-.1-2 5.1 7-8-4.1.1 2.1-2.8']
+      };
+      icon.replaceChildren(...shapes[kind].map(d => {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        return path;
+      }));
+      centerIconGraphics();
+    }
+    let hourlyForecast = [];
+    let dailyForecast = [];
+    const rembangDateFormatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+    });
+    function rembangDayKey(time) {
+      const parts = Object.fromEntries(rembangDateFormatter.formatToParts(new Date(time)).map(part => [part.type, part.value]));
+      return `${parts.year}-${parts.month}-${parts.day}`;
+    }
+    const forecastTimeFormatter = new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    function renderHourlyForecast() {
+      const upcoming = hourlyForecast.filter(entry => entry.time * 1000 > Date.now()).slice(0, 6);
+      document.querySelectorAll('.weather-column').forEach((column, index) => {
+        const entry = upcoming[index];
+        const label = column.querySelector('.forecast-time');
+        const icon = column.querySelector('.forecast-icon');
+        const placeholder = column.querySelector('.forecast-placeholder');
+        const time = entry ? forecastTimeFormatter.format(new Date(entry.time * 1000)) : '--.--';
+        if (label.textContent !== time) label.textContent = time;
+        if (!entry) {
+          icon.setAttribute('hidden', '');
+          placeholder.hidden = false;
+          column.setAttribute('aria-label', 'Prakiraan belum tersedia');
+          return;
+        }
+        const [description, kind] = describeWeather(entry.code);
+        icon.removeAttribute('hidden');
+        placeholder.hidden = true;
+        drawWeather(kind === 'sun' && entry.isDay === 0 ? 'moon' : kind, icon);
+        column.setAttribute('aria-label', `Pukul ${time} WIB, ${description}`);
+      });
+      centerForecastLabels();
+      requestAnimationFrame(centerForecastLabels);
+    }
+    function renderDailyForecast() {
+      document.querySelectorAll('.weather-extra-row').forEach((row, index) => {
+        // WIB has no daylight-saving transitions, so each next local day is 24 hours.
+        const key = rembangDayKey(Date.now() + index * 86400000);
+        const entry = dailyForecast.find(day => day.date === key);
+        const label = row.querySelector('.daily-label').textContent;
+        const temperature = row.querySelector('.daily-temperature');
+        const icon = row.querySelector('.daily-icon');
+        const placeholder = row.querySelector('.forecast-placeholder');
+        const hasTemperatures = entry && Number.isFinite(entry.low) && Number.isFinite(entry.high);
+        const value = hasTemperatures ? `${Math.round(entry.low)}° - ${Math.round(entry.high)}°C` : '—';
+        if (temperature.textContent !== value) temperature.textContent = value;
+        if (!entry || !Number.isFinite(entry.code)) {
+          icon.setAttribute('hidden', '');
+          placeholder.hidden = false;
+          row.setAttribute('aria-label', `${label}, prakiraan belum tersedia`);
+          return;
+        }
+        const [description, kind] = describeWeather(entry.code);
+        icon.removeAttribute('hidden');
+        placeholder.hidden = true;
+        drawWeather(kind, icon);
+        row.setAttribute('aria-label', hasTemperatures
+          ? `${label}, ${description}, suhu terendah ${Math.round(entry.low)} derajat Celsius dan tertinggi ${Math.round(entry.high)} derajat Celsius`
+          : `${label}, ${description}, suhu belum tersedia`);
+      });
+      centerForecastLabels();
+      requestAnimationFrame(centerForecastLabels);
+    }
+    async function fetchRembangWeather() {
+      weatherButton.disabled = true;
+      weatherStatus.textContent = 'Memuat…';
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 12000);
+      try {
+        const params = new URLSearchParams({
+          latitude: '-6.7063',
+          longitude: '111.3414',
+          current: 'temperature_2m,weather_code',
+          hourly: 'weather_code,is_day',
+          daily: 'weather_code,temperature_2m_min,temperature_2m_max',
+          timeformat: 'unixtime',
+          forecast_days: '4',
+          timezone: 'Asia/Jakarta'
+        });
+        const response = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`, { signal: controller.signal });
+        if (!response.ok) throw new Error('weather request failed');
+        const data = await response.json();
+        if (!data.current || !Number.isFinite(data.current.temperature_2m) || !Number.isFinite(data.current.weather_code)) throw new Error('invalid weather data');
+        const [description, kind] = describeWeather(data.current.weather_code);
+        weatherTemperature.textContent = `${Math.round(data.current.temperature_2m)}°C`;
+        weatherCondition.textContent = description;
+        weatherStatus.textContent = '';
+        drawWeather(kind);
+        const times = data.hourly?.time, codes = data.hourly?.weather_code, daylight = data.hourly?.is_day;
+        hourlyForecast = Array.isArray(times) && Array.isArray(codes)
+          ? times.map((time, i) => ({ time, code: codes[i], isDay: Array.isArray(daylight) ? daylight[i] : null }))
+            .filter(entry => Number.isFinite(entry.time) && Number.isFinite(entry.code))
+          : [];
+        renderHourlyForecast();
+        const daily = data.daily;
+        const offset = Number.isFinite(data.utc_offset_seconds) ? data.utc_offset_seconds : 25200;
+        dailyForecast = Array.isArray(daily?.time)
+          ? daily.time.map((time, i) => ({
+              date: Number.isFinite(time) ? new Date((time + offset) * 1000).toISOString().slice(0, 10) : '',
+              code: daily.weather_code?.[i], low: daily.temperature_2m_min?.[i], high: daily.temperature_2m_max?.[i]
+            })).filter(day => day.date)
+          : [];
+        renderDailyForecast();
+      } catch (error) {
+        weatherTemperature.textContent = '—';
+        weatherCondition.textContent = 'Cuaca tidak tersedia';
+        weatherStatus.textContent = 'Periksa jaringan';
+        hourlyForecast = [];
+        dailyForecast = [];
+        renderHourlyForecast();
+        renderDailyForecast();
+      } finally {
+        clearTimeout(timeout);
+        weatherButton.disabled = false;
+      }
+    }
+    weatherButton.addEventListener('click', fetchRembangWeather);
+    fetchRembangWeather();
+
+    function renderClock() {
+      const now = new Date();
+      for (const [id, value] of [['clock-hours', now.getHours()], ['clock-minutes', now.getMinutes()], ['clock-seconds', now.getSeconds()]]) {
+        const element = document.getElementById(id);
+        const text = String(value).padStart(2, '0');
+        if (element.textContent !== text) element.textContent = text;
+      }
+      centerTableLabels(document.querySelectorAll('.clock-value'));
+    }
+    renderClock();
+    setInterval(renderClock, 1000);
+    setInterval(() => { renderHourlyForecast(); renderDailyForecast(); }, 60000);
+
+    // Preview reads local device time; fixed-date holidays are illustrative only.
+    let calendarView = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    function renderDate() {
+      const now = new Date();
+      const year = calendarView.getFullYear();
+      const month = calendarView.getMonth();
+      const label = new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(calendarView);
+      const deviceTime = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+      document.querySelector('#device-time').textContent = deviceTime;
+      document.querySelector('#device-date').textContent = new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
+      document.querySelector('.calendar-heading strong').textContent = label;
+      document.querySelector('.calendar').setAttribute('aria-label', `Kalender ${label}`);
+      document.querySelector('.calendar table').setAttribute('aria-label', label);
+      const fixedHolidays = {
+        '1-1': [{ name: 'Tahun Baru Masehi', icon: '✦' }],
+        '5-1': [{ name: 'Hari Buruh', icon: '⚒' }],
+        '6-1': [{ name: 'Hari Lahir Pancasila', icon: '★' }],
+        '8-17': [{ name: 'Hari Kemerdekaan RI', icon: '⚑' }],
+        '12-25': [{ name: 'Hari Raya Natal', icon: '✝' }]
+      };
+      const start = (new Date(year, month, 1).getDay() + 6) % 7;
+      const last = new Date(year, month + 1, 0).getDate();
+      requestAnimationFrame(alignPreview);
+      const tbody = document.querySelector('.calendar tbody');
+      tbody.replaceChildren();
+      const weeks = 6; // Keep the table frame unchanged as months change.
+      for (let week = 0; week < weeks; week++) {
+        const row = document.createElement('tr');
+        for (let column = 0; column < 7; column++) {
+          const cell = document.createElement('td');
+          const day = week * 7 + column - start + 1;
+          if (day <= 0 || day > last) {
+            const adjacent = new Date(year, month, day);
+            const number = document.createElement('span');
+            number.className = 'calendar-label';
+            number.textContent = adjacent.getDate();
+            cell.className = 'adjacent-month';
+            cell.setAttribute('aria-label', new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(adjacent));
+            cell.append(number);
+          } else {
+            const holiday = fixedHolidays[`${month + 1}-${day}`];
+            if (holiday) {
+              cell.className = 'national-holiday';
+              cell.dataset.holiday = JSON.stringify(holiday);
+              cell.dataset.day = String(day);
+              cell.dataset.date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(year, month, day));
+              cell.tabIndex = 0;
+              cell.setAttribute('role', 'button');
+              cell.setAttribute('aria-haspopup', 'dialog');
+              cell.setAttribute('aria-label', `${cell.dataset.date}: ${holiday.map(event => event.name).join(', ')}. Buka keterangan`);
+              const mark = document.createElement('span');
+              mark.className = 'holiday-icon';
+              mark.textContent = holiday[0].icon;
+              mark.setAttribute('aria-hidden', 'true');
+              cell.append(mark);
+            }
+            const number = document.createElement('span');
+            number.className = 'calendar-label';
+            number.textContent = day;
+            if (year === now.getFullYear() && month === now.getMonth() && day === now.getDate()) {
+              const ring = document.createElement('span');
+              ring.className = 'calendar-today';
+              ring.append(number);
+              cell.append(ring);
+              cell.setAttribute('aria-current', 'date');
+            } else cell.append(number);
+          }
+          row.append(cell);
+        }
+        tbody.append(row);
+      }
+      centerTableLabels(document.querySelectorAll('.calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .month-arrow:not(.today-button)'));
+    }
+    const calendarElement = document.querySelector('.calendar');
+    const holidayPopup = document.querySelector('.holiday-popup');
+    let popupTrigger = null;
+    function closeHolidayPopup(restoreFocus = false) {
+      holidayPopup.hidden = true;
+      if (restoreFocus && popupTrigger && popupTrigger.isConnected) popupTrigger.focus();
+      popupTrigger = null;
+    }
+    function openHolidayPopup(cell) {
+      if (!holidayPopup.hidden && popupTrigger === cell) { closeHolidayPopup(); return; }
+      popupTrigger = cell;
+      const events = JSON.parse(cell.dataset.holiday);
+      const list = holidayPopup.querySelector('.holiday-popup-list');
+      list.replaceChildren(...events.map(event => {
+        const row = document.createElement('span');
+        row.className = 'holiday-popup-name';
+        const label = document.createElement('span');
+        label.textContent = `${cell.dataset.day}. ${event.name}`;
+        row.append(label);
+        return row;
+      }));
+      holidayPopup.hidden = false;
+      positionHolidayPopup(cell, events.length);
+      holidayPopup.querySelector('.holiday-popup-close').focus();
+    }
+    function positionHolidayPopup(cell, eventCount) {
+      const rows = Array.from(cell.parentElement.parentElement.children);
+      const column = Array.from(cell.parentElement.children).indexOf(cell);
+      const row = rows.indexOf(cell.parentElement);
+      const startColumn = column >= 4 ? column - 3 : column;
+      const startRow = Math.min(row, Math.max(0, rows.length - eventCount));
+      const firstCell = rows[startRow].children[startColumn].getBoundingClientRect();
+      const lastCell = rows[startRow].children[startColumn + 3].getBoundingClientRect();
+      const calendarRect = calendarElement.getBoundingClientRect();
+      const page = document.querySelector('.page--left');
+      const pageRect = page.getBoundingClientRect();
+      const pageStyle = getComputedStyle(page);
+      const scaleX = pageRect.width / parseFloat(pageStyle.width);
+      const scaleY = pageRect.height / parseFloat(pageStyle.height);
+      const popupRowHeight = firstCell.height / scaleY;
+      const interiorRight = startColumn + 4 < 7;
+      holidayPopup.style.setProperty('--popup-row-height', `${popupRowHeight}px`);
+      holidayPopup.style.setProperty('--popup-event-count', eventCount);
+      holidayPopup.style.left = `${(firstCell.left - calendarRect.left) / scaleX + .5}px`;
+      holidayPopup.style.top = `${(firstCell.top - calendarRect.top) / scaleY}px`;
+      holidayPopup.style.width = `${(lastCell.right - firstCell.left) / scaleX + (interiorRight ? 1 : 0) - .5}px`;
+      // A half-pixel adjustment aligns the visible lower border.
+      holidayPopup.style.height = `${eventCount * popupRowHeight + .5}px`;
+    }
+    window.addEventListener('resize', () => {
+      if (!holidayPopup.hidden && popupTrigger && popupTrigger.isConnected) {
+        requestAnimationFrame(() => positionHolidayPopup(popupTrigger, JSON.parse(popupTrigger.dataset.holiday).length));
+      }
+    });
+    calendarElement.addEventListener('click', event => {
+      if (event.target.closest('.holiday-popup-close')) { closeHolidayPopup(true); return; }
+      const cell = event.target.closest('td[data-holiday]');
+      if (cell) openHolidayPopup(cell);
+    });
+    calendarElement.addEventListener('keydown', event => {
+      const cell = event.target.closest('td[data-holiday]');
+      if (cell && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openHolidayPopup(cell); }
+      if (event.key === 'Escape' && !holidayPopup.hidden) closeHolidayPopup(true);
+    });
+    document.addEventListener('pointerdown', event => {
+      if (!holidayPopup.hidden && !event.target.closest('.holiday-popup') && !event.target.closest('td[data-holiday]')) closeHolidayPopup();
+    });
+
+    let switchingMonth = false;
+    document.querySelectorAll('.month-arrow').forEach(button => button.addEventListener('click', async () => {
+      if (switchingMonth) return;
+      closeHolidayPopup();
+      switchingMonth = true;
+      const title = document.querySelector('.calendar-heading strong');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        if (!reduceMotion && title.animate) {
+          const oldLetters = Array.from(title.textContent, character => {
+            const span = document.createElement('span');
+            span.className = 'month-letter';
+            span.textContent = character === ' ' ? '\u00a0' : character;
+            return span;
+          });
+          title.replaceChildren(...oldLetters);
+          const dateLabels = [...document.querySelectorAll('.calendar tbody .calendar-label')];
+          const holidayLabels = [...document.querySelectorAll('.calendar tbody .holiday-icon')];
+          await Promise.all([
+            ...dateLabels.map((element, index) => {
+              const style = getComputedStyle(element);
+              const shift = style.getPropertyValue('--ink-shift').trim() || '0px';
+              const shiftX = style.getPropertyValue('--ink-x').trim() || '0px';
+              return element.animate([
+                { transform: `translate(${shiftX}, ${shift})`, opacity: 1 },
+                { transform: `translate(calc(${shiftX} + .8cqw), ${shift})`, opacity: 0 }
+              ], { duration: 110, delay: index * 14, easing: 'ease-in', fill: 'forwards' }).finished;
+            }),
+            ...holidayLabels.map(element => element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, fill: 'forwards' }).finished),
+            ...dateLabels.flatMap((element, index) => element.parentElement.classList.contains('calendar-today')
+              ? [element.parentElement.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 110, delay: index * 14, easing: 'ease-in', fill: 'forwards' }).finished]
+              : []),
+            ...oldLetters.map((letter, index) => letter.animate([
+              { clipPath: 'inset(0 0 0 0)', opacity: 1 },
+              { clipPath: index % 2 ? 'inset(100% 0 0 0)' : 'inset(0 0 100% 0)', opacity: 0 }
+            ], { duration: 85, delay: index * 85, easing: 'ease-in-out', fill: 'forwards' }).finished)
+          ]);
+        }
+        if (button.hasAttribute('data-today')) {
+          const now = new Date();
+          calendarView = new Date(now.getFullYear(), now.getMonth(), 1);
+        } else {
+          calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() + Number(button.dataset.step), 1);
+        }
+        renderDate();
+        if (!reduceMotion && title.animate) {
+          const letters = Array.from(title.textContent, character => {
+            const span = document.createElement('span');
+            span.className = 'month-letter';
+            span.textContent = character === ' ' ? '\u00a0' : character;
+            return span;
+          });
+          title.replaceChildren(...letters);
+          const dateLabels = [...document.querySelectorAll('.calendar tbody .calendar-label')];
+          await Promise.all([
+            ...dateLabels.map((element, index) => {
+              const style = getComputedStyle(element);
+              const shift = style.getPropertyValue('--ink-shift').trim() || '0px';
+              const shiftX = style.getPropertyValue('--ink-x').trim() || '0px';
+              return element.animate([
+                { transform: `translate(calc(${shiftX} - .8cqw), ${shift})`, opacity: 0 },
+                { transform: `translate(${shiftX}, ${shift})`, opacity: 1 }
+              ], { duration: 110, delay: index * 14, easing: 'ease-out', fill: 'backwards' }).finished;
+            }),
+            ...dateLabels.flatMap((element, index) => element.parentElement.classList.contains('calendar-today')
+              ? [element.parentElement.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 110, delay: index * 14, easing: 'ease-out', fill: 'backwards' }).finished]
+              : []),
+            ...letters.map((letter, index) => letter.animate([
+              { clipPath: 'inset(0 100% 0 0)', opacity: 0 },
+              { clipPath: 'inset(0 0 0 0)', opacity: 1 }
+            ], { duration: 85, delay: index * 85, easing: 'ease-out', fill: 'backwards' }).finished)
+          ]);
+        }
+      } finally {
+        switchingMonth = false;
+        requestAnimationFrame(alignPreview);
+      }
+    }));
+    renderDate();
+    setInterval(() => { if (!switchingMonth && holidayPopup.hidden) renderDate(); }, 30000);
+
+    const appSearch = document.querySelector('.app-search');
+    appSearch.addEventListener('submit', event => {
+      event.preventDefault();
+      appSearch.querySelector('.app-search-status').hidden = false;
+    });
+    appSearch.querySelector('.app-search-input').addEventListener('input', () => {
+      appSearch.querySelector('.app-search-status').hidden = true;
+    });
+
+    // Prototype only: newly added tabs last until the page is refreshed.
+    const tabs = document.querySelector('.tabs');
+    const binder = document.querySelector('.binder');
+    const addTab = document.querySelector('.tab-add');
+    let turningPage = false;
+    function syncDividerSheets() {
+      const left = binder.querySelector('.binder-divider-stack--left');
+      const right = binder.querySelector('.binder-divider-stack--right');
+      left.replaceChildren();
+      right.replaceChildren();
+      tabs.querySelectorAll('.tab').forEach((tab, index) => {
+        const divider = document.createElement('div');
+        divider.className = 'binder-divider-sheet';
+        divider.dataset.tabIndex = String(index);
+        divider.style.setProperty('--divider-color', tab.dataset.color);
+        (tab.classList.contains('tab--turned') ? left : right).append(divider);
+      });
+    }
+    function updateTabStacking() {
+      tabs.querySelectorAll('.tab').forEach((tab, index) => tab.style.setProperty('--tab-order', index));
+      syncDividerSheets();
+    }
+    updateTabStacking();
+    function positionTurnedTabs() {
+      const turned = [...tabs.querySelectorAll('.tab--turned')];
+      if (!turned.length) return;
+      const page = document.querySelector('.page--left');
+      const pageRect = page.getBoundingClientRect();
+      const scaleX = pageRect.width / parseFloat(getComputedStyle(page).width);
+      const home = document.querySelector('.home-tab-anchor').getBoundingClientRect();
+      turned.forEach(tab => {
+        tab.style.setProperty('--turned-x', '0px');
+        const original = tab.getBoundingClientRect();
+        tab.style.setProperty('--turned-x', `${(home.left - original.left) / scaleX}px`);
+      });
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(() => {
+      positionTurnedTabs();
+      centerTabLabels();
+      positionCustomDeleteButtons();
+    }));
+    function setSelectedTab(selected) {
+      const isHome = selected === null;
+      const page = document.querySelector('.page--left');
+      if (!isHome) closeHolidayPopup();
+      page.classList.toggle('is-tab-page', !isHome);
+      page.querySelectorAll('.digital-clock, .calendar, .weather').forEach(section => {
+        if (isHome) section.removeAttribute('aria-hidden');
+        else section.setAttribute('aria-hidden', 'true');
+      });
+      const note = page.querySelector('.home-note span');
+      note.textContent = isHome ? 'Beranda' : selected.querySelector('.tab-label').textContent;
+      const editable = !!selected && selected.dataset.custom === 'true';
+      note.contentEditable = String(editable);
+      if (editable) { note.setAttribute('role', 'textbox'); note.setAttribute('aria-label', 'Nama tab tambahan'); note.setAttribute('aria-multiline', 'false'); note.title = 'Edit nama tab'; }
+      else { note.removeAttribute('role'); note.removeAttribute('aria-label'); note.removeAttribute('aria-multiline'); note.removeAttribute('title'); }
+      binder.querySelectorAll('.tab').forEach(tab => {
+        const active = tab === selected;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-pressed', String(active));
+      });
+      const colors = selected ? selected.dataset : { color: '#f2f2f2', fold: '#dedede', ink: '#1b1b1b', grid: '#80808055' };
+      for (const key of ['color', 'fold', 'ink', 'grid']) {
+        binder.style.setProperty(key === 'color' ? '--sheet' : `--sheet-${key}`, colors[key]);
+      }
+    }
+    // A paper fold is the reflection of the grabbed point across the crease.
+    // Keeping that point under the pointer makes the curl follow the finger.
+    function getTurnPlan(selected) {
+      const ordered = [...tabs.querySelectorAll('.tab')];
+      const index = ordered.indexOf(selected);
+      const goingBack = selected.classList.contains('tab--turned');
+      const moving = goingBack
+        ? ordered.filter((tab, i) => tab.classList.contains('tab--turned') && i >= index)
+        : ordered.filter((tab, i) => i <= index && !tab.classList.contains('tab--turned'));
+      const destination = goingBack
+        ? [...ordered].reverse().find(tab => tab.classList.contains('tab--turned') && !moving.includes(tab)) || null
+        : selected;
+      return { selected, ordered, goingBack, moving, destination };
+    }
+    function finishTurn(plan, commit) {
+      if (commit) {
+        plan.moving.forEach(tab => {
+          tab.classList.toggle('tab--turned', !plan.goingBack);
+          if (plan.goingBack) tab.style.removeProperty('--turned-x');
+        });
+        positionTurnedTabs();
+        syncDividerSheets();
+        setSelectedTab(plan.destination);
+      } else if (plan.goingBack) setSelectedTab(plan.originalSelection);
+      centerTabLabels();
+      positionCustomDeleteButtons();
+      turningPage = false;
+      addTab.disabled = tabs.querySelectorAll('.tab').length >= 8;
+    }
+    function polygonHalfPlane(points, nx, ny, distance, positive) {
+      const result = [];
+      const signed = point => (point.x * nx + point.y * ny - distance) * (positive ? 1 : -1);
+      for (let i = 0; i < points.length; i++) {
+        const a = points[i], b = points[(i + 1) % points.length];
+        const da = signed(a), db = signed(b);
+        if (da >= 0) result.push(a);
+        if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+          const t = da / (da - db);
+          result.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+        }
+      }
+      return result;
+    }
+    // Transparent cut-outs are part of each sheet, rather than dots drawn on
+    // top of it. Measure them from the ring geometry in the same local space.
+    const metalRings = binder.querySelector('.rings--metal');
+    const nearRings = metalRings.cloneNode(true);
+    nearRings.classList.replace('rings--metal', 'rings--near');
+    metalRings.after(nearRings);
+    function measurePunches() {
+      const rect = binder.getBoundingClientRect();
+      const style = getComputedStyle(binder);
+      const sx = rect.width / parseFloat(style.width);
+      const sy = rect.height / parseFloat(style.height);
+      return [...metalRings.querySelectorAll('.ring')].flatMap(ring => {
+        const r = ring.getBoundingClientRect();
+        return ['before', 'after'].map((part, side) => {
+          const hole = getComputedStyle(ring, `::${part}`);
+          return {
+            x: side ? r.right - parseFloat(hole.right) * sx : r.left + parseFloat(hole.left) * sx,
+            y: r.top + parseFloat(hole.top) * sy,
+            radius: parseFloat(hole.width) / 2,
+            side: side ? 'right' : 'left'
+          };
+        });
+      });
+    }
+    function punchedMask(width, height, holes) {
+      if (!(width > 0 && height > 0)) return '';
+      const circles = holes.map(({x, y, radius: r}) =>
+        `M ${x-r} ${y} a ${r} ${r} 0 1 0 ${2*r} 0 a ${r} ${r} 0 1 0 ${-2*r} 0 Z`).join(' ');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path fill="white" fill-rule="evenodd" d="M0 0H${width}V${height}H0Z ${circles}"/></svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    }
+    function updateSheetPunches() {
+      const rect = binder.getBoundingClientRect();
+      const style = getComputedStyle(binder);
+      const sx = rect.width / parseFloat(style.width), sy = rect.height / parseFloat(style.height);
+      const punches = measurePunches();
+      for (const side of ['left', 'right']) {
+        for (const sheet of binder.querySelectorAll(`.binder-paper--${side}, .binder-divider-stack--${side}`)) {
+          const bounds = sheet.getBoundingClientRect();
+          const holes = punches.filter(hole => hole.side === side).map(hole => ({
+            x: (hole.x - bounds.left) / sx, y: (hole.y - bounds.top) / sy, radius: hole.radius
+          }));
+          sheet.style.maskImage = punchedMask(bounds.width / sx, bounds.height / sy, holes);
+          sheet.style.maskSize = '100% 100%';
+          sheet.style.maskRepeat = 'no-repeat';
+        }
+      }
+    }
+    requestAnimationFrame(updateSheetPunches);
+    window.addEventListener('resize', () => requestAnimationFrame(updateSheetPunches));
+
+    function createPageCurl(plan, clientX, clientY) {
+      const binderRect = binder.getBoundingClientRect();
+      const binderStyle = getComputedStyle(binder);
+      const sx = binderRect.width / parseFloat(binderStyle.width);
+      const sy = binderRect.height / parseFloat(binderStyle.height);
+      const rings = document.querySelector('.rings').getBoundingClientRect();
+      const spine = rings.left + rings.width / 2;
+      const top = binderRect.top + binderRect.height * .03;
+      const height = binderRect.height * .94 / sy;
+      const side = plan.goingBack ? -1 : 1;
+      const slots = plan.moving.map(tab => {
+        const saved = tab.style.getPropertyValue('--turned-x');
+        tab.style.setProperty('--turned-x', '0px');
+        const rect = tab.getBoundingClientRect();
+        if (saved) tab.style.setProperty('--turned-x', saved);
+        else tab.style.removeProperty('--turned-x');
+        return { tab, rect };
+      });
+      const slot = slots[0].rect;
+      const width = (slot.left - spine) / sx;
+      const totalWidth = width + Math.max(...slots.map(item => item.rect.width / sx));
+      const leftEdge = 2 * spine - slot.left;
+      const layer = document.createElement('div');
+      layer.className = 'page-curl-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      layer.inert = true;
+      layer.style.cssText = `left:${(spine - binderRect.left) / sx}px;top:${(top - binderRect.top) / sy}px;width:${totalWidth}px;height:${height}px;transform:scaleX(${side})`;
+      const originalSelection = binder.querySelector('.tab.is-active');
+      plan.originalSelection = originalSelection;
+      const curlHoles = measurePunches().filter(hole => hole.side === (side === 1 ? 'right' : 'left')).map(hole => ({
+        x: side * (hole.x - spine) / sx, y: (hole.y - top) / sy, radius: hole.radius
+      }));
+      const hingeWidth = Math.max(0, ...curlHoles.map(hole => hole.x + hole.radius)) + .01;
+
+      function makeFace(faceSide, name) {
+        const face = document.createElement('div');
+        face.className = `page-curl-face page-curl-${name}`;
+        face.style.maskImage = punchedMask(totalWidth, height, curlHoles);
+        face.style.maskSize = '100% 100%';
+        face.style.maskRepeat = 'no-repeat';
+        // The protruding tab belongs to a divider; a regular paper sheet is
+        // stacked over its body. Both bend together when the tab is pulled.
+        const divider = document.createElement('div');
+        divider.className = 'page-curl-divider';
+        divider.style.width = `${width}px`;
+        const paper = document.createElement('div');
+        paper.className = 'page-curl-paper';
+        paper.style.width = `${width}px`;
+        face.append(divider, paper);
+        const sourcePage = document.querySelector(faceSide === 'right' ? '.page--right' : '.page--left');
+        const rect = sourcePage.getBoundingClientRect();
+        if (faceSide === 'right') {
+          const copy = sourcePage.cloneNode(true);
+          copy.style.cssText = `left:${(rect.left - spine) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;right:auto;bottom:auto`;
+          paper.append(copy);
+        } else {
+          const orientation = document.createElement('div');
+          orientation.className = 'page-curl-left-content';
+          const copy = sourcePage.cloneNode(false);
+          copy.style.cssText = `left:${(rect.left - leftEdge) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;right:auto;bottom:auto`;
+          const header = sourcePage.querySelector('.notebook-header').cloneNode(true);
+          if (!plan.goingBack) header.querySelector('.home-note span').textContent = plan.destination.querySelector('.tab-label').textContent;
+          header.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+          copy.append(header, sourcePage.querySelector('.page-number').cloneNode(true));
+          orientation.append(copy);
+          paper.append(orientation);
+        }
+        slots.forEach(({ tab, rect }) => {
+          const copy = document.createElement('div');
+          copy.className = 'page-turn-tab';
+          if (tab === tabs.querySelector('.tab')) copy.classList.add('page-turn-tab--first');
+          const index = plan.ordered.indexOf(tab);
+          copy.style.cssText = `left:${width + (rect.left - slot.left) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;z-index:${faceSide === 'right' ? 20 - index : 20 + index};${faceSide === 'left' ? 'transform:scaleY(-1);' : ''}`;
+          copy.textContent = tab.textContent;
+          divider.append(copy);
+        });
+        const light = document.createElement('div');
+        light.className = 'page-curl-light';
+        face.append(light);
+        return face;
+      }
+      const front = makeFace(plan.goingBack ? 'left' : 'right', 'front');
+      const back = makeFace(plan.goingBack ? 'right' : 'left', 'back');
+      layer.append(front, back);
+      binder.append(layer);
+      binder.classList.add('is-turning');
+      plan.moving.forEach(tab => { tab.style.opacity = '0'; });
+      if (plan.goingBack) setSelectedTab(plan.destination);
+      const start = {
+        x: Math.max(0, Math.min(totalWidth, side * (clientX - spine) / sx)),
+        y: Math.max(0, Math.min(height, (clientY - top) / sy))
+      };
+      const corners = [{ x: 0, y: 0 }, { x: totalWidth, y: 0 }, { x: totalWidth, y: height }, { x: 0, y: height }];
+      const cssPolygon = points => points.length < 3 ? 'polygon(0px 0px, 0px 0px, 0px 0px)' : `polygon(${points.map(p => `${p.x}px ${p.y}px`).join(',')})`;
+      function update(point) {
+        const x = Math.max(-totalWidth, Math.min(totalWidth, point.x));
+        const y = Math.max(0, Math.min(height, point.y));
+        const dx = start.x - x, dy = start.y - y;
+        const length = Math.hypot(dx, dy);
+        layer.dataset.pointerX = String(x);
+        layer.dataset.pointerY = String(y);
+        // The edge is pinned at the ring axis; the holes make a small arc
+        // along the ring as the sheet lifts and comes down on the other side.
+        const turn = Math.max(0, Math.min(1, (start.x - x) / (2 * start.x || 1)));
+        const lift = Math.sin(Math.PI * turn);
+        // The visible near arc changes as the sheet approaches the top of
+        // the loop. This is a 2D approximation, not physical depth testing.
+        nearRings.style.setProperty('--near-ring-occlusion', `${50 - 20 * lift}%`);
+        const movingHoles = curlHoles.map(hole => ({
+          ...hole,
+          x: hole.x * (1 - .3 * lift),
+          y: hole.y - hole.radius * .45 * lift
+        }));
+        const mask = punchedMask(totalWidth, height, movingHoles);
+        front.style.maskImage = mask;
+        back.style.maskImage = mask;
+        if (length < .01) {
+          front.querySelector('.page-curl-light').style.background = 'none';
+          front.style.clipPath = 'none';
+          back.style.visibility = 'hidden';
+          return;
+        }
+        const nx = dx / length, ny = dy / length;
+        const midX = (start.x + x) / 2, midY = (start.y + y) / 2;
+        // The ring-side edge is hinged, not a free corner: never let the
+        // reflected part include x=0 anywhere along that edge. A diagonal
+        // pull is therefore constrained when the finger goes beyond what a
+        // sheet attached to the rings can reach.
+        const distance = Math.max(nx * midX + ny * midY, Math.max(0, nx * hingeWidth) + Math.max(0, ny * height) + .01);
+        // A soft shadow falls toward the crease; its width grows as the sheet lifts.
+        // Lighting is clipped with each face and has no effect on hit testing.
+        const projections = corners.map(p => p.x * nx + p.y * ny);
+        const minProjection = Math.min(...projections), maxProjection = Math.max(...projections);
+        const span = maxProjection - minProjection || 1;
+        const crease = Math.max(0, Math.min(100, (distance - minProjection) / span * 100));
+        const fade = Math.min(13, Math.max(2, length / totalWidth * 10));
+        const angle = Math.atan2(nx, -ny) * 180 / Math.PI;
+        front.querySelector('.page-curl-light').style.background = `linear-gradient(${angle}deg, transparent ${Math.max(0, crease-fade)}%, rgba(40,32,25,.16) ${crease}%, transparent ${Math.min(100, crease+.1)}%)`;
+        back.querySelector('.page-curl-light').style.background = `linear-gradient(${angle}deg, transparent ${crease}%, rgba(45,35,30,.16) ${Math.min(100,crease+fade*.3)}%, rgba(255,255,255,.12) ${Math.min(100,crease+fade)}%, transparent ${Math.min(100,crease+fade*2)}%)`;
+        const frontPoly = polygonHalfPlane(corners, nx, ny, distance, false);
+        const backPoly = polygonHalfPlane(corners, nx, ny, distance, true);
+        front.style.clipPath = cssPolygon(frontPoly);
+        back.style.clipPath = cssPolygon(backPoly);
+        back.style.visibility = backPoly.length >= 3 ? 'visible' : 'hidden';
+        const a = 1 - 2 * nx * nx, b = -2 * nx * ny, d = 1 - 2 * ny * ny;
+        back.style.transform = `matrix(${a},${b},${b},${d},${2 * distance * nx},${2 * distance * ny})`;
+      }
+      function pointFromClient(x, y) { return { x: side * (x - spine) / sx, y: (y - top) / sy }; }
+      function remove() {
+        layer.remove();
+        binder.classList.remove('is-turning');
+        nearRings.style.removeProperty('--near-ring-occlusion');
+        plan.moving.forEach(tab => { tab.style.opacity = ''; });
+      }
+      update(start);
+      return { layer, start, width, height, pointFromClient, update, remove };
+    }
+    function settleCurl(curl, point, commit) {
+      const target = commit ? { x: -curl.start.x, y: curl.start.y } : curl.start;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { curl.update(target); return Promise.resolve(); }
+      return new Promise(resolve => {
+        let startTime;
+        const frame = now => {
+          if (startTime === undefined) startTime = now;
+          const t = Math.min(1, (now - startTime) / 260);
+          const eased = 1 - (1 - t) ** 3;
+          curl.update({ x: point.x + (target.x - point.x) * eased, y: point.y + (target.y - point.y) * eased });
+          if (t < 1) requestAnimationFrame(frame); else resolve();
+        };
+        requestAnimationFrame(frame);
+      });
+    }
+    let tabGesture = null;
+    let suppressTabClick = false;
+    binder.addEventListener('pointerdown', event => {
+      const selected = event.target.closest('.tabs .tab');
+      if (!selected || turningPage || !event.isPrimary || event.button !== 0) return;
+      const plan = getTurnPlan(selected);
+      if (!plan.moving.length) return;
+      const rings = document.querySelector('.rings').getBoundingClientRect();
+      const threshold = Math.abs(event.clientX - (rings.left + rings.width / 2)) / 3;
+      tabGesture = { pointerId: event.pointerId, selected, plan, x: event.clientX, y: event.clientY, threshold, curl: null, point: null, moved: false };
+      try { selected.setPointerCapture(event.pointerId); } catch (_) { /* Mouse or browser without pointer capture. */ }
+    });
+    window.addEventListener('pointermove', event => {
+      const gesture = tabGesture;
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      const dx = event.clientX - gesture.x;
+      const dy = event.clientY - gesture.y;
+      if (Math.hypot(dx, dy) > 4) gesture.moved = true;
+      const towardSpine = gesture.plan.goingBack ? dx > 4 : dx < -4;
+      if (!gesture.curl && towardSpine && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        turningPage = true;
+        addTab.disabled = true;
+        gesture.curl = createPageCurl(gesture.plan, gesture.x, gesture.y);
+      }
+      if (gesture.curl) {
+        gesture.point = gesture.curl.pointFromClient(event.clientX, event.clientY);
+        gesture.curl.update(gesture.point);
+      }
+    });
+    async function endTabGesture(event, cancelled) {
+      const gesture = tabGesture;
+      if (!gesture || event.pointerId !== gesture.pointerId) return;
+      tabGesture = null;
+      if (!gesture.moved) return; // Preserve the ordinary click/keyboard activation.
+      suppressTabClick = true;
+      setTimeout(() => { suppressTabClick = false; }, 0);
+      const dx = event.clientX - gesture.x;
+      const towardSpine = gesture.plan.goingBack ? dx > 0 : dx < 0;
+      if (!gesture.curl) {
+        if (!cancelled && towardSpine && Math.abs(dx) >= gesture.threshold && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          gesture.plan.originalSelection = binder.querySelector('.tab.is-active');
+          finishTurn(gesture.plan, true);
+        }
+        return;
+      }
+      const point = gesture.point || gesture.curl.start;
+      const commit = !cancelled && towardSpine && gesture.curl.start.x - point.x >= gesture.curl.width / 3;
+      try { await settleCurl(gesture.curl, point, commit); }
+      finally { gesture.curl.remove(); finishTurn(gesture.plan, commit); }
+    }
+    window.addEventListener('pointerup', event => { void endTabGesture(event, false); });
+    window.addEventListener('pointercancel', event => { void endTabGesture(event, true); });
+    binder.addEventListener('click', async event => {
+      const selected = event.target.closest('.tab');
+      if (!selected) return;
+      if (suppressTabClick) { suppressTabClick = false; event.preventDefault(); return; }
+      if (turningPage) return;
+      const plan = getTurnPlan(selected);
+      if (!plan.moving.length) return;
+      turningPage = true;
+      addTab.disabled = true;
+      plan.originalSelection = binder.querySelector('.tab.is-active');
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finishTurn(plan, true); return; }
+      const rect = selected.getBoundingClientRect();
+      const curl = createPageCurl(plan, rect.left + rect.width / 2, rect.top + rect.height / 2);
+      try { await settleCurl(curl, curl.start, true); }
+      finally { curl.remove(); finishTurn(plan, true); }
+    });
+    let customTabSequence = 0;
+    const noteLabel = document.querySelector('.page--left .home-note span');
+    noteLabel.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); noteLabel.blur(); }
+    });
+    noteLabel.addEventListener('input', () => {
+      const tab = tabs.querySelector('.tab.is-active[data-custom="true"]');
+      if (!tab) return;
+      const name = noteLabel.textContent.replace(/[\r\n]+/g, ' ').slice(0, 24);
+      if (noteLabel.textContent !== name) noteLabel.textContent = name;
+      if (name.trim()) {
+        tab.querySelector('.tab-label').textContent = name;
+        tab._deleteButton.setAttribute('aria-label', `Hapus tab ${name.trim()}`);
+        centerTabLabels();
+      }
+    });
+    noteLabel.addEventListener('blur', () => {
+      const tab = tabs.querySelector('.tab.is-active[data-custom="true"]');
+      if (!tab) return;
+      const name = noteLabel.textContent.trim().replace(/\s+/g, ' ') || tab.querySelector('.tab-label').textContent;
+      noteLabel.textContent = name;
+      tab.querySelector('.tab-label').textContent = name;
+      tab._deleteButton.setAttribute('aria-label', `Hapus tab ${name}`);
+      centerTabLabels();
+    });
+    function positionCustomDeleteButtons() {
+      const container = tabs.getBoundingClientRect();
+      const style = getComputedStyle(tabs);
+      const sx = container.width / parseFloat(style.width);
+      const sy = container.height / parseFloat(style.height);
+      tabs.querySelectorAll('.tab[data-custom="true"]').forEach(tab => {
+        const rect = tab.getBoundingClientRect();
+        const button = tab._deleteButton;
+        const size = parseFloat(getComputedStyle(button).width);
+        const previous = tab.previousElementSibling;
+        const overlap = !tab.classList.contains('tab--turned') && previous?.classList.contains('tab') && !previous.classList.contains('tab--turned')
+          ? Math.max(0, (previous.getBoundingClientRect().bottom - rect.top) / sy) : 0;
+        button.style.left = `${(rect.left - container.left + rect.width / 2) / sx - size / 2}px`;
+        button.style.top = `${(rect.top - container.top) / sy + overlap + 1}px`;
+      });
+    }
+    function addCustomTabDelete(tab) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'custom-tab-delete';
+      button.textContent = '×';
+      button.setAttribute('aria-label', `Hapus tab ${tab.querySelector('.tab-label').textContent}`);
+      button.title = 'Hapus tab';
+      tab._deleteButton = button;
+      tabs.append(button);
+      button.addEventListener('click', () => {
+        if (turningPage || !window.confirm(`Hapus tab "${tab.querySelector('.tab-label').textContent}"?`)) return;
+        const wasActive = tab.classList.contains('is-active');
+        tab.remove();
+        button.remove();
+        if (wasActive) setSelectedTab([...tabs.querySelectorAll('.tab.tab--turned')].pop() || null);
+        updateTabStacking();
+        const count = tabs.querySelectorAll('.tab').length;
+        tabs.style.setProperty('--right-tab-slots', count);
+        addTab.disabled = count >= 8;
+        addTab.title = count >= 8 ? 'Maksimal 8 tab dalam preview' : 'Tambah tab contoh';
+        requestAnimationFrame(() => { positionTurnedTabs(); centerTabLabels(); positionCustomDeleteButtons(); });
+      });
+    }
+    addTab.addEventListener('click', () => {
+      const count = tabs.querySelectorAll('.tab').length;
+      if (count >= 8) return;
+      const colors = { color: '#f2f2f2', fold: '#dedede', ink: '#1b1b1b', grid: '#80808055' };
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'tab';
+      tab.dataset.custom = 'true';
+      tab.setAttribute('aria-pressed', 'false');
+      Object.assign(tab.dataset, colors);
+      tab.style.setProperty('--tab-color', colors.color);
+      tab.style.setProperty('--tab-ink', colors.ink);
+      const label = document.createElement('span');
+      label.className = 'tab-label';
+      label.textContent = `Tab ${++customTabSequence}`;
+      tab.append(label);
+      tabs.insertBefore(tab, addTab);
+      addCustomTabDelete(tab);
+      updateTabStacking();
+      tabs.style.setProperty('--right-tab-slots', count + 1);
+      requestAnimationFrame(() => { positionTurnedTabs(); centerTabLabels(); positionCustomDeleteButtons(); });
+      if (count + 1 >= 8) {
+        addTab.disabled = true;
+        addTab.title = 'Maksimal 8 tab dalam preview';
+      }
+    });
+  </script>
+</body>
+</html>

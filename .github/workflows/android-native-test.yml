@@ -1,0 +1,56 @@
+name: Build Android native test APK
+
+on:
+  push:
+    branches: [arena/b2d67c9e-minilauncher]
+    paths:
+      - 'android-native/**'
+      - '.github/workflows/android-native-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and sign native WIP test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android-native
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build unsigned release
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Sign test APK with a temporary key
+        shell: bash
+        run: |
+          set -euo pipefail
+          export TEST_KEY_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$TEST_KEY_PASSWORD"
+          KEYSTORE="$RUNNER_TEMP/minilauncher-test.jks"
+          keytool -genkeypair -keystore "$KEYSTORE" -storetype JKS \
+            -storepass:env TEST_KEY_PASSWORD -keypass:env TEST_KEY_PASSWORD \
+            -alias minilauncher-test -keyalg RSA -keysize 2048 -validity 365 \
+            -dname 'CN=MiniLauncher Test, O=MiniLauncher, C=ID' -noprompt
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p output
+          "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias minilauncher-test \
+            --ks-pass env:TEST_KEY_PASSWORD --key-pass env:TEST_KEY_PASSWORD \
+            --out output/MiniLauncher-native-WIP-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$BUILD_TOOLS/apksigner" verify --verbose output/MiniLauncher-native-WIP-test.apk
+          rm -f "$KEYSTORE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiniLauncher-native-WIP-test
+          path: android-native/output/MiniLauncher-native-WIP-test.apk
+          if-no-files-found: error
+          retention-days: 14
