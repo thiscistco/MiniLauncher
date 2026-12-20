@@ -6,7 +6,7 @@ Fondasi native saat ini menggambar binder, grid, header, jam lokal, kalender ena
 
 **Belum selesai:** ikon yang cocok dengan preview, pencarian aplikasi, penyuntingan tab langsung di header, animasi dan swipe halaman, animasi kalender, aksesibilitas per elemen, indikator status perangkat, penyimpanan, serta penyetaraan detail geometri dan rendering. Jangan merilis atau menganggapnya identik dengan preview. Identitas penandatanganan release belum ditentukan. File font mengikuti lisensi yang disertakan.
 
-Untuk membangun dengan JDK 17, Gradle 8.14.9, Android SDK platform 35 dan build tools yang sesuai: `gradle :app:assembleDebug` dari direktori ini. Build tersebut adalah prototipe, bukan aplikasi launcher yang siap digunakan.
+Untuk membangun dengan JDK 17, Gradle 9.9.4, Android SDK platform 35 dan build tools yang sesuai: `gradle :app:assembleDebug` dari direktori ini. Build tersebut adalah prototipe, bukan aplikasi launcher yang siap digunakan.
 
 ## GitHub Actions
 
