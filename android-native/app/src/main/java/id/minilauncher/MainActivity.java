@@ -1,6 +1,15 @@
 package id.minilauncher;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -41,7 +50,7 @@ public final class MainActivity extends Activity {
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setOnEditorActionListener((v,action,event)->{
             if(action==EditorInfo.IME_ACTION_SEARCH){
-                Toast.makeText(this,"Pencarian aplikasi belum tersedia",Toast.LENGTH_SHORT).show();
+                showAppSearchResults();
                 return true;
             }
             return false;
@@ -49,6 +58,39 @@ public final class MainActivity extends Activity {
         root.addView(search,new FrameLayout.LayoutParams(1,1));
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
+    }
+    private void showAppSearchResults() {
+        String query=search.getText().toString().trim();
+        if(query.isEmpty()) {
+            Toast.makeText(this,"Ketik nama aplikasi",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        PackageManager pm=getPackageManager();
+        Intent intent=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> results=new ArrayList<>();
+        for(ResolveInfo info:pm.queryIntentActivities(intent,0)) {
+            if(info.activityInfo==null || getPackageName().equals(info.activityInfo.packageName))continue;
+            String label=info.loadLabel(pm).toString();
+            if(AppSearch.matches(query,label,info.activityInfo.packageName))results.add(info);
+        }
+        Collections.sort(results,new ResolveInfo.DisplayNameComparator(pm));
+        if(results.isEmpty()) {
+            Toast.makeText(this,"Aplikasi tidak ditemukan",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        CharSequence[] labels=new CharSequence[results.size()];
+        for(int i=0;i<results.size();i++)labels[i]=results.get(i).loadLabel(pm);
+        new AlertDialog.Builder(this).setTitle("Aplikasi")
+                .setItems(labels,(dialog,which)->{
+                    ResolveInfo result=results.get(which);
+                    Intent launch=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                            .setComponent(new ComponentName(result.activityInfo.packageName,result.activityInfo.name))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(launch); }
+                    catch(ActivityNotFoundException | SecurityException e) {
+                        Toast.makeText(this,"Aplikasi tidak dapat dibuka",Toast.LENGTH_SHORT).show();
+                    }
+                }).setNegativeButton("Batal",null).show();
     }
     private void positionSearch() {
         if(root.getWidth()==0||root.getHeight()==0)return;
