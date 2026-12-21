@@ -43,9 +43,9 @@ public final class LauncherSettingsTest {
                 MotionEvent down=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,x,y,0);
                 MotionEvent up=MotionEvent.obtain(now,now+20,MotionEvent.ACTION_UP,x,y,0);
                 root.dispatchTouchEvent(down);root.dispatchTouchEvent(up);down.recycle();up.recycle();
-                assertTrue("Touch on the icon must reach the settings control",clicked[0]);
             });
-
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            assertTrue("Touch on the icon must reach the settings control",clicked[0]);
         }
     }
 }
