@@ -46,7 +46,7 @@ public final class LauncherSettingsTest {
             AccessibilityNodeInfo status=ui.getRootInActiveWindow();
             assertNotNull(status);
             assertFalse(status.findAccessibilityNodeInfosByText("Status notifikasi").isEmpty());
-            ui.performGlobalAction(UiAutomation.GLOBAL_ACTION_BACK);
+            ui.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK);
         }
     }
 }
