@@ -15,6 +15,18 @@ public final class LauncherSettingsTest {
     @Test public void settingsButtonIsAccessibleAndReceivesTouch() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
             ViewTestUtils.awaitBinderLayout(scenario);
+            java.util.concurrent.CountDownLatch positioned=new java.util.concurrent.CountDownLatch(1);
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                View button=root.getChildAt(2);
+                if(button.getLeft()>1 && button.getWidth()>1) { positioned.countDown(); return; }
+                button.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+                    @Override public void onLayoutChange(View v,int l,int t,int r,int b,int ol,int ot,int oright,int ob) {
+                        if(l>1 && r-l>1) {v.removeOnLayoutChangeListener(this);positioned.countDown();}
+                    }
+                });
+            });
+            assertTrue("Settings control was not positioned",positioned.await(15,java.util.concurrent.TimeUnit.SECONDS));
             final boolean[] clicked={false};
             scenario.onActivity(activity->{
                 FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
