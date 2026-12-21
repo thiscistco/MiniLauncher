@@ -12,7 +12,7 @@ Untuk membangun dengan JDK 17, Gradle 9.9.4, Android SDK platform 35 dan build t
 
 Workflow `Build Android native test APK` membangun versi release dari prototipe yang belum lengkap, lalu menandatanganinya dengan kunci uji sementara yang berbeda pada setiap build. APK tersedia sebagai artifact selama 14 hari. APK ini tidak dapat menjadi dasar pembaruan yang stabil karena kuncinya tidak disimpan, bukan rilis resmi, meskipun sudah terdaftar sebagai kandidat HOME.
 
-Workflow juga menjalankan tes input dan perpindahan tab pada emulator Android serta menyimpan screenshot sebagai artifact; ini bukan pengujian HarmonyOS atau jaminan visual identik.
+Workflow juga menjalankan tes input dan perpindahan tab pada emulator Android tanpa menyimpan screenshot; ini bukan pengujian HarmonyOS atau jaminan visual identik.
 
 ## Pengujian HOME (prototipe)
 

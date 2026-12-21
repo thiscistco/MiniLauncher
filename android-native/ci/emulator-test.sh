@@ -11,8 +11,3 @@ if ! gradle --no-daemon :app:connectedDebugAndroidTest >"$log" 2>&1; then
   done
   exit 1
 fi
-adb shell am start -n id.minilauncher/.MainActivity
-sleep 3
-mkdir -p output
-adb shell screencap -p /sdcard/minilauncher.png
-adb pull /sdcard/minilauncher.png output/minilauncher-emulator.png
