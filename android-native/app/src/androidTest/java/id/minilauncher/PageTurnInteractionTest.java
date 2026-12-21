@@ -19,6 +19,37 @@ public class PageTurnInteractionTest {
         MotionEvent e=MotionEvent.obtain(time,time,action,x*view.getWidth()/960f,y*view.getHeight()/600f,0);
         view.dispatchTouchEvent(e);e.recycle();
     }
+    @Test public void homeCalendarRemainsVisibleDuringEarlyForwardDrag() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView view=(BinderView)root.getChildAt(0);
+                Bitmap before=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                Bitmap during=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                view.draw(new Canvas(before));
+                long time=SystemClock.uptimeMillis();
+                send(view,time,MotionEvent.ACTION_DOWN,922,100);
+                send(view,time+30,MotionEvent.ACTION_MOVE,850,100);
+                view.draw(new Canvas(during));
+                int different=0,total=0,dark=0;
+                for(int y=184;y<203;y+=2)for(int x=100;x<305;x+=2) {
+                    int px=Math.round(x*view.getWidth()/960f),py=Math.round(y*view.getHeight()/600f);
+                    int previous=before.getPixel(px,py);
+                    if(android.graphics.Color.red(previous)<100)dark++;
+                    if(previous!=during.getPixel(px,py))different++;
+                    total++;
+                }
+                assertTrue("Calendar must be present in the test region",dark>10);
+                assertTrue("Home calendar disappeared during early turn: "+different+"/"+total,different<total/20);
+                send(view,time+40,MotionEvent.ACTION_CANCEL,850,100);
+                before.recycle();during.recycle();
+            });
+        } finally {prefs.edit().clear().commit();}
+    }
     @Test public void draggingSecondRightTabDoesNotMoveBottomTab() {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);

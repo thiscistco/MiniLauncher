@@ -12,5 +12,8 @@ final class PageTurnPlan {
         destination=back?touched-1:touched;
         side=back?-1:1;
     }
+    // The preview reveals the destination beneath a returning page; on a
+    // forward turn the current page remains visible until it is covered.
+    int stationarySelection(int currentSelection) {return side<0 ? destination : currentSelection;}
     boolean includes(int tab) {return tab>=first && tab<=last;}
 }

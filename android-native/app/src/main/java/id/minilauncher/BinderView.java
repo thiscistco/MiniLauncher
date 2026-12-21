@@ -512,7 +512,7 @@ final class BinderView extends View {
     private void drawTurn(Canvas c) {
         // Draw stationary parts at device resolution, not as a scaled screenshot.
         int savedTab=selectedTab,savedMode=tabDrawingMode;
-        selectedTab=turnDestination;tabDrawingMode=1;
+        selectedTab=turnPlan.stationarySelection(savedTab);tabDrawingMode=1;
         drawScene(c,false);
         selectedTab=savedTab;tabDrawingMode=savedMode;
         // Far part of each ring is below the turning sheet; its near edge is drawn above it.
