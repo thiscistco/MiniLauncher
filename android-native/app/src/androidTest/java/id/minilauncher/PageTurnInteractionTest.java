@@ -1,0 +1,50 @@
+package id.minilauncher;
+
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.widget.FrameLayout;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class PageTurnInteractionTest {
+    private void send(BinderView view,long time,int action,float x,float y) {
+        MotionEvent e=MotionEvent.obtain(time,time,action,x*view.getWidth()/960f,y*view.getHeight()/600f,0);
+        view.dispatchTouchEvent(e);e.recycle();
+    }
+    @Test public void draggingSecondRightTabDoesNotMoveBottomTab() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView view=(BinderView)root.getChildAt(0);
+                Bitmap before=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                Bitmap during=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                view.draw(new Canvas(before));
+                long time=SystemClock.uptimeMillis();
+                send(view,time,MotionEvent.ACTION_DOWN,922,200);
+                send(view,time+30,MotionEvent.ACTION_MOVE,750,200);
+                view.draw(new Canvas(during));
+                int different=0,total=0;
+                for(int y=440;y<480;y+=2)for(int x=914;x<935;x+=2) {
+                    int px=Math.round(x*view.getWidth()/960f),py=Math.round(y*view.getHeight()/600f);
+                    if(before.getPixel(px,py)!=during.getPixel(px,py))different++;
+                    total++;
+                }
+                assertTrue("Unmoved lower tab changed during drag: "+different+"/"+total,different<total/20);
+                send(view,time+40,MotionEvent.ACTION_CANCEL,750,200);
+                before.recycle();during.recycle();
+            });
+        } finally {prefs.edit().clear().commit();}
+    }
+}

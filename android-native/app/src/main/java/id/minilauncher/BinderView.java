@@ -62,7 +62,10 @@ final class BinderView extends View {
     private WeatherClient.Snapshot weatherData;
     private boolean weatherLoading, weatherError;
     private ExecutorService weatherExecutor;
-    private Bitmap fromScene, toScene;
+    private Bitmap fromScene, toScene, stationaryScene;
+    private PageTurnPlan turnPlan;
+    // 0: all tabs, 1: stationary tabs, 2: moving tabs only.
+    private int tabDrawingMode;
     private ValueAnimator settleAnimator;
     private int gestureTab=-1, turnDestination=-1, turnSide;
     private float startLocalX,startLocalY,pointerLocalX,pointerLocalY,downX,downY;
@@ -173,8 +176,10 @@ final class BinderView extends View {
     }
     private void drawStatus(Canvas c,float l,float t,float r,float b) {
         float cy=(t+b)/2f, available=r-l;
-        c.save(); float statusScale=Math.min(1f,(available-4f)/49f);
-        c.translate(r-2-49f*statusScale,cy-5); c.scale(statusScale,1f);
+        c.save();
+        float cell=(available-4f)/4f;
+        c.translate(l+2,cy-5);
+        c.save();c.translate((cell-10)/2,0);
         ConnectivityManager manager=(ConnectivityManager)getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
         Network n=manager==null?null:manager.getActiveNetwork();
         NetworkCapabilities caps=n==null?null:manager.getNetworkCapabilities(n);
@@ -188,6 +193,8 @@ final class BinderView extends View {
         } else {
             line(c,1,1,9,9,INK,.9f);line(c,9,1,1,9,INK,.9f);
         }
+        c.restore();
+        c.save();c.translate(cell+(cell-8)/2-13,0);
         // The bell stays visually close to the preview; a dot indicates active notifications.
         paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.85f);
         Path bell=new Path();bell.moveTo(13,8);bell.lineTo(14,6);bell.lineTo(14,4);
@@ -197,13 +204,17 @@ final class BinderView extends View {
             paint.setColor(RED);paint.setStyle(Paint.Style.FILL);c.drawCircle(21,1.5f,1.5f,paint);
             paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);
         }
+        c.restore();
+        c.save();c.translate(2*cell+(cell-12)/2-23,0);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.85f);
         c.drawRoundRect(new RectF(23,2,33,8),1,1,paint);c.drawLine(34,4,34,6,paint);
         Intent battery=getContext().registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         int level=battery==null?-1:battery.getIntExtra(BatteryManager.EXTRA_LEVEL,-1);
         int scale=battery==null?-1:battery.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
         int percent=(level>=0&&scale>0)?Math.round(level*100f/scale):-1;
         if(percent>=0)fill(c,24,3,24+8*Math.max(0,Math.min(100,percent))/100f,7,INK);
-        text(c,percent<0?"—":percent+"%",36,5,9,INK,false,Paint.Align.LEFT);
+        c.restore();
+        text(c,percent<0?"—":percent+"%",3.5f*cell,5,9,INK,false,Paint.Align.CENTER);
         c.restore();
     }
     private void rings(Canvas c) {
@@ -225,13 +236,18 @@ final class BinderView extends View {
             deleteBounds.add(i>=INITIAL_TABS.length ? new RectF(x+7,y+6,x+23,y+22) : null);
         }
         // Upper tab is in front on the right, lower tab in front on the left.
-        for(int i=count-1;i>selectedTab;i--)tab(c,i,false);
-        for(int i=0;i<=selectedTab;i++)tab(c,i,true);
+        for(int i=count-1;i>selectedTab;i--)if(drawTab(i))tab(c,i,false);
+        for(int i=0;i<=selectedTab;i++)if(drawTab(i))tab(c,i,true);
         float y=top+448.7f;
         addTabBounds=new RectF(TAB_RIGHT-7.6f,y,TAB_RIGHT+TAB_WIDTH,y+26.4f);
-        fill(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,PAPER);
-        border(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,0xff777777,.8f);
-        text(c,"+",TAB_RIGHT+TAB_WIDTH/2,y+13.2f,17,INK,false,Paint.Align.CENTER);
+        if(tabDrawingMode!=2) {
+            fill(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,PAPER);
+            border(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,0xff777777,.8f);
+            text(c,"+",TAB_RIGHT+TAB_WIDTH/2,y+13.2f,17,INK,false,Paint.Align.CENTER);
+        }
+    }
+    private boolean drawTab(int index) {
+        return tabDrawingMode==0 || turnPlan==null || (tabDrawingMode==2)==turnPlan.includes(index);
     }
     private void tab(Canvas c,int i,boolean left) {
         RectF r=tabBounds.get(i); paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
@@ -418,12 +434,18 @@ final class BinderView extends View {
     }
     private void drawScene(Canvas canvas,boolean showRings) {
         paint.setStyle(Paint.Style.FILL);
+        if(tabDrawingMode!=2) {
         paint.setShader(new RadialGradient(230,48,850,0xfffcf8f0,0xffece3d3,Shader.TileMode.CLAMP));
         canvas.drawRect(0,0,W,H,paint);paint.setShader(null);
         // The cover sits within the screen background, behind paper and dividers.
         paint.setShader(new LinearGradient(27,28,932,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));
         canvas.drawRoundRect(new RectF(27,28,932,572),17,17,paint);paint.setShader(null);
+        }
         tabs(canvas);
+        // Punched holes belong to the paper and become transparent on a turning face.
+        canvas.save();Path holes=new Path();
+        for(int i=0;i<14;i++) {float y=80.8f+i*33.55f;holes.addCircle(466,y,3.6f,Path.Direction.CW);holes.addCircle(494,y,3.6f,Path.Direction.CW);}
+        canvas.clipOutPath(holes);
         paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),14,14,paint);
         // A subtle outer edge separates the paper from the divider tabs behind it.
@@ -435,6 +457,7 @@ final class BinderView extends View {
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);}
         text(canvas,"01",GX,519,9,INK,false,Paint.Align.LEFT);
         text(canvas,"02",RIGHT_GRID+36*CX,519,9,INK,false,Paint.Align.RIGHT);
+        canvas.restore();
         if(showRings)rings(canvas);
     }
     @Override protected void onDraw(Canvas canvas) {
@@ -443,24 +466,27 @@ final class BinderView extends View {
         else drawScene(canvas,true);
         canvas.restore();
     }
-    private Bitmap snapshot(int tab) {
-        int saved=selectedTab;selectedTab=tab;
+    private Bitmap snapshot(int tab,int mode) {
+        int saved=selectedTab,oldMode=tabDrawingMode;selectedTab=tab;tabDrawingMode=mode;
         Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
-        drawScene(new Canvas(image),false);selectedTab=saved;return image;
+        drawScene(new Canvas(image),false);selectedTab=saved;tabDrawingMode=oldMode;return image;
     }
     private void disposeScenes() {
         if(fromScene!=null){fromScene.recycle();fromScene=null;}
         if(toScene!=null){toScene.recycle();toScene=null;}
+        if(stationaryScene!=null){stationaryScene.recycle();stationaryScene=null;}
     }
     private void beginTurn(int index,float x,float y) {
         if(turning || index<0 || index>=tabLabels.size())return;
-        turnDestination=index<=selectedTab?index-1:index;
-        turnSide=turnDestination>selectedTab?1:-1;
+        turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
+        turnDestination=turnPlan.destination;
+        turnSide=turnPlan.side;
         startLocalX=Math.max(1,Math.min(480,turnSide*(x-480)));
         startLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));
         pointerLocalX=startLocalX;pointerLocalY=startLocalY;
         popupText=null;disposeScenes();
-        fromScene=snapshot(selectedTab);toScene=snapshot(turnDestination);
+        stationaryScene=snapshot(turnDestination,1);
+        fromScene=snapshot(selectedTab,2);toScene=snapshot(turnDestination,2);
         turning=true;
         ((MainActivity)getContext()).setSearchVisible(false);
         invalidate();
@@ -481,7 +507,7 @@ final class BinderView extends View {
         c.restore();
     }
     private void drawTurn(Canvas c) {
-        paint.setAlpha(255);paint.setStyle(Paint.Style.FILL);c.drawBitmap(toScene,0,0,paint);
+        paint.setAlpha(255);paint.setStyle(Paint.Style.FILL);c.drawBitmap(stationaryScene,0,0,paint);
         // Far part of each ring is below the turning sheet; its near edge is drawn above it.
         rings(c);
         PageCurl curl=new PageCurl(480,PAPER_BOTTOM-PAPER_TOP,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
@@ -510,7 +536,7 @@ final class BinderView extends View {
         settleAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
             @Override public void onAnimationEnd(android.animation.Animator a) {
                 if(commit){selectedTab=turnDestination;saveState();}
-                turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();
+                turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();turnPlan=null;
                 ((MainActivity)getContext()).setSearchVisible(selectedTab<0);invalidate();
             }
         });
