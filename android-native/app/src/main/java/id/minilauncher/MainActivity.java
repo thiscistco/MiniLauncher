@@ -13,6 +13,7 @@ import java.util.List;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -59,6 +60,32 @@ public final class MainActivity extends Activity {
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
+    }
+    boolean hasNotificationAccess() {
+        String enabled=Settings.Secure.getString(getContentResolver(),"enabled_notification_listeners");
+        if(enabled==null)return false;
+        ComponentName ours=new ComponentName(this,NotificationStatusService.class);
+        for(String entry:enabled.split(":")) {
+            ComponentName component=ComponentName.unflattenFromString(entry);
+            if(ours.equals(component))return true;
+        }
+        return false;
+    }
+    void showNotificationStatus() {
+        boolean access=hasNotificationAccess();
+        int count=NotificationStatusService.activeCount();
+        String message=!access
+                ? "MiniLauncher memerlukan akses notifikasi untuk menampilkan jumlah notifikasi aktif. Akses ini memungkinkan aplikasi membaca semua notifikasi, termasuk isinya. MiniLauncher hanya menghitung dan tidak menyimpan isi notifikasi. Anda dapat mencabut akses kapan saja di pengaturan."
+                : count<0 ? "Akses diberikan, tetapi layanan notifikasi belum terhubung. Coba buka kembali aplikasi."
+                : "Notifikasi aktif: "+count+". Jumlah ini dapat mencakup notifikasi yang sedang berlangsung.";
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Status notifikasi").setMessage(message)
+                .setNegativeButton("Tutup",null);
+        dialog.setPositiveButton("Pengaturan",(d,w)->{
+            try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
+            catch(ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this,"Buka akses notifikasi melalui pengaturan perangkat",Toast.LENGTH_LONG).show();
+            }
+        }).show();
     }
     private void showAppSearchResults() {
         String query=search.getText().toString().trim();

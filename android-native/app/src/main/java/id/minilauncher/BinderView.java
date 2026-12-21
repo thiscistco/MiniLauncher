@@ -181,11 +181,15 @@ final class BinderView extends View {
         } else {
             line(c,1,1,9,9,INK,.9f);line(c,9,1,1,9,INK,.9f);
         }
-        // A bell matches the preview; it does not claim access to notification contents.
+        // The bell stays visually close to the preview; a dot indicates active notifications.
         paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.85f);
         Path bell=new Path();bell.moveTo(13,8);bell.lineTo(14,6);bell.lineTo(14,4);
         bell.cubicTo(14,0,20,0,20,4);bell.lineTo(20,6);bell.lineTo(21,8);bell.close();c.drawPath(bell,paint);
         c.drawLine(16,9,18,9,paint);
+        if(((MainActivity)getContext()).hasNotificationAccess() && NotificationStatusService.activeCount()>0) {
+            paint.setColor(RED);paint.setStyle(Paint.Style.FILL);c.drawCircle(21,1.5f,1.5f,paint);
+            paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);
+        }
         c.drawRoundRect(new RectF(23,2,33,8),1,1,paint);c.drawLine(34,4,34,6,paint);
         Intent battery=getContext().registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         int level=battery==null?-1:battery.getIntExtra(BatteryManager.EXTRA_LEVEL,-1);
@@ -259,12 +263,33 @@ final class BinderView extends View {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
         text(c,"Jam",x+3,y-CY,18,INK,true,Paint.Align.LEFT); raised(c,x,y,x+w,y+h);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
-        String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","◷","","◴"};
+        String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","","",""};
         for(int i=0;i<7;i++) text(c,v[i],x+(i*3+1.5f)*CX,y+CY,15,INK,true,Paint.Align.CENTER);
+        drawClockTool(c,x+13.5f*CX,y+CY,false);
         drawTimer(c,x+16.5f*CX,y+CY);
+        drawClockTool(c,x+19.5f*CX,y+CY,true);
+    }
+    private void drawClockTool(Canvas c,float cx,float cy,boolean stopwatch) {
+        c.save();c.translate(cx-8,cy-8);c.scale(16f/24f,16f/24f);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.3f);
+        paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
+        Path p=new Path();
+        if(stopwatch) {
+            p.moveTo(12,6);p.cubicTo(15.9f,5.9f,19,9,19,12.9f);p.cubicTo(19,16.7f,15.9f,19.8f,12,19.8f);
+            p.cubicTo(8.2f,19.8f,5,16.8f,5,12.9f);p.cubicTo(5,9,8.2f,6,12,6);p.close();
+            p.moveTo(10,3.1f);p.lineTo(14,3.2f);p.moveTo(12,3.3f);p.lineTo(12,6);
+            p.moveTo(17.1f,6.5f);p.lineTo(18.8f,4.9f);p.moveTo(12,9);p.lineTo(12,13);p.lineTo(14.7f,14.6f);
+        } else {
+            p.moveTo(12,5.5f);p.cubicTo(16,5.4f,19,8.4f,19,12.3f);p.cubicTo(19.1f,16.2f,16,19.1f,12.1f,19.2f);
+            p.cubicTo(8.2f,19.2f,5.1f,16.2f,5.1f,12.3f);p.cubicTo(5.1f,8.5f,8.1f,5.5f,12,5.5f);p.close();
+            p.moveTo(12,8.5f);p.lineTo(11.9f,12.5f);p.lineTo(14.8f,14.2f);
+            p.moveTo(6.9f,3.8f);p.lineTo(4,6.5f);p.moveTo(17,3.8f);p.lineTo(20,6.4f);
+            p.moveTo(7.6f,18.7f);p.lineTo(6,21);p.moveTo(16.5f,18.8f);p.lineTo(18.1f,20.9f);
+        }
+        c.drawPath(p,paint);paint.setStrokeCap(Paint.Cap.BUTT);c.restore();
     }
     private void drawTimer(Canvas c,float cx,float cy) {
-        c.save();c.translate(cx-10,cy-10);c.scale(20f/24f,20f/24f);
+        c.save();c.translate(cx-8,cy-8);c.scale(16f/24f,16f/24f);
         paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.3f);
         paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
         Path p=new Path();p.moveTo(7,3.4f);p.lineTo(17,3.5f);p.moveTo(7,20.6f);p.lineTo(17,20.5f);
@@ -510,6 +535,9 @@ final class BinderView extends View {
         if(hitsDelete(x,y)) {
             for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
             for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
+        }
+        if(x>=502+34*CX && x<=938f && y>=46f && y<=46f+2*CY+3f){
+            ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
         }
         if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=48f&&y<=48f+2*CY){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
