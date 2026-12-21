@@ -62,7 +62,7 @@ final class BinderView extends View {
     private WeatherClient.Snapshot weatherData;
     private boolean weatherLoading, weatherError;
     private ExecutorService weatherExecutor;
-    private Bitmap fromScene, toScene, stationaryScene;
+    private Bitmap fromScene, toScene;
     private PageTurnPlan turnPlan;
     // 0: all tabs, 1: stationary tabs, 2: moving tabs only.
     private int tabDrawingMode;
@@ -474,7 +474,6 @@ final class BinderView extends View {
     private void disposeScenes() {
         if(fromScene!=null){fromScene.recycle();fromScene=null;}
         if(toScene!=null){toScene.recycle();toScene=null;}
-        if(stationaryScene!=null){stationaryScene.recycle();stationaryScene=null;}
     }
     private void beginTurn(int index,float x,float y) {
         if(turning || index<0 || index>=tabLabels.size())return;
@@ -485,7 +484,6 @@ final class BinderView extends View {
         startLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));
         pointerLocalX=startLocalX;pointerLocalY=startLocalY;
         popupText=null;disposeScenes();
-        stationaryScene=snapshot(turnDestination,1);
         fromScene=snapshot(selectedTab,2);toScene=snapshot(turnDestination,2);
         turning=true;
         ((MainActivity)getContext()).setSearchVisible(false);
@@ -507,7 +505,11 @@ final class BinderView extends View {
         c.restore();
     }
     private void drawTurn(Canvas c) {
-        paint.setAlpha(255);paint.setStyle(Paint.Style.FILL);c.drawBitmap(stationaryScene,0,0,paint);
+        // Draw stationary parts at device resolution, not as a scaled screenshot.
+        int savedTab=selectedTab,savedMode=tabDrawingMode;
+        selectedTab=turnDestination;tabDrawingMode=1;
+        drawScene(c,false);
+        selectedTab=savedTab;tabDrawingMode=savedMode;
         // Far part of each ring is below the turning sheet; its near edge is drawn above it.
         rings(c);
         PageCurl curl=new PageCurl(480,PAPER_BOTTOM-PAPER_TOP,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
