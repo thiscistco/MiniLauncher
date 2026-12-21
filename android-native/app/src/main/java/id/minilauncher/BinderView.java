@@ -171,12 +171,32 @@ final class BinderView extends View {
         float box=x+23*CX;
         text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,box,y+CY*.15f,x+35*CX,y+2*CY+3f,INK,1f);
-        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,(y+CY*.15f+secondRule)/2,12,INK,false,Paint.Align.CENTER);
+        float noteCenterY=(y+CY*.15f+secondRule)/2;
+        drawSettingsIcon(c,box+CX,noteCenterY);
+        c.save();c.clipRect(box+2*CX,y+CY*.15f,x+33*CX,y+2*CY+3f);
+        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,noteCenterY,12,INK,false,Paint.Align.CENTER);
+        c.restore();
         // Columns 27 through 35 of the right-hand grid, inclusive.
         float statusLeft=RIGHT_GRID+26*CX, statusRight=RIGHT_GRID+35*CX, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
         text(c,"STATUS",statusRight,y-3,8,INK,false,Paint.Align.RIGHT);
         border(c,statusLeft,statusTop,statusRight,statusBottom,INK,1f);
         drawStatus(c,statusLeft,statusTop,statusRight,statusBottom);
+    }
+    private void drawSettingsIcon(Canvas c,float cx,float cy) {
+        // Deliberately uneven hand-drawn cog, matching the preview SVG.
+        final float[] v={10,2.5f,14,2.6f,14.5f,5,16.4f,5.8f,18.4f,4.8f,21,7.5f,
+                19.6f,9.3f,20.3f,11,22.4f,11.5f,22.2f,14.1f,20,14.7f,19.3f,16.4f,
+                20.4f,18.3f,17.9f,20.7f,16,19.4f,14.3f,20.1f,13.8f,22.3f,
+                10.5f,22.2f,9.8f,20,8,19.3f,6.2f,20.4f,3.7f,17.9f,4.9f,16,
+                4.2f,14.2f,2,13.7f,2.2f,10.4f,4.3f,9.8f,5,8.1f,3.9f,6.2f,
+                6.4f,3.8f,8.3f,5,10,4.3f};
+        c.save();c.translate(cx-7.5f,cy-7.5f);c.scale(15f/24f,15f/24f);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.8f);
+        paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
+        Path cog=new Path();cog.moveTo(v[0],v[1]);
+        for(int i=2;i<v.length;i+=2)cog.lineTo(v[i],v[i+1]);
+        cog.close();c.drawPath(cog,paint);c.drawCircle(12.1f,12.2f,3.4f,paint);
+        paint.setStrokeCap(Paint.Cap.BUTT);c.restore();
     }
     private void drawStatus(Canvas c,float l,float t,float r,float b) {
         float cy=(t+b)/2f, available=r-l;
@@ -532,6 +552,7 @@ final class BinderView extends View {
         fromScene=snapshot(selectedTab,2);toScene=snapshot(turnDestination,2);
         turning=true;
         ((MainActivity)getContext()).setSearchVisible(false);
+        ((MainActivity)getContext()).setSettingsVisible(false);
         invalidate();
     }
     private Path polygon(List<PageCurl.Point> points) {
@@ -607,7 +628,8 @@ final class BinderView extends View {
             @Override public void onAnimationEnd(android.animation.Animator a) {
                 if(commit){selectedTab=turnDestination;saveState();}
                 turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();turnPlan=null;
-                ((MainActivity)getContext()).setSearchVisible(selectedTab<0);invalidate();
+                ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
+                ((MainActivity)getContext()).setSettingsVisible(true);invalidate();
             }
         });
         settleAnimator.start();
@@ -656,7 +678,10 @@ final class BinderView extends View {
         if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
             ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
         }
-        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=HEADER_Y&&y<=HEADER_Y+2*CY+3f){editSelectedTab();performClick();return true;}
+        if(x>=GX+23*CX && x<GX+25*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
+            ((MainActivity)getContext()).showLauncherSettings();performClick();return true;
+        }
+        if(selectedTab>=INITIAL_TABS.length && x>=GX+25*CX&&x<=GX+35*CX&&y>=HEADER_Y&&y<=HEADER_Y+2*CY+3f){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
             float weatherX=GX+23*CX, weatherY=GY+3*CY;
             if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY&&y<=weatherY+2*CY){refreshWeather();performClick();return true;}

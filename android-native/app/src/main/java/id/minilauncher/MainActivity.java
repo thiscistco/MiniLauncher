@@ -20,6 +20,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
+import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -28,6 +29,7 @@ public final class MainActivity extends Activity {
     private FrameLayout root;
     private BinderView binder;
     private EditText search;
+    private Button settingsButton;
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -57,9 +59,37 @@ public final class MainActivity extends Activity {
             return false;
         });
         root.addView(search,new FrameLayout.LayoutParams(1,1));
+        // The cog is drawn on the page; this transparent control supplies
+        // accessible button semantics and a stable touch target.
+        settingsButton=new Button(this);
+        settingsButton.setText("");settingsButton.setPadding(0,0,0,0);
+        settingsButton.setMinWidth(0);settingsButton.setMinimumWidth(0);
+        settingsButton.setMinHeight(0);settingsButton.setMinimumHeight(0);
+        settingsButton.setBackgroundColor(Color.TRANSPARENT);
+        settingsButton.setContentDescription("Pengaturan MiniLauncher");
+        settingsButton.setOnClickListener(v->showLauncherSettings());
+        root.addView(settingsButton,new FrameLayout.LayoutParams(1,1));
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
+    }
+    void showLauncherSettings() {
+        String[] options={"Aplikasi layar utama", "Notifikasi", "Tentang MiniLauncher"};
+        new AlertDialog.Builder(this).setTitle("Pengaturan MiniLauncher")
+                .setItems(options,(dialog,which)->{
+                    if(which==0) {
+                        try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+                        catch(ActivityNotFoundException | SecurityException e) {
+                            Toast.makeText(this,"Pilih aplikasi layar utama melalui pengaturan perangkat",Toast.LENGTH_LONG).show();
+                        }
+                    } else if(which==1) showNotificationStatus();
+                    else new AlertDialog.Builder(this).setTitle("MiniLauncher")
+                            .setMessage("Versi uji native. Beberapa fitur dan kesesuaian tampilan masih dalam pengembangan.")
+                            .setPositiveButton("Tutup",null).show();
+                }).setNegativeButton("Tutup",null).show();
+    }
+    void setSettingsVisible(boolean visible) {
+        if(settingsButton!=null)settingsButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
     }
     boolean hasNotificationAccess() {
         String enabled=Settings.Secure.getString(getContentResolver(),"enabled_notification_listeners");
@@ -129,6 +159,10 @@ public final class MainActivity extends Activity {
         p.topMargin=Math.round((97.2f+42*9.5f)*sy);
         search.setLayoutParams(p);
         search.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);
+        FrameLayout.LayoutParams button=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round((2*9.5f+3f)*sy));
+        button.leftMargin=Math.round((84f+23*10.2f)*sx);
+        button.topMargin=Math.round(70.5f*sy);
+        settingsButton.setLayoutParams(button);
     }
     void setSearchVisible(boolean visible) {
         if(search==null)return;
