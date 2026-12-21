@@ -42,20 +42,8 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: false
-          script: |
-            cd android-native
-            if ! gradle --no-daemon :app:connectedDebugAndroidTest > /tmp/minilauncher-android-test.log 2>&1; then
-              grep -E -A 8 'FAILED|error:|Exception|FAILURE|What went wrong|Could not|Caused by' /tmp/minilauncher-android-test.log | tail -n 35 | while IFS= read -r line; do printf '::error::%s\n' "$line"; done
-              for report in app/build/outputs/androidTest-results/connected/*/*.xml; do
-                if [ -f "$report" ]; then python3 -c 'import sys,xml.etree.ElementTree as E; r=E.parse(sys.argv[1]).getroot(); [(print("::error::"+((e.text or e.get("message", ""))[:4000]).replace("%","%25").replace("\n","%0A").replace("\r","%0D"))) for e in r.iter() if e.tag in ("failure","error")]' "$report"; fi
-              done
-              exit 1
-            fi
-            adb shell am start -n id.minilauncher/.MainActivity
-            sleep 3
-            mkdir -p output
-            adb shell screencap -p /sdcard/minilauncher.png
-            adb pull /sdcard/minilauncher.png output/minilauncher-emulator.png
+          working-directory: android-native
+          script: bash ci/emulator-test.sh
       - name: Sign test APK with a temporary key
         shell: bash
         run: |
