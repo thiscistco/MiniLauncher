@@ -50,6 +50,32 @@ public class PageTurnInteractionTest {
             });
         } finally {prefs.edit().clear().commit();}
     }
+    @Test public void turningPaperCoversRingAtTheSpine() throws Exception {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            ViewTestUtils.awaitBinderLayout(scenario);
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView view=(BinderView)root.getChildAt(0);
+                Bitmap before=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                Bitmap during=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                view.draw(new Canvas(before));
+                long time=SystemClock.uptimeMillis();
+                send(view,time,MotionEvent.ACTION_DOWN,922,100);
+                send(view,time+30,MotionEvent.ACTION_MOVE,80,100);
+                view.draw(new Canvas(during));
+                int x=Math.round(480*view.getWidth()/960f),y=Math.round(80.8f*view.getHeight()/600f);
+                int visible=android.graphics.Color.red(before.getPixel(x,y));
+                int covered=android.graphics.Color.red(during.getPixel(x,y));
+                assertTrue("ring should be visible before turning",visible<180);
+                assertTrue("turning sheet should cover the ring at the spine",covered>visible+40);
+                send(view,time+40,MotionEvent.ACTION_CANCEL,80,100);
+                before.recycle();during.recycle();
+            });
+        } finally {prefs.edit().clear().commit();}
+    }
     @Test public void draggingSecondRightTabDoesNotMoveBottomTab() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);

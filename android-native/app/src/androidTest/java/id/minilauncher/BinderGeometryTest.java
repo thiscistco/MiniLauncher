@@ -29,7 +29,7 @@ public class BinderGeometryTest {
                 int cover=bitmap.getPixel(Math.round(35*binder.getWidth()/960f),Math.round(40*binder.getHeight()/600f));
                 assertTrue("Background should be light",Color.red(background)>200 && Color.green(background)>200);
                 assertTrue("Cover should be green",Color.green(cover)>Color.red(cover));
-                int y=Math.round(72*binder.getHeight()/600f);
+                int y=Math.round(81.5f*binder.getHeight()/600f);
                 int left=Math.round((506.1f+26*10.2f)*binder.getWidth()/960f);
                 int right=Math.round((506.1f+35*10.2f)*binder.getWidth()/960f);
                 assertTrue("status has left border",darkNear(bitmap,left,y));
@@ -61,6 +61,11 @@ public class BinderGeometryTest {
                 int expectedTop=Math.round((97.2f+42*9.5f)*sy);
                 FrameLayout.LayoutParams search=(FrameLayout.LayoutParams)root.getChildAt(1).getLayoutParams();
                 assertEquals("search input must start on row 43",expectedTop,search.topMargin);
+                int expectedLeft=Math.round((84f+3*10.2f)*sx);
+                assertEquals("input begins at the search box third grid",expectedLeft,search.leftMargin);
+                android.widget.EditText entry=(android.widget.EditText)root.getChildAt(1);
+                assertEquals(android.view.Gravity.START,entry.getGravity() & android.view.Gravity.RELATIVE_HORIZONTAL_GRAVITY_MASK);
+                assertEquals(android.view.Gravity.CENTER_VERTICAL,entry.getGravity() & android.view.Gravity.VERTICAL_GRAVITY_MASK);
                 image.recycle();
             });
         } finally {prefs.edit().clear().commit();}

@@ -46,7 +46,7 @@ public final class MainActivity extends Activity {
         search.setPadding(0,0,0,0);
         search.setTextColor(Color.rgb(27,27,27));
         search.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/JustAnotherHand-Regular.ttf"));
-        search.setGravity(Gravity.CENTER);
+        search.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         search.setContentDescription("Cari aplikasi");
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setOnEditorActionListener((v,action,event)->{

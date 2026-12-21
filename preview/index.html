@@ -477,7 +477,7 @@
     .home-note span { transform: translateY(.2cqw); }
 
     /* Bring both headers closer to the upper edge of the paper. */
-    .notebook-header { transform: translateY(-2.7cqw); }
+    .notebook-header { transform: translateY(calc(-2.7cqw + var(--grid-cell))); }
 
     /* Matching wider grid fields with a continuous outer boundary. */
     .page::before {
@@ -558,10 +558,11 @@
     .field-label { position: relative; flex: 0 0 5.6cqw; margin-left: calc(var(--grid-cell) + .5cqw); padding-right: .5cqw; font-size: 1.35cqw; opacity: .8; }
     .field-label::after { content: ":"; position: absolute; right: 0; }
 
-    /* Labels sit just above the rules; the note box uses the remaining width. */
-    .header-lines--datetime > div { align-items: flex-end; padding-bottom: .15cqw; }
-    .header-lines--datetime .field-label { font-size: 1.65cqw; line-height: 1; transform: translateY(.5cqw); }
-    .header-lines--datetime > div > span:not(.field-label) { font-size: 1.65cqw; font-weight: 700; line-height: 1; transform: translateY(.5cqw); }
+    /* Center the visible ink vertically in each header row. */
+    .header-lines--datetime > div { align-items: center; padding-bottom: 0; }
+    .header-lines--datetime .field-label { font-size: 1.65cqw; line-height: 1; transform: translateY(var(--ink-shift, 0px)); }
+    .header-lines--datetime > div > span:not(.field-label) { font-size: 1.65cqw; font-weight: 700; line-height: 1; transform: translateY(var(--ink-shift, 0px)); }
+    .home-note span { transform: translateY(var(--ink-shift, 0px)); }
     .page--left .header-lines { width: 66%; }
     .page--left .header-box { flex: 1; }
 
@@ -1249,7 +1250,7 @@
     .app-search-button { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: var(--sheet-ink); cursor: pointer; }
     .app-search-button svg { width: 1.6cqw; height: 1.6cqw; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: translate(.5px, .5px); }
     .app-search-entry { position: relative; min-width: 0; height: 100%; }
-    .app-search-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0 .3cqw; border: 0; border-radius: 0; outline: 0; appearance: none; background: transparent; color: var(--sheet-ink); text-align: center; font: 1.5cqw/1 "Just Another Hand", cursive; }
+    .app-search-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; appearance: none; background: transparent; color: var(--sheet-ink); text-align: left; font: 1.5cqw/1 "Just Another Hand", cursive; }
     .app-search-input::-webkit-search-cancel-button { display: none; }
     .app-search:focus-within { outline: 1px solid var(--sheet-ink); outline-offset: 1px; }
     .app-search-status { position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: var(--grid-row); display: grid; place-items: center; font: 1.2cqw/1 "Just Another Hand", cursive; text-align: center; }
@@ -1358,11 +1359,6 @@
        During a turn the moving sheet can pass in front of the metal loops. */
     .rings--metal .ring::before, .rings--metal .ring::after { visibility: hidden; }
     .binder.is-turning .rings--metal { z-index: 3; }
-    /* The near arc stays in front of the sheet; the far arc is behind it. */
-    .rings--near { z-index: 5; visibility: hidden; }
-    .rings--near .ring::before, .rings--near .ring::after { visibility: hidden; }
-    .rings--near .ring span { clip-path: inset(0 0 var(--near-ring-occlusion, 50%) 0); box-shadow: none; }
-    .binder.is-turning .rings--near { visibility: visible; }
     /* Drag gestures belong only to divider tabs, not the paper or specs panel. */
     .tabs .tab { touch-action: none; user-select: none; }
     .page-curl-layer { position: absolute; z-index: 4; transform-origin: left top; pointer-events: none; overflow: visible; }
@@ -1813,6 +1809,7 @@
     function alignPreview() {
       alignComponentLines();
       alignTodayDot();
+      centerTableLabels(document.querySelectorAll('.header-lines--datetime > div > span, .home-note span'));
       if (!switchingMonth) centerTableLabels(document.querySelectorAll('.clock-value, .calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .month-arrow:not(.today-button)'));
       centerIconGraphics();
       centerForecastLabels();
@@ -2323,6 +2320,7 @@
       });
       const note = page.querySelector('.home-note span');
       note.textContent = isHome ? 'Beranda' : selected.querySelector('.tab-label').textContent;
+      centerTableLabels([note]);
       const editable = !!selected && selected.dataset.custom === 'true';
       note.contentEditable = String(editable);
       if (editable) { note.setAttribute('role', 'textbox'); note.setAttribute('aria-label', 'Nama tab tambahan'); note.setAttribute('aria-multiline', 'false'); note.title = 'Edit nama tab'; }
@@ -2383,9 +2381,6 @@
     // Transparent cut-outs are part of each sheet, rather than dots drawn on
     // top of it. Measure them from the ring geometry in the same local space.
     const metalRings = binder.querySelector('.rings--metal');
-    const nearRings = metalRings.cloneNode(true);
-    nearRings.classList.replace('rings--metal', 'rings--near');
-    metalRings.after(nearRings);
     function measurePunches() {
       const rect = binder.getBoundingClientRect();
       const style = getComputedStyle(binder);
@@ -2536,9 +2531,6 @@
         // along the ring as the sheet lifts and comes down on the other side.
         const turn = Math.max(0, Math.min(1, (start.x - x) / (2 * start.x || 1)));
         const lift = Math.sin(Math.PI * turn);
-        // The visible near arc changes as the sheet approaches the top of
-        // the loop. This is a 2D approximation, not physical depth testing.
-        nearRings.style.setProperty('--near-ring-occlusion', `${50 - 20 * lift}%`);
         const movingHoles = curlHoles.map(hole => ({
           ...hole,
           x: hole.x * (1 - .3 * lift),
@@ -2582,7 +2574,6 @@
       function remove() {
         layer.remove();
         binder.classList.remove('is-turning');
-        nearRings.style.removeProperty('--near-ring-occlusion');
         plan.moving.forEach(tab => { tab.style.opacity = ''; });
       }
       update(start);
@@ -2681,6 +2672,7 @@
       if (!tab) return;
       const name = noteLabel.textContent.replace(/[\r\n]+/g, ' ').slice(0, 24);
       if (noteLabel.textContent !== name) noteLabel.textContent = name;
+      centerTableLabels([noteLabel]);
       if (name.trim()) {
         tab.querySelector('.tab-label').textContent = name;
         tab._deleteButton.setAttribute('aria-label', `Hapus tab ${name.trim()}`);

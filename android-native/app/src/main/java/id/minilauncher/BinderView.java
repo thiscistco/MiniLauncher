@@ -40,7 +40,7 @@ import java.util.concurrent.Executors;
 final class BinderView extends View {
     private static final float W = 960f, H = 600f;
     private static final float CX = 10.2f, CY = 9.5f, GX = 84f, GY = 97.2f;
-    private static final float RIGHT_GRID = 506.1f;
+    private static final float RIGHT_GRID = 506.1f, HEADER_Y = 70.5f;
     private static final float PAPER_LEFT=49.8f, PAPER_RIGHT=909.3f, PAPER_TOP=49.2f, PAPER_BOTTOM=550.8f;
     private static final float TAB_LEFT=22.4f, TAB_RIGHT=909.3f, TAB_WIDTH=27.4f;
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
@@ -130,8 +130,10 @@ final class BinderView extends View {
                       boolean bold, Paint.Align align) {
         paint.setStyle(Paint.Style.FILL); paint.setColor(color); paint.setTypeface(hand);
         paint.setFakeBoldText(bold); paint.setTextSize(size); paint.setTextAlign(align);
-        Paint.FontMetrics fm = paint.getFontMetrics();
-        c.drawText(value, x, midY - (fm.ascent + fm.descent)/2f, paint);
+        // Center the visible glyph ink, not just the font's line-height box.
+        Rect ink=new Rect();
+        paint.getTextBounds(value,0,value.length(),ink);
+        c.drawText(value, x, midY - (ink.top + ink.bottom)/2f, paint);
         paint.setFakeBoldText(false); paint.setTextAlign(Paint.Align.LEFT);
     }
     private void grid(Canvas c, float left) {
@@ -154,7 +156,9 @@ final class BinderView extends View {
         border(c,l,t,r,b,INK,1f);
     }
     private void header(Canvas c, Calendar now) {
-        float x=GX, y=61f, firstY=y+.5f*CY-1.5f, secondY=y+1.6f*CY+1.5f;
+        float x=GX, y=HEADER_Y;
+        float firstRule=y+CY-1.5f, secondRule=y+2*CY+3f;
+        float firstY=(y+firstRule)/2, secondY=(firstRule+secondRule)/2;
         fill(c,x,y,x+CX,y+2*CY+3f,INK);
         text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
@@ -167,7 +171,7 @@ final class BinderView extends View {
         float box=x+23*CX;
         text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,box,y+CY*.15f,x+35*CX,y+2*CY+3f,INK,1f);
-        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,y+CY+1.5f,12,INK,false,Paint.Align.CENTER);
+        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,(y+CY*.15f+secondRule)/2,12,INK,false,Paint.Align.CENTER);
         // Columns 27 through 35 of the right-hand grid, inclusive.
         float statusLeft=RIGHT_GRID+26*CX, statusRight=RIGHT_GRID+35*CX, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
         text(c,"STATUS",statusRight,y-3,8,INK,false,Paint.Align.RIGHT);
@@ -565,7 +569,8 @@ final class BinderView extends View {
         selectedTab=turnPlan.stationarySelection(savedTab);tabDrawingMode=1;
         drawScene(c,false);
         selectedTab=savedTab;tabDrawingMode=savedMode;
-        // Far part of each ring is below the turning sheet; its near edge is drawn above it.
+        // Draw the ring first. The moving sheet covers it; its punched
+        // holes remain transparent and reveal only the metal beneath them.
         rings(c);
         PageCurl curl=new PageCurl(480,PAPER_BOTTOM-PAPER_TOP,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
         c.save();c.translate(480,PAPER_TOP);c.scale(turnSide,1);
@@ -590,9 +595,6 @@ final class BinderView extends View {
             drawPageHalf(c,toScene,turnSide!=1);creaseLight(c,curl,lift,true);c.restore();
         }
         c.restore();
-        c.save();Path near=new Path();
-        for(int i=0;i<14;i++) {float y=80.8f+i*33.55f;near.addRect(459,y-4,501,y+1.6f*lift,Path.Direction.CW);}
-        c.clipPath(near);rings(c);c.restore();
     }
     private void settleTurn(boolean commit) {
         if(!turning)return;
@@ -651,10 +653,10 @@ final class BinderView extends View {
             for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
             for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
         }
-        if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=61f && y<=61f+2*CY+3f){
+        if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
             ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
         }
-        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=61f&&y<=61f+2*CY+3f){editSelectedTab();performClick();return true;}
+        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=HEADER_Y&&y<=HEADER_Y+2*CY+3f){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
             float weatherX=GX+23*CX, weatherY=GY+3*CY;
             if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY&&y<=weatherY+2*CY){refreshWeather();performClick();return true;}
