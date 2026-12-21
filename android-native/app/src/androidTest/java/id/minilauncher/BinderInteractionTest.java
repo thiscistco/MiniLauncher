@@ -66,14 +66,14 @@ public final class BinderInteractionTest {
                 assertEquals(View.VISIBLE,input.getVisibility());
                 assertNull(input.getHint());
                 input.setText("Pengujian");assertEquals("Pengujian",input.getText().toString());
-                tap((BinderView)root.getChildAt(0),950,80);
+                tap((BinderView)root.getChildAt(0),922,100);
             });
             SystemClock.sleep(800);
             scenario.onActivity(activity->{
                 FrameLayout content=activity.findViewById(android.R.id.content);
                 FrameLayout root=(FrameLayout)content.getChildAt(0);
                 assertEquals(View.INVISIBLE,root.getChildAt(1).getVisibility());
-                tap((BinderView)root.getChildAt(0),10,80);
+                tap((BinderView)root.getChildAt(0),35,100);
             });
             SystemClock.sleep(800);
             scenario.onActivity(activity->{

@@ -1,0 +1,41 @@
+package id.minilauncher;
+
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import android.widget.FrameLayout;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class BinderGeometryTest {
+    private static boolean darkNear(Bitmap image,int x,int y) {
+        for(int dx=-2;dx<=2;dx++)if(Color.red(image.getPixel(x+dx,y))<200)return true;
+        return false;
+    }
+    @Test public void backgroundSurroundsCoverAndStatusSpansRequestedGridColumns() {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView binder=(BinderView)root.getChildAt(0);
+                Bitmap bitmap=Bitmap.createBitmap(binder.getWidth(),binder.getHeight(),Bitmap.Config.ARGB_8888);
+                binder.draw(new Canvas(bitmap));
+                int background=bitmap.getPixel(Math.round(10*binder.getWidth()/960f),Math.round(40*binder.getHeight()/600f));
+                int cover=bitmap.getPixel(Math.round(35*binder.getWidth()/960f),Math.round(40*binder.getHeight()/600f));
+                assertTrue("Background should be light",Color.red(background)>200 && Color.green(background)>200);
+                assertTrue("Cover should be green",Color.green(cover)>Color.red(cover));
+                int y=Math.round(72*binder.getHeight()/600f);
+                int left=Math.round((506.1f+26*10.2f)*binder.getWidth()/960f);
+                int right=Math.round((506.1f+35*10.2f)*binder.getWidth()/960f);
+                assertTrue("status has left border",darkNear(bitmap,left,y));
+                assertTrue("status has right border",darkNear(bitmap,right,y));
+                bitmap.recycle();
+            });
+        }
+    }
+}

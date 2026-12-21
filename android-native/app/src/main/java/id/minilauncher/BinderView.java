@@ -11,6 +11,9 @@ import android.os.BatteryManager;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.graphics.Rect;
+import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -36,7 +39,10 @@ import java.util.concurrent.Executors;
 /** Native binder drawing. This is still a WIP and does not claim visual parity. */
 final class BinderView extends View {
     private static final float W = 960f, H = 600f;
-    private static final float CX = 11.55f, CY = 11.05f, GX = 42f, GY = 95f;
+    private static final float CX = 10.2f, CY = 9.5f, GX = 84f, GY = 106.7f;
+    private static final float RIGHT_GRID = 506.1f;
+    private static final float PAPER_LEFT=49.8f, PAPER_RIGHT=909.3f, PAPER_TOP=49.2f, PAPER_BOTTOM=550.8f;
+    private static final float TAB_LEFT=22.4f, TAB_RIGHT=909.3f, TAB_WIDTH=27.4f;
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
     private static final Locale ID = new Locale("id", "ID");
     private static final String[] WEEK = {"Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"};
@@ -145,7 +151,7 @@ final class BinderView extends View {
         border(c,l,t,r,b,INK,1f);
     }
     private void header(Canvas c, Calendar now) {
-        float x=GX, y=46f, firstY=y+.5f*CY-1.5f, secondY=y+1.6f*CY+1.5f;
+        float x=GX, y=61f, firstY=y+.5f*CY-1.5f, secondY=y+1.6f*CY+1.5f;
         fill(c,x,y,x+CX,y+2*CY+3f,INK);
         text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
@@ -159,15 +165,16 @@ final class BinderView extends View {
         text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,box,y+CY*.15f,x+35*CX,y+2*CY+3f,INK,1f);
         text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,y+CY+1.5f,12,INK,false,Paint.Align.CENTER);
-        // Left edge aligns with column 35 (the 34th boundary) of the right page.
-        float statusLeft=502+34*CX, statusRight=938f, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
+        // Columns 27 through 35 of the right-hand grid, inclusive.
+        float statusLeft=RIGHT_GRID+26*CX, statusRight=RIGHT_GRID+35*CX, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
         text(c,"STATUS",statusRight,y-3,8,INK,false,Paint.Align.RIGHT);
         border(c,statusLeft,statusTop,statusRight,statusBottom,INK,1f);
         drawStatus(c,statusLeft,statusTop,statusRight,statusBottom);
     }
     private void drawStatus(Canvas c,float l,float t,float r,float b) {
         float cy=(t+b)/2f, available=r-l;
-        c.save(); c.translate(l+2,cy-5); c.scale(Math.min(1f,(available-4f)/49f),1f);
+        c.save(); float statusScale=Math.min(1f,(available-4f)/49f);
+        c.translate(r-2-49f*statusScale,cy-5); c.scale(statusScale,1f);
         ConnectivityManager manager=(ConnectivityManager)getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
         Network n=manager==null?null:manager.getActiveNetwork();
         NetworkCapabilities caps=n==null?null:manager.getNetworkCapabilities(n);
@@ -201,7 +208,7 @@ final class BinderView extends View {
     }
     private void rings(Canvas c) {
         for (int i=0;i<14;i++) {
-            float y=55+i*36.5f;
+            float y=80.8f+i*33.55f;
             paint.setColor(0xff3d5044); paint.setStyle(Paint.Style.FILL);
             c.drawCircle(466,y,3.3f,paint); c.drawCircle(494,y,3.3f,paint);
             line(c,466,y,494,y,0xff536d5b,3.4f);
@@ -209,21 +216,22 @@ final class BinderView extends View {
         }
     }
     private void tabs(Canvas c) {
-        float top=55f, overlap=5f; int count=tabLabels.size();
-        float h=(430f+(count-1)*overlap)/count;
+        float top=75.6f, overlap=CY/2; int count=tabLabels.size();
+        float h=(448.7f+(count-1)*overlap)/count;
         tabBounds.clear(); deleteBounds.clear();
         for(int i=0;i<count;i++) {
-            float y=top+i*(h-overlap), x=i<=selectedTab?0:930;
-            tabBounds.add(new RectF(x,y,x+30,y+h));
+            float y=top+i*(h-overlap), x=i<=selectedTab?TAB_LEFT:TAB_RIGHT;
+            tabBounds.add(new RectF(x,y,x+TAB_WIDTH,y+h));
             deleteBounds.add(i>=INITIAL_TABS.length ? new RectF(x+7,y+6,x+23,y+22) : null);
         }
         // Upper tab is in front on the right, lower tab in front on the left.
         for(int i=count-1;i>selectedTab;i--)tab(c,i,false);
         for(int i=0;i<=selectedTab;i++)tab(c,i,true);
-        float y=top+430;
-        addTabBounds=new RectF(930,y,960,y+24);
-        fill(c,930,y,960,y+24,PAPER); border(c,930,y,960,y+24,0xff777777,.8f);
-        text(c,"+",945,y+12,17,INK,false,Paint.Align.CENTER);
+        float y=top+448.7f;
+        addTabBounds=new RectF(TAB_RIGHT-7.6f,y,TAB_RIGHT+TAB_WIDTH,y+26.4f);
+        fill(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,PAPER);
+        border(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,0xff777777,.8f);
+        text(c,"+",TAB_RIGHT+TAB_WIDTH/2,y+13.2f,17,INK,false,Paint.Align.CENTER);
     }
     private void tab(Canvas c,int i,boolean left) {
         RectF r=tabBounds.get(i); paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
@@ -337,7 +345,7 @@ final class BinderView extends View {
             } else text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+1.5f*CX,ty+CY,12,color,false,Paint.Align.CENTER);
             if(today) {
                 paint.setStyle(Paint.Style.STROKE);paint.setColor(color);paint.setStrokeWidth(.6f);
-                c.drawCircle(lx+(isHoliday?.5f:1.5f)*CX,ty+(isHoliday?.5f:1f)*CY,5,paint);
+                c.drawCircle(lx+(isHoliday?.5f:1.5f)*CX,ty+(isHoliday?.5f:1f)*CY,8,paint);
             }
             d.add(Calendar.DAY_OF_MONTH,1);
         }
@@ -376,7 +384,7 @@ final class BinderView extends View {
         line(c,x,y+main,x+w,y+main,INK,1);
         text(c,"↻",x+w-CX,y+CY,15,INK,false,Paint.Align.CENTER);
         WeatherClient.Snapshot data=weatherData;
-        weatherIcon(c,x+w/2,y+2.5f*CY,3.5f*CY,data==null?-1:data.code,false);
+        weatherIcon(c,x+w/2,y+1.5f*CY,3.5f*CY,data==null?-1:data.code,false);
         String temp=data==null?"—":Math.round(data.temperature)+"°C";
         String condition=weatherLoading?"Memuat…":data==null?"Cuaca tidak tersedia":WeatherClient.describe(data.code);
         text(c,temp,x+w/2,y+4.6f*CY,22,INK,true,Paint.Align.CENTER);
@@ -409,17 +417,24 @@ final class BinderView extends View {
         }
     }
     private void drawScene(Canvas canvas,boolean showRings) {
-        fill(canvas,0,0,W,H,0xff385642);
-        // Divider tabs are painted first; the paper covers their inside edge.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new RadialGradient(230,48,850,0xfffcf8f0,0xffece3d3,Shader.TileMode.CLAMP));
+        canvas.drawRect(0,0,W,H,paint);paint.setShader(null);
+        // The cover sits within the screen background, behind paper and dividers.
+        paint.setShader(new LinearGradient(27,28,932,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(new RectF(27,28,932,572),17,17,paint);paint.setShader(null);
         tabs(canvas);
         paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(new RectF(18,25,942,575),15,15,paint);
-        line(canvas,480,25,480,575,0xffcccccc,1);
-        grid(canvas,GX); grid(canvas,502);
+        canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),14,14,paint);
+        // A subtle outer edge separates the paper from the divider tabs behind it.
+        line(canvas,PAPER_RIGHT,PAPER_TOP+14,PAPER_RIGHT,PAPER_BOTTOM-14,0xffd2d2d2,.8f);
+        line(canvas,PAPER_LEFT,PAPER_TOP+14,PAPER_LEFT,PAPER_BOTTOM-14,0xffd2d2d2,.8f);
+        line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
+        grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);}
-        text(canvas,"01",GX,555,9,INK,false,Paint.Align.LEFT);
-        text(canvas,"02",502+35*CX,555,9,INK,false,Paint.Align.RIGHT);
+        text(canvas,"01",GX,519,9,INK,false,Paint.Align.LEFT);
+        text(canvas,"02",RIGHT_GRID+36*CX,519,9,INK,false,Paint.Align.RIGHT);
         if(showRings)rings(canvas);
     }
     @Override protected void onDraw(Canvas canvas) {
@@ -442,7 +457,7 @@ final class BinderView extends View {
         turnDestination=index<=selectedTab?index-1:index;
         turnSide=turnDestination>selectedTab?1:-1;
         startLocalX=Math.max(1,Math.min(480,turnSide*(x-480)));
-        startLocalY=Math.max(0,Math.min(550,y-25));
+        startLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));
         pointerLocalX=startLocalX;pointerLocalY=startLocalY;
         popupText=null;disposeScenes();
         fromScene=snapshot(selectedTab);toScene=snapshot(turnDestination);
@@ -457,8 +472,8 @@ final class BinderView extends View {
         path.close();return path;
     }
     private void drawPageHalf(Canvas c,Bitmap scene,boolean rightSide) {
-        Rect src=rightSide?new Rect(480,25,960,575):new Rect(0,25,480,575);
-        RectF dst=new RectF(0,0,480,550);
+        Rect src=rightSide?new Rect(480,49,960,551):new Rect(0,49,480,551);
+        RectF dst=new RectF(0,0,480,PAPER_BOTTOM-PAPER_TOP);
         // On the left the near edge is at the right side of the bitmap.
         c.save();
         if(!rightSide){c.translate(480,0);c.scale(-1,1);}
@@ -467,8 +482,10 @@ final class BinderView extends View {
     }
     private void drawTurn(Canvas c) {
         paint.setAlpha(255);paint.setStyle(Paint.Style.FILL);c.drawBitmap(toScene,0,0,paint);
-        PageCurl curl=new PageCurl(480,550,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
-        c.save();c.translate(480,25);c.scale(turnSide,1);
+        // Far part of each ring is below the turning sheet; its near edge is drawn above it.
+        rings(c);
+        PageCurl curl=new PageCurl(480,PAPER_BOTTOM-PAPER_TOP,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
+        c.save();c.translate(480,PAPER_TOP);c.scale(turnSide,1);
         c.save();c.clipPath(polygon(curl.front));drawPageHalf(c,fromScene,turnSide==1);c.restore();
         if(curl.back.size()>=3) {
             float nx=curl.nx,ny=curl.ny,d=curl.distance;
@@ -478,7 +495,10 @@ final class BinderView extends View {
             c.save();c.concat(reflected);c.clipPath(polygon(curl.back));
             drawPageHalf(c,toScene,turnSide!=1);c.restore();
         }
-        c.restore();rings(c);
+        c.restore();
+        c.save();Path near=new Path();
+        for(int i=0;i<14;i++) {float y=80.8f+i*33.55f;near.addRect(459,y-4,501,y,Path.Direction.CW);}
+        c.clipPath(near);rings(c);c.restore();
     }
     private void settleTurn(boolean commit) {
         if(!turning)return;
@@ -498,13 +518,13 @@ final class BinderView extends View {
     }
     private int hitTab(float x,float y) {
         // Only the exposed part outside the paper can receive a page turn.
-        if(x>18 && x<942)return -1;
+        if(x>PAPER_LEFT && x<PAPER_RIGHT)return -1;
         for(int i=selectedTab;i>=0;i--)if(i<tabBounds.size()&&tabBounds.get(i).contains(x,y))return i;
         for(int i=selectedTab+1;i<tabBounds.size();i++)if(tabBounds.get(i).contains(x,y))return i;
         return -1;
     }
     private boolean hitsDelete(float x,float y) {
-        if(x>18 && x<942)return false;
+        if(x>PAPER_LEFT && x<PAPER_RIGHT)return false;
         for(RectF rect:deleteBounds)if(rect!=null&&rect.contains(x,y))return true;
         return false;
     }
@@ -520,7 +540,7 @@ final class BinderView extends View {
         if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){
             int side=gestureTab<=selectedTab?-1:1;
             if(!turning && side*(downX-x)>4){beginTurn(gestureTab,downX,downY);dragging=true;}
-            if(turning){pointerLocalX=Math.max(-480,Math.min(480,turnSide*(x-480)));pointerLocalY=Math.max(0,Math.min(550,y-25));invalidate();}
+            if(turning){pointerLocalX=Math.max(-480,Math.min(480,turnSide*(x-480)));pointerLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));invalidate();}
             return true;
         }
         if(action==MotionEvent.ACTION_CANCEL){if(turning&&settleAnimator==null)settleTurn(false);gestureTab=-1;return true;}
@@ -528,7 +548,7 @@ final class BinderView extends View {
         if(turning){if(settleAnimator==null)settleTurn(dragging && startLocalX-pointerLocalX>=160);return true;}
         if(gestureTab>=0 && hitTab(x,y)==gestureTab){beginTurn(gestureTab,downX,downY);settleTurn(true);performClick();return true;}
         gestureTab=-1;
-        if(x>=942 && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
+        if(x>=PAPER_RIGHT && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
             tabLabels.add("Tab "+(++customTabSequence));saveState();invalidate();performClick();return true;
         }
         // Delete controls have priority over the tab they sit on.
@@ -536,10 +556,10 @@ final class BinderView extends View {
             for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
             for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
         }
-        if(x>=502+34*CX && x<=938f && y>=46f && y<=46f+2*CY+3f){
+        if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=61f && y<=61f+2*CY+3f){
             ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
         }
-        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=48f&&y<=48f+2*CY){editSelectedTab();performClick();return true;}
+        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=61f&&y<=61f+2*CY+3f){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
             float weatherX=GX+23*CX, weatherY=GY+3*CY;
             if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY&&y<=weatherY+2*CY){refreshWeather();performClick();return true;}

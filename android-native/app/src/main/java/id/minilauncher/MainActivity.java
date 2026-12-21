@@ -124,9 +124,9 @@ public final class MainActivity extends Activity {
         if(root.getWidth()==0||root.getHeight()==0)return;
         float sx=root.getWidth()/960f, sy=root.getHeight()/600f;
         // The form begins at grid column 2, row 38; reserve its first two cells for the icon.
-        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(19*11.55f*sx),Math.round(2*11.05f*sy));
-        p.leftMargin=Math.round((42f+3*11.55f)*sx);
-        p.topMargin=Math.round((95f+37*11.05f)*sy);
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(19*10.2f*sx),Math.round(2*9.5f*sy));
+        p.leftMargin=Math.round((84f+3*10.2f)*sx);
+        p.topMargin=Math.round((106.7f+37*9.5f)*sy);
         search.setLayoutParams(p);
         search.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);
     }
