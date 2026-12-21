@@ -35,7 +35,28 @@ public final class BinderInteractionTest {
         }
         assertTrue("MainActivity must resolve as a HOME candidate",found);
     }
+    @Test public void restoredSelectedPageHidesSearchAfterRecreation() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        new BinderStateStore(prefs).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal","Belajar"),5,5,1);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            scenario.onActivity(activity->{
+                FrameLayout content=activity.findViewById(android.R.id.content);
+                FrameLayout root=(FrameLayout)content.getChildAt(0);
+                assertEquals(View.INVISIBLE,root.getChildAt(1).getVisibility());
+            });
+            scenario.recreate();
+            scenario.onActivity(activity->{
+                FrameLayout content=activity.findViewById(android.R.id.content);
+                FrameLayout root=(FrameLayout)content.getChildAt(0);
+                assertEquals(View.INVISIBLE,root.getChildAt(1).getVisibility());
+            });
+        } finally { prefs.edit().clear().commit(); }
+    }
     @Test public void searchIsEditableAndReturnsAfterTabTurn() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
             scenario.onActivity(activity->{
@@ -62,6 +83,8 @@ public final class BinderInteractionTest {
                 assertEquals(View.VISIBLE,input.getVisibility());
                 assertEquals("Pengujian",input.getText().toString());
             });
+        } finally {
+            context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
         }
     }
 }

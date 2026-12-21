@@ -1,0 +1,58 @@
+package id.minilauncher;
+
+import android.content.SharedPreferences;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Small local state only; built-in tabs are supplied by the view, never persisted. */
+final class BinderStateStore {
+    static final String PREFERENCES = "binder_state";
+    private static final String KEY = "state_v1";
+    private static final int MAX_CUSTOM_TABS = 3;
+    private final SharedPreferences preferences;
+
+    static final class State {
+        final List<String> customTabs = new ArrayList<>();
+        int selected = -1;
+        int sequence = 0;
+    }
+    BinderStateStore(SharedPreferences preferences) { this.preferences=preferences; }
+    State load(int builtInCount) {
+        State state=new State();
+        try {
+            String raw=preferences.getString(KEY,null);
+            if(raw==null)return state;
+            JSONObject json=new JSONObject(raw);
+            JSONArray tabs=json.getJSONArray("customTabs");
+            if(tabs.length()>MAX_CUSTOM_TABS)return state;
+            for(int i=0;i<tabs.length();i++) {
+                Object value=tabs.get(i);
+                if(!(value instanceof String))return new State();
+                String name=((String)value).trim();
+                if(name.isEmpty()||name.length()>24)return new State();
+                state.customTabs.add(name);
+            }
+            int selected=json.getInt("selected");
+            int sequence=json.getInt("sequence");
+            if(selected< -1 || selected>=builtInCount+state.customTabs.size() || sequence<0)
+                return new State();
+            state.selected=selected;
+            state.sequence=sequence;
+            return state;
+        } catch(JSONException | ClassCastException e) { return new State(); }
+    }
+    void save(List<String> allTabs,int builtInCount,int selected,int sequence) {
+        JSONArray custom=new JSONArray();
+        for(int i=builtInCount;i<allTabs.size();i++)custom.put(allTabs.get(i));
+        try {
+            JSONObject json=new JSONObject();
+            json.put("customTabs",custom);
+            json.put("selected",selected);
+            json.put("sequence",sequence);
+            preferences.edit().putString(KEY,json.toString()).apply();
+        } catch(JSONException e) { throw new IllegalStateException("Cannot serialize binder state",e); }
+    }
+}

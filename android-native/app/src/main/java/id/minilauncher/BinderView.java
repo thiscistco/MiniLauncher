@@ -45,6 +45,7 @@ final class BinderView extends View {
     private final Typeface hand;
     private final Calendar shown = Calendar.getInstance();
     private final List<String> tabLabels = new ArrayList<>();
+    private final BinderStateStore stateStore;
     private final List<RectF> tabBounds = new ArrayList<>();
     private final List<RectF> deleteBounds = new ArrayList<>();
     private RectF addTabBounds;
@@ -69,9 +70,15 @@ final class BinderView extends View {
         hand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
         shown.set(Calendar.DAY_OF_MONTH, 1);
         Collections.addAll(tabLabels, INITIAL_TABS);
+        stateStore=new BinderStateStore(context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE));
+        BinderStateStore.State saved=stateStore.load(INITIAL_TABS.length);
+        tabLabels.addAll(saved.customTabs); selectedTab=saved.selected; customTabSequence=saved.sequence;
         setContentDescription("Pratinjau native binder dalam pengembangan");
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
+
+    boolean isHomePage() { return selectedTab<0; }
+    private void saveState() { stateStore.save(tabLabels,INITIAL_TABS.length,selectedTab,customTabSequence); }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -233,7 +240,7 @@ final class BinderView extends View {
         new AlertDialog.Builder(getContext()).setTitle("Nama tab").setView(input)
                 .setNegativeButton("Batal",null).setPositiveButton("Simpan",(dialog,which)->{
                     String value=input.getText().toString().trim().replaceAll("\\s+"," ");
-                    if(!value.isEmpty() && index<tabLabels.size())tabLabels.set(index,value);
+                    if(!value.isEmpty() && index<tabLabels.size()) {tabLabels.set(index,value);saveState();}
                     invalidate();
                 }).show();
     }
@@ -243,6 +250,7 @@ final class BinderView extends View {
                 .setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{
                     tabLabels.remove(index);
                     if(selectedTab>=index)selectedTab--;
+                    saveState();
                     ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
                     popupText=null;invalidate();
                 }).show();
@@ -456,7 +464,7 @@ final class BinderView extends View {
         settleAnimator.addUpdateListener(a->{float p=(float)a.getAnimatedValue();pointerLocalX=x0+(x1-x0)*p;pointerLocalY=y0+(y1-y0)*p;invalidate();});
         settleAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
             @Override public void onAnimationEnd(android.animation.Animator a) {
-                if(commit)selectedTab=turnDestination;
+                if(commit){selectedTab=turnDestination;saveState();}
                 turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();
                 ((MainActivity)getContext()).setSearchVisible(selectedTab<0);invalidate();
             }
@@ -496,7 +504,7 @@ final class BinderView extends View {
         if(gestureTab>=0 && hitTab(x,y)==gestureTab){beginTurn(gestureTab,downX,downY);settleTurn(true);performClick();return true;}
         gestureTab=-1;
         if(x>=942 && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
-            tabLabels.add("Tab "+(++customTabSequence));invalidate();performClick();return true;
+            tabLabels.add("Tab "+(++customTabSequence));saveState();invalidate();performClick();return true;
         }
         // Delete controls have priority over the tab they sit on.
         if(hitsDelete(x,y)) {

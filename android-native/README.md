@@ -4,7 +4,7 @@ Proyek ini memakai `Activity`, `View`, dan `Canvas` Android, **tanpa WebView**. 
 
 Fondasi native saat ini menggambar binder, grid, header, jam lokal, kalender enam baris, tabel cuaca dan kolom pencarian, serta tab. Navigasi bulan, beberapa tanggal libur, perpindahan dan pengelolaan tab dasar, dan permintaan Open-Meteo Rembang telah mulai diimplementasikan. Pencarian dapat menemukan dan membuka aktivitas aplikasi yang terlihat melalui kategori launcher. Nama tab tambahan diedit melalui dialog Android untuk sementara, berbeda dari preview. Belum diverifikasi secara visual atau fungsional di MatePad.
 
-**Belum selesai:** kesesuaian ikon dan geometri dengan preview, penyempurnaan antarmuka hasil pencarian, penyuntingan tab langsung di header, penyetaraan animasi lipatan 2D, animasi kalender, aksesibilitas per elemen, dan penyimpanan. Status menampilkan jaringan dan baterai; ikon lonceng belum menunjukkan notifikasi aktual. Lipatan mengikuti geser tab tetapi occlusion lubang/ring belum disamakan dengan preview. Semua fitur ini memerlukan pengujian di MatePad. Jangan merilis atau menganggapnya identik dengan preview. Identitas penandatanganan release belum ditentukan. File font mengikuti lisensi yang disertakan.
+**Belum selesai:** kesesuaian ikon dan geometri dengan preview, penyempurnaan antarmuka hasil pencarian, penyuntingan tab langsung di header, penyetaraan animasi lipatan 2D, animasi kalender, aksesibilitas per elemen, dan penyimpanan konten halaman ketika fitur tersebut dibuat. Status menampilkan jaringan dan baterai; ikon lonceng belum menunjukkan notifikasi aktual. Lipatan mengikuti geser tab tetapi occlusion lubang/ring belum disamakan dengan preview. Semua fitur ini memerlukan pengujian di MatePad. Jangan merilis atau menganggapnya identik dengan preview. Identitas penandatanganan release belum ditentukan. File font mengikuti lisensi yang disertakan.
 
 Untuk membangun dengan JDK 17, Gradle 9.9.4, Android SDK platform 35 dan build tools yang sesuai: `gradle :app:assembleDebug` dari direktori ini. Build tersebut adalah prototipe, bukan aplikasi launcher yang siap digunakan.
 
@@ -17,3 +17,7 @@ Workflow juga menjalankan tes input dan perpindahan tab pada emulator Android se
 ## Pengujian HOME (prototipe)
 
 Tes instrumentasi memeriksa bahwa activity dapat ditemukan sebagai kandidat HOME tanpa mengubah pilihan default perangkat. Untuk uji manual, pastikan launcher lama tetap terpasang dan Anda tahu cara memilihnya kembali di pengaturan aplikasi default perangkat. Pasang APK uji, tekan tombol Home dan pilih MiniLauncher melalui dialog sistem jika ditawarkan; pemilihan dan cara kembali dapat berbeda di HarmonyOS. Belum diverifikasi pada MatePad.
+
+## Penyimpanan lokal
+
+Nama tab tambahan, urutan penomoran tab baru, dan halaman yang terakhir dipilih disimpan lokal pada perangkat. Konten halaman belum ada dan belum disimpan; cuaca dan kueri pencarian tidak disimpan sebagai data permanen. Backup dinonaktifkan: menghapus aplikasi akan menghapus data lokal, termasuk saat APK uji bertanda tangan berbeda mengharuskan uninstall.

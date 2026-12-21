@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
             return false;
         });
         root.addView(search,new FrameLayout.LayoutParams(1,1));
+        setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
     }
