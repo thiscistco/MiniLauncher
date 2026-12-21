@@ -15,7 +15,7 @@ jobs:
   build:
     name: Build and sign native WIP test APK
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: android-native
@@ -30,6 +30,26 @@ jobs:
           gradle-version: '9.9.4'
       - name: Run unit tests and build unsigned release
         run: gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease
+      - name: Enable Android emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Test native interactions on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          disable-animations: false
+          script: |
+            cd android-native
+            gradle --no-daemon :app:connectedDebugAndroidTest
+            adb shell am start -n id.minilauncher/.MainActivity
+            sleep 3
+            mkdir -p output
+            adb shell screencap -p /sdcard/minilauncher.png
+            adb pull /sdcard/minilauncher.png output/minilauncher-emulator.png
       - name: Sign test APK with a temporary key
         shell: bash
         run: |
@@ -52,5 +72,11 @@ jobs:
         with:
           name: MiniLauncher-native-WIP-test
           path: android-native/output/MiniLauncher-native-WIP-test.apk
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MiniLauncher-native-emulator-screenshot
+          path: android-native/output/minilauncher-emulator.png
           if-no-files-found: error
           retention-days: 14

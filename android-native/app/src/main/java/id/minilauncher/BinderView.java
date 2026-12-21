@@ -1,6 +1,16 @@
 package id.minilauncher;
 
 import android.app.AlertDialog;
+import android.animation.ValueAnimator;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.os.BatteryManager;
+import android.graphics.Bitmap;
+import android.graphics.Matrix;
+import android.graphics.Rect;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -45,6 +55,14 @@ final class BinderView extends View {
     private WeatherClient.Snapshot weatherData;
     private boolean weatherLoading, weatherError;
     private ExecutorService weatherExecutor;
+    private Bitmap fromScene, toScene;
+    private ValueAnimator settleAnimator;
+    private int gestureTab=-1, turnDestination=-1, turnSide;
+    private float startLocalX,startLocalY,pointerLocalX,pointerLocalY,downX,downY;
+    private boolean dragging, turning;
+    private final Runnable clockTick=new Runnable() {
+        @Override public void run(){invalidate();postDelayed(this,1000);}
+    };
 
     BinderView(Context context) {
         super(context);
@@ -59,8 +77,12 @@ final class BinderView extends View {
         super.onAttachedToWindow();
         weatherExecutor=Executors.newSingleThreadExecutor();
         refreshWeather();
+        post(clockTick);
     }
     @Override protected void onDetachedFromWindow() {
+        removeCallbacks(clockTick);
+        if(settleAnimator!=null) { settleAnimator.removeAllListeners(); settleAnimator.cancel(); settleAnimator=null; }
+        disposeScenes(); turning=false;
         if(weatherExecutor!=null)weatherExecutor.shutdownNow();
         weatherExecutor=null;
         super.onDetachedFromWindow();
@@ -116,25 +138,55 @@ final class BinderView extends View {
         border(c,l,t,r,b,INK,1f);
     }
     private void header(Canvas c, Calendar now) {
-        float x=GX, y=48f;
-        fill(c,x,y,x+CX,y+2*CY,INK);
-        text(c,"Waktu",x+1.5f*CX,y+.55f*CY,11,INK,false,Paint.Align.LEFT);
-        text(c,":",x+6*CX,y+.55f*CY,11,INK,true,Paint.Align.CENTER);
-        text(c,new SimpleDateFormat("HH.mm",ID).format(now.getTime()),x+7*CX,y+.55f*CY,13,INK,true,Paint.Align.LEFT);
-        line(c,x+CX,y+CY,x+22*CX,y+CY,INK,.8f);
-        text(c,"Hari/Tanggal",x+1.5f*CX,y+1.55f*CY,11,INK,false,Paint.Align.LEFT);
-        text(c,":",x+6*CX,y+1.55f*CY,11,INK,true,Paint.Align.CENTER);
-        text(c,new SimpleDateFormat("EEEE, d MMMM",ID).format(now.getTime()),x+7*CX,y+1.55f*CY,13,INK,true,Paint.Align.LEFT);
-        line(c,x+CX,y+2*CY,x+22*CX,y+2*CY,INK,.8f);
+        float x=GX, y=46f, firstY=y+.5f*CY-1.5f, secondY=y+1.6f*CY+1.5f;
+        fill(c,x,y,x+CX,y+2*CY+3f,INK);
+        text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
+        text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
+        text(c,new SimpleDateFormat("HH.mm",ID).format(now.getTime()),x+7*CX,firstY,13,INK,true,Paint.Align.LEFT);
+        line(c,x+CX,y+CY-1.5f,x+22*CX,y+CY-1.5f,INK,.8f);
+        text(c,"Hari/Tanggal",x+1.5f*CX,secondY,11,INK,false,Paint.Align.LEFT);
+        text(c,":",x+6*CX,secondY,11,INK,true,Paint.Align.CENTER);
+        text(c,new SimpleDateFormat("EEEE, d MMMM",ID).format(now.getTime()),x+7*CX,secondY,13,INK,true,Paint.Align.LEFT);
+        line(c,x+CX,y+2*CY+3f,x+22*CX,y+2*CY+3f,INK,.8f);
         float box=x+23*CX;
         text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
-        border(c,box,y+CY*.15f,x+35*CX,y+2*CY,INK,1f);
-        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,y+CY,12,INK,false,Paint.Align.CENTER);
-        float status=GX+36*CX+6*CX;
-        text(c,"STATUS",status+27*CX,y-3,8,INK,false,Paint.Align.LEFT);
-        border(c,status+27*CX,y+CY*.15f,status+35*CX,y+2*CY,INK,1f);
-        // Actual device status indicators still need to be implemented.
-        text(c,"—",status+31*CX,y+CY,11,INK,false,Paint.Align.CENTER);
+        border(c,box,y+CY*.15f,x+35*CX,y+2*CY+3f,INK,1f);
+        text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,y+CY+1.5f,12,INK,false,Paint.Align.CENTER);
+        // Left edge aligns with column 35 (the 34th boundary) of the right page.
+        float statusLeft=502+34*CX, statusRight=938f, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
+        text(c,"STATUS",statusRight,y-3,8,INK,false,Paint.Align.RIGHT);
+        border(c,statusLeft,statusTop,statusRight,statusBottom,INK,1f);
+        drawStatus(c,statusLeft,statusTop,statusRight,statusBottom);
+    }
+    private void drawStatus(Canvas c,float l,float t,float r,float b) {
+        float cy=(t+b)/2f, available=r-l;
+        c.save(); c.translate(l+2,cy-5); c.scale(Math.min(1f,(available-4f)/49f),1f);
+        ConnectivityManager manager=(ConnectivityManager)getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
+        Network n=manager==null?null:manager.getActiveNetwork();
+        NetworkCapabilities caps=n==null?null:manager.getNetworkCapabilities(n);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.85f);
+        if(caps!=null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+            c.drawArc(new RectF(0,1,10,10),220,100,false,paint);
+            c.drawArc(new RectF(2,4,8,10),220,100,false,paint);
+            paint.setStyle(Paint.Style.FILL); c.drawCircle(5,8.3f,.7f,paint);
+        } else if(caps!=null && (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)||caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) {
+            for(int i=0;i<4;i++)fill(c,i*2.4f,8-i*1.8f,i*2.4f+1.4f,9,INK);
+        } else {
+            line(c,1,1,9,9,INK,.9f);line(c,9,1,1,9,INK,.9f);
+        }
+        // A bell matches the preview; it does not claim access to notification contents.
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.85f);
+        Path bell=new Path();bell.moveTo(13,8);bell.lineTo(14,6);bell.lineTo(14,4);
+        bell.cubicTo(14,0,20,0,20,4);bell.lineTo(20,6);bell.lineTo(21,8);bell.close();c.drawPath(bell,paint);
+        c.drawLine(16,9,18,9,paint);
+        c.drawRoundRect(new RectF(23,2,33,8),1,1,paint);c.drawLine(34,4,34,6,paint);
+        Intent battery=getContext().registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        int level=battery==null?-1:battery.getIntExtra(BatteryManager.EXTRA_LEVEL,-1);
+        int scale=battery==null?-1:battery.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
+        int percent=(level>=0&&scale>0)?Math.round(level*100f/scale):-1;
+        if(percent>=0)fill(c,24,3,24+8*Math.max(0,Math.min(100,percent))/100f,7,INK);
+        text(c,percent<0?"—":percent+"%",36,5,9,INK,false,Paint.Align.LEFT);
+        c.restore();
     }
     private void rings(Canvas c) {
         for (int i=0;i<14;i++) {
@@ -191,6 +243,7 @@ final class BinderView extends View {
                 .setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{
                     tabLabels.remove(index);
                     if(selectedTab>=index)selectedTab--;
+                    ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
                     popupText=null;invalidate();
                 }).show();
     }
@@ -198,8 +251,19 @@ final class BinderView extends View {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
         text(c,"Jam",x+3,y-CY,18,INK,true,Paint.Align.LEFT); raised(c,x,y,x+w,y+h);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
-        String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","◷","⌛","◴"};
+        String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","◷","","◴"};
         for(int i=0;i<7;i++) text(c,v[i],x+(i*3+1.5f)*CX,y+CY,15,INK,true,Paint.Align.CENTER);
+        drawTimer(c,x+16.5f*CX,y+CY);
+    }
+    private void drawTimer(Canvas c,float cx,float cy) {
+        c.save();c.translate(cx-10,cy-10);c.scale(20f/24f,20f/24f);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.3f);
+        paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
+        Path p=new Path();p.moveTo(7,3.4f);p.lineTo(17,3.5f);p.moveTo(7,20.6f);p.lineTo(17,20.5f);
+        p.moveTo(8,4);p.cubicTo(7.9f,7.7f,8.5f,9.2f,12,11.8f);p.cubicTo(8.5f,14.2f,7.9f,15.9f,8,19.9f);
+        p.moveTo(16,4);p.cubicTo(16.2f,7.7f,15.5f,9.2f,12,11.8f);p.cubicTo(15.5f,14.2f,16.1f,15.9f,16,19.9f);
+        p.moveTo(10.4f,17.5f);p.quadTo(12,16.7f,13.7f,17.5f);c.drawPath(p,paint);
+        paint.setStrokeCap(Paint.Cap.BUTT);c.restore();
     }
     private String holiday(Calendar d) {
         int m=d.get(Calendar.MONTH)+1, day=d.get(Calendar.DAY_OF_MONTH);
@@ -311,9 +375,10 @@ final class BinderView extends View {
             text(c,range,x+10*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
         }
     }
-    @Override protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas); canvas.save(); canvas.scale(getWidth()/W,getHeight()/H);
+    private void drawScene(Canvas canvas,boolean showRings) {
         fill(canvas,0,0,W,H,0xff385642);
+        // Divider tabs are painted first; the paper covers their inside edge.
+        tabs(canvas);
         paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(new RectF(18,25,942,575),15,15,paint);
         line(canvas,480,25,480,575,0xffcccccc,1);
@@ -322,24 +387,121 @@ final class BinderView extends View {
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);}
         text(canvas,"01",GX,555,9,INK,false,Paint.Align.LEFT);
         text(canvas,"02",502+35*CX,555,9,INK,false,Paint.Align.RIGHT);
-        tabs(canvas);rings(canvas);canvas.restore();
-        postInvalidateDelayed(1000);
+        if(showRings)rings(canvas);
+    }
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/W,getHeight()/H);
+        if(turning&&fromScene!=null&&toScene!=null)drawTurn(canvas);
+        else drawScene(canvas,true);
+        canvas.restore();
+    }
+    private Bitmap snapshot(int tab) {
+        int saved=selectedTab;selectedTab=tab;
+        Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
+        drawScene(new Canvas(image),false);selectedTab=saved;return image;
+    }
+    private void disposeScenes() {
+        if(fromScene!=null){fromScene.recycle();fromScene=null;}
+        if(toScene!=null){toScene.recycle();toScene=null;}
+    }
+    private void beginTurn(int index,float x,float y) {
+        if(turning || index<0 || index>=tabLabels.size())return;
+        turnDestination=index<=selectedTab?index-1:index;
+        turnSide=turnDestination>selectedTab?1:-1;
+        startLocalX=Math.max(1,Math.min(480,turnSide*(x-480)));
+        startLocalY=Math.max(0,Math.min(550,y-25));
+        pointerLocalX=startLocalX;pointerLocalY=startLocalY;
+        popupText=null;disposeScenes();
+        fromScene=snapshot(selectedTab);toScene=snapshot(turnDestination);
+        turning=true;
+        ((MainActivity)getContext()).setSearchVisible(false);
+        invalidate();
+    }
+    private Path polygon(List<PageCurl.Point> points) {
+        Path path=new Path();if(points.size()<3)return path;
+        path.moveTo(points.get(0).x,points.get(0).y);
+        for(int i=1;i<points.size();i++)path.lineTo(points.get(i).x,points.get(i).y);
+        path.close();return path;
+    }
+    private void drawPageHalf(Canvas c,Bitmap scene,boolean rightSide) {
+        Rect src=rightSide?new Rect(480,25,960,575):new Rect(0,25,480,575);
+        RectF dst=new RectF(0,0,480,550);
+        // On the left the near edge is at the right side of the bitmap.
+        c.save();
+        if(!rightSide){c.translate(480,0);c.scale(-1,1);}
+        paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);c.drawBitmap(scene,src,dst,paint);
+        c.restore();
+    }
+    private void drawTurn(Canvas c) {
+        paint.setAlpha(255);paint.setStyle(Paint.Style.FILL);c.drawBitmap(toScene,0,0,paint);
+        PageCurl curl=new PageCurl(480,550,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
+        c.save();c.translate(480,25);c.scale(turnSide,1);
+        c.save();c.clipPath(polygon(curl.front));drawPageHalf(c,fromScene,turnSide==1);c.restore();
+        if(curl.back.size()>=3) {
+            float nx=curl.nx,ny=curl.ny,d=curl.distance;
+            Matrix reflected=new Matrix();reflected.setValues(new float[]{
+                    1-2*nx*nx,-2*nx*ny,2*d*nx,
+                    -2*nx*ny,1-2*ny*ny,2*d*ny,0,0,1});
+            c.save();c.concat(reflected);c.clipPath(polygon(curl.back));
+            drawPageHalf(c,toScene,turnSide!=1);c.restore();
+        }
+        c.restore();rings(c);
+    }
+    private void settleTurn(boolean commit) {
+        if(!turning)return;
+        final float x0=pointerLocalX,y0=pointerLocalY;
+        final float x1=commit?-startLocalX:startLocalX,y1=startLocalY;
+        settleAnimator=ValueAnimator.ofFloat(0f,1f);settleAnimator.setDuration(260);
+        settleAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(2));
+        settleAnimator.addUpdateListener(a->{float p=(float)a.getAnimatedValue();pointerLocalX=x0+(x1-x0)*p;pointerLocalY=y0+(y1-y0)*p;invalidate();});
+        settleAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
+            @Override public void onAnimationEnd(android.animation.Animator a) {
+                if(commit)selectedTab=turnDestination;
+                turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();
+                ((MainActivity)getContext()).setSearchVisible(selectedTab<0);invalidate();
+            }
+        });
+        settleAnimator.start();
+    }
+    private int hitTab(float x,float y) {
+        // Only the exposed part outside the paper can receive a page turn.
+        if(x>18 && x<942)return -1;
+        for(int i=selectedTab;i>=0;i--)if(i<tabBounds.size()&&tabBounds.get(i).contains(x,y))return i;
+        for(int i=selectedTab+1;i<tabBounds.size();i++)if(tabBounds.get(i).contains(x,y))return i;
+        return -1;
+    }
+    private boolean hitsDelete(float x,float y) {
+        if(x>18 && x<942)return false;
+        for(RectF rect:deleteBounds)if(rect!=null&&rect.contains(x,y))return true;
+        return false;
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*W/getWidth(), y=event.getY()*H/getHeight();
-        if(event.getAction()==MotionEvent.ACTION_DOWN)return true;
-        if(event.getAction()!=MotionEvent.ACTION_UP)return true;
-        if(addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
+        int action=event.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            if(turning)return true;
+            downX=x;downY=y;dragging=false;
+            gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            return true;
+        }
+        if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){
+            int side=gestureTab<=selectedTab?-1:1;
+            if(!turning && side*(downX-x)>4){beginTurn(gestureTab,downX,downY);dragging=true;}
+            if(turning){pointerLocalX=Math.max(-480,Math.min(480,turnSide*(x-480)));pointerLocalY=Math.max(0,Math.min(550,y-25));invalidate();}
+            return true;
+        }
+        if(action==MotionEvent.ACTION_CANCEL){if(turning&&settleAnimator==null)settleTurn(false);gestureTab=-1;return true;}
+        if(action!=MotionEvent.ACTION_UP)return true;
+        if(turning){if(settleAnimator==null)settleTurn(dragging && startLocalX-pointerLocalX>=160);return true;}
+        if(gestureTab>=0 && hitTab(x,y)==gestureTab){beginTurn(gestureTab,downX,downY);settleTurn(true);performClick();return true;}
+        gestureTab=-1;
+        if(x>=942 && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
             tabLabels.add("Tab "+(++customTabSequence));invalidate();performClick();return true;
         }
         // Delete controls have priority over the tab they sit on.
-        for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
-        for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
-        for(int i=selectedTab;i>=0;i--)if(i<tabBounds.size()&&tabBounds.get(i).contains(x,y)){
-            selectedTab=i-1;popupText=null;invalidate();performClick();return true;
-        }
-        for(int i=selectedTab+1;i<tabBounds.size();i++)if(tabBounds.get(i).contains(x,y)){
-            selectedTab=i;popupText=null;invalidate();performClick();return true;
+        if(hitsDelete(x,y)) {
+            for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
+            for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
         }
         if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<=GX+35*CX&&y>=48f&&y<=48f+2*CY){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
