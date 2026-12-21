@@ -25,7 +25,7 @@ public final class BinderInteractionTest {
         MotionEvent up=MotionEvent.obtain(time,time+30,MotionEvent.ACTION_UP,x*sx,y*sy,0);
         view.dispatchTouchEvent(down);view.dispatchTouchEvent(up);down.recycle();up.recycle();
     }
-    @Test public void activityIsAvailableAsHomeWithoutChangingDefault() {
+    @Test public void activityIsAvailableAsHomeWithoutChangingDefault() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         Intent home=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .addCategory(Intent.CATEGORY_DEFAULT).setPackage(context.getPackageName());
@@ -35,7 +35,7 @@ public final class BinderInteractionTest {
         }
         assertTrue("MainActivity must resolve as a HOME candidate",found);
     }
-    @Test public void restoredSelectedPageHidesSearchAfterRecreation() {
+    @Test public void restoredSelectedPageHidesSearchAfterRecreation() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         prefs.edit().clear().commit();
@@ -54,11 +54,11 @@ public final class BinderInteractionTest {
             });
         } finally { prefs.edit().clear().commit(); }
     }
-    @Test public void searchIsEditableAndReturnsAfterTabTurn() {
+    @Test public void searchIsEditableAndReturnsAfterTabTurn() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            ViewTestUtils.awaitBinderLayout(scenario);
             scenario.onActivity(activity->{
                 FrameLayout content=activity.findViewById(android.R.id.content);
                 FrameLayout root=(FrameLayout)content.getChildAt(0);

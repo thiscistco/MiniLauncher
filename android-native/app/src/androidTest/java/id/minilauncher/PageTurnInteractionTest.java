@@ -19,12 +19,12 @@ public class PageTurnInteractionTest {
         MotionEvent e=MotionEvent.obtain(time,time,action,x*view.getWidth()/960f,y*view.getHeight()/600f,0);
         view.dispatchTouchEvent(e);e.recycle();
     }
-    @Test public void homeCalendarRemainsVisibleDuringEarlyForwardDrag() {
+    @Test public void homeCalendarRemainsVisibleDuringEarlyForwardDrag() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         prefs.edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            ViewTestUtils.awaitBinderLayout(scenario);
             scenario.onActivity(activity->{
                 FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
                 BinderView view=(BinderView)root.getChildAt(0);
@@ -50,12 +50,12 @@ public class PageTurnInteractionTest {
             });
         } finally {prefs.edit().clear().commit();}
     }
-    @Test public void draggingSecondRightTabDoesNotMoveBottomTab() {
+    @Test public void draggingSecondRightTabDoesNotMoveBottomTab() throws Exception {
         Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         prefs.edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            ViewTestUtils.awaitBinderLayout(scenario);
             scenario.onActivity(activity->{
                 FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
                 BinderView view=(BinderView)root.getChildAt(0);

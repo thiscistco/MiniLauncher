@@ -17,9 +17,9 @@ public class BinderGeometryTest {
         for(int dx=-2;dx<=2;dx++)if(Color.red(image.getPixel(x+dx,y))<200)return true;
         return false;
     }
-    @Test public void backgroundSurroundsCoverAndStatusSpansRequestedGridColumns() {
+    @Test public void backgroundSurroundsCoverAndStatusSpansRequestedGridColumns() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            ViewTestUtils.awaitBinderLayout(scenario);
             scenario.onActivity(activity->{
                 FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
                 BinderView binder=(BinderView)root.getChildAt(0);
@@ -38,12 +38,12 @@ public class BinderGeometryTest {
             });
         }
     }
-    @Test public void fortyFiveRowsFitAndRightPaperEdgeIsVisible() {
+    @Test public void fortyFiveRowsFitAndRightPaperEdgeIsVisible() throws Exception {
         android.content.Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,android.content.Context.MODE_PRIVATE);
         prefs.edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            ViewTestUtils.awaitBinderLayout(scenario);
             scenario.onActivity(activity->{
                 FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
                 BinderView view=(BinderView)root.getChildAt(0);
