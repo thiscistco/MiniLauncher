@@ -39,7 +39,7 @@ import java.util.concurrent.Executors;
 /** Native binder drawing. This is still a WIP and does not claim visual parity. */
 final class BinderView extends View {
     private static final float W = 960f, H = 600f;
-    private static final float CX = 10.2f, CY = 9.5f, GX = 84f, GY = 106.7f;
+    private static final float CX = 10.2f, CY = 9.5f, GX = 84f, GY = 97.2f;
     private static final float RIGHT_GRID = 506.1f;
     private static final float PAPER_LEFT=49.8f, PAPER_RIGHT=909.3f, PAPER_TOP=49.2f, PAPER_BOTTOM=550.8f;
     private static final float TAB_LEFT=22.4f, TAB_RIGHT=909.3f, TAB_WIDTH=27.4f;
@@ -241,28 +241,52 @@ final class BinderView extends View {
     private void tabs(Canvas c) {
         layoutTabBounds();
         int count=tabLabels.size();
+        // Each tab is attached to its own punched divider sheet. The page
+        // drawn afterwards covers the bodies while their tabs remain visible.
+        c.save();clipPunches(c);
         // Upper tab is in front on the right, lower tab in front on the left.
         for(int i=count-1;i>selectedTab;i--)if(drawTab(i))tab(c,i,false);
         for(int i=0;i<=selectedTab;i++)if(drawTab(i))tab(c,i,true);
         float y=addTabBounds.top;
         if(tabDrawingMode!=2) {
-            fill(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,PAPER);
-            border(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,0xff777777,.8f);
+            dividerTabShape(c,addTabBounds,false,false);
             text(c,"+",TAB_RIGHT+TAB_WIDTH/2,y+13.2f,17,INK,false,Paint.Align.CENTER);
         }
+        c.restore();
     }
     private boolean drawTab(int index) {
         return tabDrawingMode==0 || turnPlan==null || (tabDrawingMode==2)==turnPlan.includes(index);
     }
+    private void dividerTabShape(Canvas c,RectF r,boolean left,boolean includeSheet) {
+        paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
+        if(includeSheet) {
+            // Full divider behind its page; snapshots retain this shape so
+            // the same tab and sheet travel together through the page curl.
+            c.drawRect(left?PAPER_LEFT:480,PAPER_TOP,left?480:PAPER_RIGHT,PAPER_BOTTOM,paint);
+        }
+        float radius=Math.min(6,(r.bottom-r.top)/2);
+        float outer=left?r.left:r.right, inner=left?r.right+8:r.left-8;
+        float sign=left?1:-1;
+        Path shape=new Path();shape.moveTo(inner,r.top);shape.lineTo(outer+sign*radius,r.top);
+        shape.quadTo(outer,r.top,outer,r.top+radius);shape.lineTo(outer,r.bottom-radius);
+        shape.quadTo(outer,r.bottom,outer+sign*radius,r.bottom);shape.lineTo(inner,r.bottom);shape.close();
+        c.drawPath(shape,paint);
+        // Divider edge matches the preview: lower edge on the right,
+        // upper edge after turning to the left, and the outer rounded side.
+        Path edge=new Path();
+        if(left) {
+            edge.moveTo(inner,r.top);edge.lineTo(outer+radius,r.top);
+            edge.quadTo(outer,r.top,outer,r.top+radius);edge.lineTo(outer,r.bottom-radius);
+        } else {
+            edge.moveTo(outer,r.top+radius);edge.lineTo(outer,r.bottom-radius);
+            edge.quadTo(outer,r.bottom,outer-radius,r.bottom);edge.lineTo(inner,r.bottom);
+        }
+        paint.setColor(0xff777777);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.8f);
+        c.drawPath(edge,paint);
+    }
     private void tab(Canvas c,int i,boolean left) {
         RectF r=tabBounds.get(i);
-        // The divider continues beneath the page, so its inner edge cannot
-        // appear as an independent button or open seam during a fold.
-        RectF sheetTab=new RectF(r);
-        if(left)sheetTab.right+=8;else sheetTab.left-=8;
-        paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
-        c.drawRoundRect(sheetTab,6,6,paint); paint.setColor(0xff777777); paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(.8f); c.drawRoundRect(sheetTab,6,6,paint);
+        dividerTabShape(c,r,left,true);
         RectF del=deleteBounds.get(i);
         if(del!=null)text(c,"×",del.centerX(),del.centerY(),15,INK,false,Paint.Align.CENTER);
         float cy=r.centerY()+(del!=null?8:0);
@@ -375,7 +399,7 @@ final class BinderView extends View {
             }
             d.add(Calendar.DAY_OF_MONTH,1);
         }
-        float sy=GY+37*CY; raised(c,x,sy,x+w,sy+2*CY);
+        float sy=GY+42*CY; raised(c,x,sy,x+w,sy+2*CY);
         paint.setColor(INK);paint.setStrokeWidth(1.2f);paint.setStyle(Paint.Style.STROKE);
         c.drawCircle(x+CX,sy+CY-1,4,paint);c.drawLine(x+CX+3,sy+CY+2,x+CX+6,sy+CY+5,paint);
         if(popupText!=null && popupBounds!=null) {
@@ -442,6 +466,15 @@ final class BinderView extends View {
             text(c,range,x+10*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
         }
     }
+    private void clipPunches(Canvas canvas) {
+        Path holes=new Path();
+        for(int i=0;i<14;i++) {
+            float y=80.8f+i*33.55f;
+            holes.addCircle(466,y,3.6f,Path.Direction.CW);
+            holes.addCircle(494,y,3.6f,Path.Direction.CW);
+        }
+        canvas.clipOutPath(holes);
+    }
     private void drawScene(Canvas canvas,boolean showRings) {
         paint.setStyle(Paint.Style.FILL);
         if(tabDrawingMode!=2) {
@@ -452,24 +485,13 @@ final class BinderView extends View {
         canvas.drawRoundRect(new RectF(27,28,932,572),17,17,paint);paint.setShader(null);
         }
         tabs(canvas);
-        // Punched holes belong to the paper and become transparent on a turning face.
-        canvas.save();Path holes=new Path();
-        for(int i=0;i<14;i++) {float y=80.8f+i*33.55f;holes.addCircle(466,y,3.6f,Path.Direction.CW);holes.addCircle(494,y,3.6f,Path.Direction.CW);}
-        canvas.clipOutPath(holes);
+        // Punched holes belong to each sheet and remain transparent on a turning face.
+        canvas.save();clipPunches(canvas);
         paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),14,14,paint);
-        // Keep the paper edge visible between tabs, but never draw a seam
-        // through the area where a divider joins the page.
-        canvas.save();
-        for(int i=0;i<tabBounds.size();i++)if(drawTab(i)) {
-            RectF tab=tabBounds.get(i);
-            float edge=i<=selectedTab?PAPER_LEFT:PAPER_RIGHT;
-            canvas.clipOutRect(edge-2,tab.top+.8f,edge+2,tab.bottom-.8f);
-        }
-        if(tabDrawingMode!=2)canvas.clipOutRect(PAPER_RIGHT-2,addTabBounds.top+.8f,PAPER_RIGHT+2,addTabBounds.bottom-.8f);
-        line(canvas,PAPER_RIGHT,PAPER_TOP+14,PAPER_RIGHT,PAPER_BOTTOM-14,0xffd2d2d2,.8f);
-        line(canvas,PAPER_LEFT,PAPER_TOP+14,PAPER_LEFT,PAPER_BOTTOM-14,0xffd2d2d2,.8f);
-        canvas.restore();
+        // The right edge separates the loose first page from the index tabs;
+        // no corresponding paper boundary is drawn across the left tabs.
+        line(canvas,PAPER_RIGHT,PAPER_TOP+14,PAPER_RIGHT,PAPER_BOTTOM-14,0xff888888,.8f);
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);

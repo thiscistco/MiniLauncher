@@ -1114,7 +1114,7 @@
     .weather { left: calc(50% + calc(5.5 * var(--grid-cell))); top: calc(7% + var(--grid-cell)); }
     /* The outer grid edge is a real border; inner lines remain a subtle pattern. */
     .page::before {
-      top: calc(7% - 1px);
+      top: calc(7% - var(--grid-cell) - 1px);
       border: 1px solid color-mix(in srgb, var(--sheet-grid), transparent 45%);
       background-image:
         linear-gradient(to right, transparent calc(100% - .6px), color-mix(in srgb, var(--sheet-grid), transparent 45%) calc(100% - .6px)),
@@ -1240,8 +1240,8 @@
       transform: translate(var(--ink-x, 0px), var(--ink-shift, 0px));
     }
     .holiday-icon { transform: translate(calc(-50% + var(--ink-x, 0px)), calc(-50% + var(--ink-shift, 0px))); }
-    /* Calendar starts on grid row 7; place search at column 2, row 38. */
-    .app-search-panel { position: absolute; left: 0; top: calc(31 * var(--grid-cell)); width: 100%; }
+    /* Calendar starts on grid row 7; place search at column 2, row 43. */
+    .app-search-panel { position: absolute; left: 0; top: calc(36 * var(--grid-cell)); width: 100%; }
     /* The input shares the calendar's grid-aligned width. */
     .app-search { position: relative; display: grid; grid-template-columns: calc(2 * var(--grid-cell)) 1fr; width: 100%; height: var(--grid-row); }
     .app-search::before { z-index: 2; }
@@ -1311,7 +1311,7 @@
     .binder-paper--right {
       left: calc(47.6% + .5px); right: 7%;
       border-radius: 0 1.5cqw 1.5cqw 0;
-      box-shadow: 0 .5cqw 1.5cqw #51433327, inset 2px 0 3px #0000001c;
+      box-shadow: 0 .5cqw 1.5cqw #51433327, inset 2px 0 3px #0000001c, inset -1px 0 #888;
     }
     /* Dividers are sheets underneath the paper, with only their tabs exposed. */
     .binder-divider-stack { position: absolute; top: 3%; bottom: 3%; z-index: 0; pointer-events: none; overflow: hidden; }
@@ -1519,7 +1519,7 @@
           <div><dt>Orientasi</dt><dd>Tampak depan landscape; proporsi mockup 16:10. Ini bukan render resmi atau ukuran fisik presisi.</dd></div>
           <div><dt>Bingkai &amp; kamera</dt><dd>Frame spruce green, bezel hitam, dan punch-hole 20 × 20 px CSS di sudut kiri atas layar aktif.</dd></div>
           <div><dt>Tab tambahan</dt><dd>Pilih tab tambahan, lalu ubah teks CATATAN untuk mengganti namanya. Tekan × pada tab untuk menghapusnya. Perubahan hanya berlaku selama preview terbuka.</dd></div>
-          <div><dt>Pencarian aplikasi</dt><dd>Kolom pencarian pada kolom grid 2, baris 38 adalah tampilan awal; pencarian aplikasi perangkat belum terhubung pada preview HTML.</dd></div>
+          <div><dt>Pencarian aplikasi</dt><dd>Kolom pencarian pada kolom grid 2, baris 43 adalah tampilan awal; pencarian aplikasi perangkat belum terhubung pada preview HTML.</dd></div>
           <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Absen dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
           <div><dt>Area kerja</dt><dd>Konten ditempatkan di dalam grid; header, tab, dan nomor halaman berada di luarnya. Nomor ganjil rata kiri dan genap rata kanan.</dd></div>
         </dl>
@@ -1796,7 +1796,7 @@
       // Inner grid lines are 0.5px wide and end at each grid-cell boundary.
       const originX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .25) * scaleX;
       const originY = pageRect.top + (parseFloat(grid.top) + topBorder - .25) * scaleY;
-      for (const [parentSelector, tableSelector, gridColumn] of [['.digital-clock', '.clock-slots', 1], ['.calendar', '.calendar table', 1], ['.weather', '.weather-body', 23]]) {
+      for (const [parentSelector, tableSelector, gridColumn, gridRow] of [['.digital-clock', '.clock-slots', 1, 3], ['.calendar', '.calendar table', 1, 8], ['.weather', '.weather-body', 23, 3]]) {
         const parent = document.querySelector(parentSelector);
         parent.style.setProperty('--component-x', '0px');
         parent.style.setProperty('--component-y', '0px');
@@ -1805,7 +1805,7 @@
         const strokeX = rect.left + .5 * scaleX;
         const strokeY = rect.top + .5 * scaleY;
         const targetX = originX + gridColumn * stepX;
-        const targetY = originY + Math.round((strokeY - originY) / stepY) * stepY;
+        const targetY = originY + gridRow * stepY;
         parent.style.setProperty('--component-x', `${(targetX - strokeX) / scaleX}px`);
         parent.style.setProperty('--component-y', `${(targetY - strokeY) / scaleY}px`);
       }

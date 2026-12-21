@@ -38,7 +38,7 @@ public class BinderGeometryTest {
             });
         }
     }
-    @Test public void fortyFiveRowsFitAndTabJoinsPaper() {
+    @Test public void fortyFiveRowsFitAndRightPaperEdgeIsVisible() {
         android.content.Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
         android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,android.content.Context.MODE_PRIVATE);
         prefs.edit().clear().commit();
@@ -50,14 +50,17 @@ public class BinderGeometryTest {
                 Bitmap image=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
                 view.draw(new Canvas(image));
                 float sx=view.getWidth()/960f,sy=view.getHeight()/600f;
-                int x=Math.round(140*sx), boundary=Math.round((106.7f+45*9.5f)*sy);
+                int x=Math.round(140*sx), boundary=Math.round((97.2f+45*9.5f)*sy);
                 int border=255;
                 for(int dy=-2;dy<=2;dy++)border=Math.min(border,Color.red(image.getPixel(x,boundary+dy)));
                 int below=Color.red(image.getPixel(x,Math.round(539*sy)));
                 assertTrue("45th grid boundary must be visible above the footer",border+5<below);
-                int left=Color.red(image.getPixel(Math.round(907*sx),Math.round(110*sy)));
-                int right=Color.red(image.getPixel(Math.round(911*sx),Math.round(110*sy)));
-                assertTrue("tab must meet paper without a dark dividing line",left>220 && right>220);
+                int minEdge=255;
+                for(int dx=-2;dx<=2;dx++)minEdge=Math.min(minEdge,Color.red(image.getPixel(Math.round(909.3f*sx)+dx,Math.round(110*sy))));
+                assertTrue("right paper edge must separate the sheet from the tab",minEdge<220);
+                int expectedTop=Math.round((97.2f+42*9.5f)*sy);
+                FrameLayout.LayoutParams search=(FrameLayout.LayoutParams)root.getChildAt(1).getLayoutParams();
+                assertEquals("search input must start on row 43",expectedTop,search.topMargin);
                 image.recycle();
             });
         } finally {prefs.edit().clear().commit();}
