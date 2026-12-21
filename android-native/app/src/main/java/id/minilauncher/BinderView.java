@@ -226,7 +226,7 @@ final class BinderView extends View {
             line(c,468,y-.8f,492,y-.8f,0xffb0c1b3,.7f);
         }
     }
-    private void tabs(Canvas c) {
+    private void layoutTabBounds() {
         float top=75.6f, overlap=CY/2; int count=tabLabels.size();
         float h=(448.7f+(count-1)*overlap)/count;
         tabBounds.clear(); deleteBounds.clear();
@@ -235,11 +235,16 @@ final class BinderView extends View {
             tabBounds.add(new RectF(x,y,x+TAB_WIDTH,y+h));
             deleteBounds.add(i>=INITIAL_TABS.length ? new RectF(x+7,y+6,x+23,y+22) : null);
         }
+        float y=top+448.7f;
+        addTabBounds=new RectF(TAB_RIGHT-7.6f,y,TAB_RIGHT+TAB_WIDTH,y+26.4f);
+    }
+    private void tabs(Canvas c) {
+        layoutTabBounds();
+        int count=tabLabels.size();
         // Upper tab is in front on the right, lower tab in front on the left.
         for(int i=count-1;i>selectedTab;i--)if(drawTab(i))tab(c,i,false);
         for(int i=0;i<=selectedTab;i++)if(drawTab(i))tab(c,i,true);
-        float y=top+448.7f;
-        addTabBounds=new RectF(TAB_RIGHT-7.6f,y,TAB_RIGHT+TAB_WIDTH,y+26.4f);
+        float y=addTabBounds.top;
         if(tabDrawingMode!=2) {
             fill(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,PAPER);
             border(c,addTabBounds.left,y,addTabBounds.right,y+26.4f,0xff777777,.8f);
@@ -561,6 +566,7 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
             return true;
