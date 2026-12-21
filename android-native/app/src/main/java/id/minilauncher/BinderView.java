@@ -135,10 +135,10 @@ final class BinderView extends View {
         paint.setFakeBoldText(false); paint.setTextAlign(Paint.Align.LEFT);
     }
     private void grid(Canvas c, float left) {
-        for (int i=0; i<=36; i++) line(c, left+i*CX, GY, left+i*CX, GY+40*CY,
+        for (int i=0; i<=36; i++) line(c, left+i*CX, GY, left+i*CX, GY+45*CY,
                 0x40808080, i==0 || i==36 ? 1f : .5f);
-        for (int i=0; i<=40; i++) line(c, left, GY+i*CY, left+36*CX, GY+i*CY,
-                0x40808080, i==0 || i==40 ? 1f : .5f);
+        for (int i=0; i<=45; i++) line(c, left, GY+i*CY, left+36*CX, GY+i*CY,
+                0x40808080, i==0 || i==45 ? 1f : .5f);
     }
     private void raised(Canvas c, float l, float t, float r, float b) {
         float d=1.5f;
@@ -255,9 +255,14 @@ final class BinderView extends View {
         return tabDrawingMode==0 || turnPlan==null || (tabDrawingMode==2)==turnPlan.includes(index);
     }
     private void tab(Canvas c,int i,boolean left) {
-        RectF r=tabBounds.get(i); paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
-        c.drawRoundRect(r,6,6,paint); paint.setColor(0xff777777); paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(.8f); c.drawRoundRect(r,6,6,paint);
+        RectF r=tabBounds.get(i);
+        // The divider continues beneath the page, so its inner edge cannot
+        // appear as an independent button or open seam during a fold.
+        RectF sheetTab=new RectF(r);
+        if(left)sheetTab.right+=8;else sheetTab.left-=8;
+        paint.setColor(PAPER); paint.setStyle(Paint.Style.FILL);
+        c.drawRoundRect(sheetTab,6,6,paint); paint.setColor(0xff777777); paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(.8f); c.drawRoundRect(sheetTab,6,6,paint);
         RectF del=deleteBounds.get(i);
         if(del!=null)text(c,"×",del.centerX(),del.centerY(),15,INK,false,Paint.Align.CENTER);
         float cy=r.centerY()+(del!=null?8:0);
@@ -453,15 +458,24 @@ final class BinderView extends View {
         canvas.clipOutPath(holes);
         paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
         canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),14,14,paint);
-        // A subtle outer edge separates the paper from the divider tabs behind it.
+        // Keep the paper edge visible between tabs, but never draw a seam
+        // through the area where a divider joins the page.
+        canvas.save();
+        for(int i=0;i<tabBounds.size();i++)if(drawTab(i)) {
+            RectF tab=tabBounds.get(i);
+            float edge=i<=selectedTab?PAPER_LEFT:PAPER_RIGHT;
+            canvas.clipOutRect(edge-2,tab.top+.8f,edge+2,tab.bottom-.8f);
+        }
+        if(tabDrawingMode!=2)canvas.clipOutRect(PAPER_RIGHT-2,addTabBounds.top+.8f,PAPER_RIGHT+2,addTabBounds.bottom-.8f);
         line(canvas,PAPER_RIGHT,PAPER_TOP+14,PAPER_RIGHT,PAPER_BOTTOM-14,0xffd2d2d2,.8f);
         line(canvas,PAPER_LEFT,PAPER_TOP+14,PAPER_LEFT,PAPER_BOTTOM-14,0xffd2d2d2,.8f);
+        canvas.restore();
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);}
-        text(canvas,"01",GX,519,9,INK,false,Paint.Align.LEFT);
-        text(canvas,"02",RIGHT_GRID+36*CX,519,9,INK,false,Paint.Align.RIGHT);
+        text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
+        text(canvas,"02",RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
         canvas.restore();
         if(showRings)rings(canvas);
     }
@@ -509,6 +523,20 @@ final class BinderView extends View {
         paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);c.drawBitmap(scene,src,dst,paint);
         c.restore();
     }
+    private void creaseLight(Canvas canvas,PageCurl curl,float lift,boolean back) {
+        if(curl.back.size()<3 || lift<=0)return;
+        float width=4+10*lift, nx=curl.nx,ny=curl.ny,d=curl.distance;
+        canvas.save();
+        Path holes=new Path();
+        for(int i=0;i<14;i++)holes.addCircle(14,80.8f+i*33.55f-PAPER_TOP,3.6f,Path.Direction.CW);
+        canvas.clipOutPath(holes);
+        int shadow=back?0x2a211a16:0x20211a16;
+        paint.setStyle(Paint.Style.FILL);
+        paint.setShader(new LinearGradient((d-width)*nx,(d-width)*ny,(d+width)*nx,(d+width)*ny,
+                new int[]{0x00211a16,shadow,0x2cffffff,0x00ffffff},new float[]{0f,.48f,.56f,1f},Shader.TileMode.CLAMP));
+        canvas.drawRect(0,0,480,PAPER_BOTTOM-PAPER_TOP,paint);
+        paint.setShader(null);canvas.restore();
+    }
     private void drawTurn(Canvas c) {
         // Draw stationary parts at device resolution, not as a scaled screenshot.
         int savedTab=selectedTab,savedMode=tabDrawingMode;
@@ -519,18 +547,29 @@ final class BinderView extends View {
         rings(c);
         PageCurl curl=new PageCurl(480,PAPER_BOTTOM-PAPER_TOP,startLocalX,startLocalY,pointerLocalX,pointerLocalY,18);
         c.save();c.translate(480,PAPER_TOP);c.scale(turnSide,1);
-        c.save();c.clipPath(polygon(curl.front));drawPageHalf(c,fromScene,turnSide==1);c.restore();
+        float progress=Math.max(0,Math.min(1,(startLocalX-pointerLocalX)/(2*startLocalX)));
+        float lift=(float)Math.sin(Math.PI*progress);
+        c.save();c.clipPath(polygon(curl.front));drawPageHalf(c,fromScene,turnSide==1);
+        creaseLight(c,curl,lift,false);c.restore();
         if(curl.back.size()>=3) {
             float nx=curl.nx,ny=curl.ny,d=curl.distance;
             Matrix reflected=new Matrix();reflected.setValues(new float[]{
                     1-2*nx*nx,-2*nx*ny,2*d*nx,
                     -2*nx*ny,1-2*ny*ny,2*d*ny,0,0,1});
-            c.save();c.concat(reflected);c.clipPath(polygon(curl.back));
-            drawPageHalf(c,toScene,turnSide!=1);c.restore();
+            c.save();c.concat(reflected);
+            // Shadow and a narrow shaded edge are both limited to the
+            // moving face; the pinned punch strip stays clear of the fold.
+            if(lift>0.01f) {
+                paint.setColor(0x18000000);paint.setStyle(Paint.Style.FILL);
+                paint.setShadowLayer(2+4*lift,1,2*lift,0x44000000);
+                c.drawPath(polygon(curl.back),paint);paint.clearShadowLayer();
+            }
+            c.clipPath(polygon(curl.back));
+            drawPageHalf(c,toScene,turnSide!=1);creaseLight(c,curl,lift,true);c.restore();
         }
         c.restore();
         c.save();Path near=new Path();
-        for(int i=0;i<14;i++) {float y=80.8f+i*33.55f;near.addRect(459,y-4,501,y,Path.Direction.CW);}
+        for(int i=0;i<14;i++) {float y=80.8f+i*33.55f;near.addRect(459,y-4,501,y+1.6f*lift,Path.Direction.CW);}
         c.clipPath(near);rings(c);c.restore();
     }
     private void settleTurn(boolean commit) {

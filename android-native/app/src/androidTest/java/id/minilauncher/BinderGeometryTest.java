@@ -38,4 +38,28 @@ public class BinderGeometryTest {
             });
         }
     }
+    @Test public void fortyFiveRowsFitAndTabJoinsPaper() {
+        android.content.Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=context.getSharedPreferences(BinderStateStore.PREFERENCES,android.content.Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView view=(BinderView)root.getChildAt(0);
+                Bitmap image=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+                view.draw(new Canvas(image));
+                float sx=view.getWidth()/960f,sy=view.getHeight()/600f;
+                int x=Math.round(140*sx), boundary=Math.round((106.7f+45*9.5f)*sy);
+                int border=255;
+                for(int dy=-2;dy<=2;dy++)border=Math.min(border,Color.red(image.getPixel(x,boundary+dy)));
+                int below=Color.red(image.getPixel(x,Math.round(539*sy)));
+                assertTrue("45th grid boundary must be visible above the footer",border+5<below);
+                int left=Color.red(image.getPixel(Math.round(907*sx),Math.round(110*sy)));
+                int right=Color.red(image.getPixel(Math.round(911*sx),Math.round(110*sy)));
+                assertTrue("tab must meet paper without a dark dividing line",left>220 && right>220);
+                image.recycle();
+            });
+        } finally {prefs.edit().clear().commit();}
+    }
 }

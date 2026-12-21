@@ -841,13 +841,13 @@
 
     /* 10 CSS px per cell, scaled down only when the preview is narrow. */
     .screen {
-      --grid-cell: min(10px, 1.15cqw);
-      --grid-width: min(360px, 41.4cqw);
-      --grid-height: min(400px, 46cqw);
-      --grid-half-width: min(180px, 20.7cqw);
-      --grid-table-width: min(210px, 24.15cqw);
-      --grid-column: min(30px, 3.45cqw);
-      --grid-row: min(20px, 2.3cqw);
+      --grid-cell: min(10px, 1.15cqw, 1.78cqh);
+      --grid-width: calc(36 * var(--grid-cell));
+      --grid-height: calc(45 * var(--grid-cell));
+      --grid-half-width: calc(18 * var(--grid-cell));
+      --grid-table-width: calc(21 * var(--grid-cell));
+      --grid-column: calc(3 * var(--grid-cell));
+      --grid-row: calc(2 * var(--grid-cell));
     }
     .page::before {
       width: var(--grid-width);
@@ -862,13 +862,16 @@
     /* The note box ends one grid column before the page-one grid's right edge. */
     .page--left .header-box { margin-right: var(--grid-cell); }
     .page--right .notebook-header { left: calc(50% - var(--grid-half-width) - var(--grid-cell) / 2); }
+    /* The status box spans columns 27 through 35 of the right grid. */
+    .page--right .header-box { width: calc(9 * var(--grid-cell)); margin-right: var(--grid-cell); }
+    .page--right .status.header-box-inner { justify-content: space-around; gap: 0; padding: 0; }
     .page--left .page-number { left: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
     .page--right .page-number { right: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
-    .page-number { top: calc(55.85% + min(200px, 23cqw)); }
+    .page-number { top: calc(7% + var(--grid-height) + min(5px, .575cqw)); }
     .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw) - .1px); width: var(--grid-table-width); }
     .digital-clock { top: calc(7% + var(--grid-cell) + .4px); height: min(40px, 4.6cqw); }
     .digital-clock > span, .digital-clock strong { height: var(--grid-row); }
-    .calendar { top: calc(7% + min(60px, 6.9cqw) + .4px); }
+    .calendar { top: calc(7% + calc(6 * var(--grid-cell)) + .4px); }
     .calendar-heading, .calendar thead tr, .calendar tbody tr { height: var(--grid-row); }
     .calendar tr { grid-template-columns: repeat(7, var(--grid-column)); }
     .calendar table::after { background-size: var(--grid-column) var(--grid-row); }
@@ -1029,8 +1032,8 @@
     .weather {
       position: absolute;
       top: calc(7% + var(--grid-cell) + .4px);
-      left: calc(50% + min(55px, 6.325cqw) - .1px);
-      width: min(120px, 13.8cqw); /* Twelve grid columns. */
+      left: calc(50% + calc(5.5 * var(--grid-cell)) - .1px);
+      width: calc(12 * var(--grid-cell)); /* Twelve grid columns. */
       color: var(--sheet-ink);
       font-family: "Just Another Hand", cursive;
     }
@@ -1041,7 +1044,7 @@
     .weather-body span { font-size: 1.45cqw; line-height: 1.1; }
     .weather-body small { margin-top: .3cqw; font: .85cqw/1 system-ui, sans-serif; opacity: .65; }
     /* Weather content gets a grid-aligned outline, like the clock and calendar. */
-    .weather-body { position: relative; height: min(90px, 10.35cqw); }
+    .weather-body { position: relative; height: calc(9 * var(--grid-cell)); }
     .weather-body::after {
       content: "";
       position: absolute;
@@ -1107,8 +1110,8 @@
     }
     .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw)); }
     .digital-clock { top: calc(7% + var(--grid-cell)); }
-    .calendar { top: calc(7% + min(60px, 6.9cqw)); }
-    .weather { left: calc(50% + min(55px, 6.325cqw)); top: calc(7% + var(--grid-cell)); }
+    .calendar { top: calc(7% + calc(6 * var(--grid-cell))); }
+    .weather { left: calc(50% + calc(5.5 * var(--grid-cell))); top: calc(7% + var(--grid-cell)); }
     /* The outer grid edge is a real border; inner lines remain a subtle pattern. */
     .page::before {
       top: calc(7% - 1px);
@@ -1187,8 +1190,8 @@
     /* Center each 1px component stroke over the 0.5px grid stroke. */
     .digital-clock, .calendar { left: calc(50% - min(165px, 18.975cqw) - .75px); }
     .digital-clock { top: calc(7% + var(--grid-cell) - .75px); }
-    .calendar { top: calc(7% + min(60px, 6.9cqw) - .75px); }
-    .weather { left: calc(50% + min(55px, 6.325cqw) - .75px); top: calc(7% + var(--grid-cell) - .75px); }
+    .calendar { top: calc(7% + calc(6 * var(--grid-cell)) - .75px); }
+    .weather { left: calc(50% + calc(5.5 * var(--grid-cell)) - .75px); top: calc(7% + var(--grid-cell) - .75px); }
     .digital-clock, .calendar { transform: translate(var(--component-x, 0px), var(--component-y, 0px)); }
     /* Put right and bottom strokes on the grid boundary, not inside the last cell. */
     .calendar table::after, .clock-slots::after { inset: 0 -1px -1px 0; }
@@ -1524,9 +1527,9 @@
       <article class="spec-card">
         <h2>02 · Grid &amp; pengukuran</h2>
         <dl>
-          <div><dt>Jumlah</dt><dd>36 kolom × 40 baris per halaman; garis dalam 0,5 px dan border luar 1 px CSS, dengan warna transparan yang sama.</dd></div>
-          <div><dt>Ukuran dasar satu kotak</dt><dd><code>min(10px, 1.15cqw)</code>: maksimal 10 × 10 piksel CSS; mengecil pada preview yang sempit.</dd></div>
-          <div><dt>Ukuran dasar area</dt><dd>Maksimal 360 × 400 piksel CSS, sebelum transformasi tampilan buku.</dd></div>
+          <div><dt>Jumlah</dt><dd>36 kolom × 45 baris per halaman; garis dalam 0,5 px dan border luar 1 px CSS, dengan warna transparan yang sama.</dd></div>
+          <div><dt>Ukuran dasar satu kotak</dt><dd><code>min(10px, 1.15cqw, 1.78cqh)</code>: maksimal 10 × 10 piksel CSS; mengecil agar 45 baris tetap muat di dalam kertas.</dd></div>
+          <div><dt>Ukuran dasar area</dt><dd>Maksimal 360 × 450 piksel CSS, sebelum transformasi tampilan buku.</dd></div>
           <div><dt>Skala visual</dt><dd>Buku memakai skala horizontal 1,02 dan vertikal 0,94. Karena itu kotak yang terlihat tidak sepenuhnya persegi: pada ukuran dasar 10 px, kira-kira 10,2 × 9,4 px CSS sebelum zoom browser.</dd></div>
           <div><dt>Satuan</dt><dd><code>cqw</code> mengacu pada 1% lebar container layar preview; piksel CSS bukan piksel fisik atau milimeter tablet.</dd></div>
         </dl>
@@ -1788,12 +1791,12 @@
       const topBorder = parseFloat(grid.borderTopWidth) || 0;
       const gridWidth = parseFloat(grid.width) + leftBorder + rightBorder;
       const stepX = parseFloat(grid.width) / 36 * scaleX;
-      const stepY = parseFloat(grid.height) / 40 * scaleY;
+      const stepY = parseFloat(grid.height) / 45 * scaleY;
       if (!Number.isFinite(stepX) || !Number.isFinite(stepY) || !stepX || !stepY) return;
       // Inner grid lines are 0.5px wide and end at each grid-cell boundary.
       const originX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .25) * scaleX;
       const originY = pageRect.top + (parseFloat(grid.top) + topBorder - .25) * scaleY;
-      for (const [parentSelector, tableSelector] of [['.digital-clock', '.clock-slots'], ['.calendar', '.calendar table'], ['.weather', '.weather-body']]) {
+      for (const [parentSelector, tableSelector, gridColumn] of [['.digital-clock', '.clock-slots', 1], ['.calendar', '.calendar table', 1], ['.weather', '.weather-body', 23]]) {
         const parent = document.querySelector(parentSelector);
         parent.style.setProperty('--component-x', '0px');
         parent.style.setProperty('--component-y', '0px');
@@ -1801,7 +1804,7 @@
         // Component strokes are 1px wide; measure their center, not their edge.
         const strokeX = rect.left + .5 * scaleX;
         const strokeY = rect.top + .5 * scaleY;
-        const targetX = originX + Math.round((strokeX - originX) / stepX) * stepX;
+        const targetX = originX + gridColumn * stepX;
         const targetY = originY + Math.round((strokeY - originY) / stepY) * stepY;
         parent.style.setProperty('--component-x', `${(targetX - strokeX) / scaleX}px`);
         parent.style.setProperty('--component-y', `${(targetY - strokeY) / scaleY}px`);
@@ -1830,7 +1833,7 @@
       const topBorder = parseFloat(grid.borderTopWidth) || 0;
       const gridWidth = parseFloat(grid.width) + leftBorder + (parseFloat(grid.borderRightWidth) || 0);
       const stepX = (parseFloat(grid.width) / 36) * scaleX;
-      const stepY = (parseFloat(grid.height) / 40) * scaleY;
+      const stepY = (parseFloat(grid.height) / 45) * scaleY;
       if (!Number.isFinite(stepX) || !Number.isFinite(stepY) || !stepX || !stepY) return;
       const gridX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .5) * scaleX;
       const gridY = pageRect.top + (parseFloat(grid.top) + topBorder - .5) * scaleY;
