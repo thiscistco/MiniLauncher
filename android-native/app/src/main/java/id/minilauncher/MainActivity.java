@@ -160,7 +160,7 @@ public final class MainActivity extends Activity {
         search.setLayoutParams(p);
         search.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);
         FrameLayout.LayoutParams button=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round((2*9.5f+3f)*sy));
-        button.leftMargin=Math.round((84f+23*10.2f)*sx);
+        button.leftMargin=Math.round((84f+33*10.2f)*sx);
         button.topMargin=Math.round(70.5f*sy);
         settingsButton.setLayoutParams(button);
     }

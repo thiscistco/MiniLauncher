@@ -172,8 +172,8 @@ final class BinderView extends View {
         text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,box,y+CY*.15f,x+35*CX,y+2*CY+3f,INK,1f);
         float noteCenterY=(y+CY*.15f+secondRule)/2;
-        drawSettingsIcon(c,box+CX,noteCenterY);
-        c.save();c.clipRect(box+2*CX,y+CY*.15f,x+33*CX,y+2*CY+3f);
+        drawSettingsIcon(c,x+34*CX,noteCenterY);
+        c.save();c.clipRect(box,y+CY*.15f,x+33*CX,y+2*CY+3f);
         text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,noteCenterY,12,INK,false,Paint.Align.CENTER);
         c.restore();
         // Columns 27 through 35 of the right-hand grid, inclusive.
@@ -678,10 +678,10 @@ final class BinderView extends View {
         if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
             ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
         }
-        if(x>=GX+23*CX && x<GX+25*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
+        if(x>=GX+33*CX && x<=GX+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
             ((MainActivity)getContext()).showLauncherSettings();performClick();return true;
         }
-        if(selectedTab>=INITIAL_TABS.length && x>=GX+25*CX&&x<=GX+35*CX&&y>=HEADER_Y&&y<=HEADER_Y+2*CY+3f){editSelectedTab();performClick();return true;}
+        if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<GX+33*CX&&y>=HEADER_Y&&y<=HEADER_Y+2*CY+3f){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
             float weatherX=GX+23*CX, weatherY=GY+3*CY;
             if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY&&y<=weatherY+2*CY){refreshWeather();performClick();return true;}

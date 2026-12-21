@@ -35,7 +35,7 @@ public final class LauncherSettingsTest {
                 assertEquals(View.VISIBLE,button.getVisibility());
                 assertTrue(button.isClickable());
                 FrameLayout.LayoutParams bounds=(FrameLayout.LayoutParams)button.getLayoutParams();
-                assertEquals(Math.round((84f+23*10.2f)*root.getWidth()/960f),bounds.leftMargin);
+                assertEquals(Math.round((84f+33*10.2f)*root.getWidth()/960f),bounds.leftMargin);
                 assertEquals(Math.round(70.5f*root.getHeight()/600f),bounds.topMargin);
                 button.setOnClickListener(v->clicked[0]=true);
                 long now=SystemClock.uptimeMillis();
