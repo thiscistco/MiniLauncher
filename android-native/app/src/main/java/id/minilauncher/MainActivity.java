@@ -22,7 +22,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
-/** Native work in progress. This activity deliberately is not registered as HOME. */
+/** Native binder activity; the user can choose it as the Android HOME app. */
 public final class MainActivity extends Activity {
     private FrameLayout root;
     private BinderView binder;

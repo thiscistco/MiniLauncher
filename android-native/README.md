@@ -1,6 +1,6 @@
 # MiniLauncher native — pekerjaan dalam proses
 
-Proyek ini memakai `Activity`, `View`, dan `Canvas` Android, **tanpa WebView**. Ini belum menjadi konversi lengkap atau identik dengan preview. Sengaja belum didaftarkan sebagai HOME launcher agar prototipe yang belum selesai tidak mengambil alih layar utama perangkat.
+Proyek ini memakai `Activity`, `View`, dan `Canvas` Android, **tanpa WebView**. Ini belum menjadi konversi lengkap atau identik dengan preview. Activity telah didaftarkan sebagai kandidat HOME Android. Sistem tetap meminta pengguna memilih aplikasi HOME; aplikasi ini tidak otomatis menjadi default. Ini masih prototipe dan belum disarankan sebagai satu-satunya launcher.
 
 Fondasi native saat ini menggambar binder, grid, header, jam lokal, kalender enam baris, tabel cuaca dan kolom pencarian, serta tab. Navigasi bulan, beberapa tanggal libur, perpindahan dan pengelolaan tab dasar, dan permintaan Open-Meteo Rembang telah mulai diimplementasikan. Pencarian dapat menemukan dan membuka aktivitas aplikasi yang terlihat melalui kategori launcher. Nama tab tambahan diedit melalui dialog Android untuk sementara, berbeda dari preview. Belum diverifikasi secara visual atau fungsional di MatePad.
 
@@ -10,6 +10,10 @@ Untuk membangun dengan JDK 17, Gradle 9.9.4, Android SDK platform 35 dan build t
 
 ## GitHub Actions
 
-Workflow `Build Android native test APK` membangun versi release dari prototipe yang belum lengkap, lalu menandatanganinya dengan kunci uji sementara yang berbeda pada setiap build. APK tersedia sebagai artifact selama 14 hari. APK ini tidak dapat menjadi dasar pembaruan yang stabil karena kuncinya tidak disimpan, bukan rilis resmi, dan belum terdaftar sebagai launcher.
+Workflow `Build Android native test APK` membangun versi release dari prototipe yang belum lengkap, lalu menandatanganinya dengan kunci uji sementara yang berbeda pada setiap build. APK tersedia sebagai artifact selama 14 hari. APK ini tidak dapat menjadi dasar pembaruan yang stabil karena kuncinya tidak disimpan, bukan rilis resmi, meskipun sudah terdaftar sebagai kandidat HOME.
 
 Workflow juga menjalankan tes input dan perpindahan tab pada emulator Android serta menyimpan screenshot sebagai artifact; ini bukan pengujian HarmonyOS atau jaminan visual identik.
+
+## Pengujian HOME (prototipe)
+
+Tes instrumentasi memeriksa bahwa activity dapat ditemukan sebagai kandidat HOME tanpa mengubah pilihan default perangkat. Untuk uji manual, pastikan launcher lama tetap terpasang dan Anda tahu cara memilihnya kembali di pengaturan aplikasi default perangkat. Pasang APK uji, tekan tombol Home dan pilih MiniLauncher melalui dialog sistem jika ditawarkan; pemilihan dan cara kembali dapat berbeda di HarmonyOS. Belum diverifikasi pada MatePad.

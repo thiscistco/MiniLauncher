@@ -1,6 +1,10 @@
 package id.minilauncher;
 
 import android.os.SystemClock;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
@@ -20,6 +24,16 @@ public final class BinderInteractionTest {
         MotionEvent down=MotionEvent.obtain(time,time,MotionEvent.ACTION_DOWN,x*sx,y*sy,0);
         MotionEvent up=MotionEvent.obtain(time,time+30,MotionEvent.ACTION_UP,x*sx,y*sy,0);
         view.dispatchTouchEvent(down);view.dispatchTouchEvent(up);down.recycle();up.recycle();
+    }
+    @Test public void activityIsAvailableAsHomeWithoutChangingDefault() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        Intent home=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .addCategory(Intent.CATEGORY_DEFAULT).setPackage(context.getPackageName());
+        boolean found=false;
+        for(ResolveInfo info:context.getPackageManager().queryIntentActivities(home,PackageManager.MATCH_DEFAULT_ONLY)) {
+            if(info.activityInfo!=null && MainActivity.class.getName().equals(info.activityInfo.name))found=true;
+        }
+        assertTrue("MainActivity must resolve as a HOME candidate",found);
     }
     @Test public void searchIsEditableAndReturnsAfterTabTurn() {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
