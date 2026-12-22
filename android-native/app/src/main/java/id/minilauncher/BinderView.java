@@ -73,6 +73,8 @@ final class BinderView extends View {
     private float gestureMidX,gestureMidY,gestureAngle,gestureRulerX,gestureRulerY,gestureRulerAngle;
     // 0 pencil, 1 pen, 2 marker, 3 whole-stroke eraser.
     private int drawingTool=0;
+    private Integer selectedInkColor;
+    private static final String INK_COLOR_KEY="selected_ink_color_v1";
     private static final float TOOL_X=506.1f, TOOL_Y=71.925f, TOOL_SIZE=22f;
 
     private String popupText;
@@ -100,7 +102,10 @@ final class BinderView extends View {
         stateStore=new BinderStateStore(context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE));
         BinderStateStore.State saved=stateStore.load(INITIAL_TABS.length);
         tabLabels.addAll(saved.customTabs); selectedTab=saved.selected; customTabSequence=saved.sequence;
-        pageInkStore=new PageInkStore(context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE));
+        android.content.SharedPreferences inkPrefs=context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);
+        pageInkStore=new PageInkStore(inkPrefs);
+        try {if(inkPrefs.contains(INK_COLOR_KEY))selectedInkColor=inkPrefs.getInt(INK_COLOR_KEY,INK)|0xff000000;}
+        catch(ClassCastException ignored) {selectedInkColor=null;}
         pageObjectStore=new PageObjectStore(context.getSharedPreferences("home_page_objects",Context.MODE_PRIVATE));
         try {pageObjects.addAll(pageObjectStore.load());}
         catch(org.json.JSONException | ClassCastException e) {pageObjectsLoaded=false;}
@@ -754,7 +759,7 @@ final class BinderView extends View {
         if(stroke.points.isEmpty())return;
         Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);pen.setStyle(Paint.Style.STROKE);
         pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
-        pen.setColor(stroke.tool==2?0x66e9b53d:stroke.tool==0?0xff515151:INK);
+        pen.setColor(stroke.tool==2?(stroke.color & 0x00ffffff)|0x66000000:stroke.color);
         pen.setStrokeWidth(stroke.tool==2?7:stroke.tool==0?1.2f:2f);
         Path path=new Path();PageInkStore.Point first=stroke.points.get(0);path.moveTo(first.x,first.y);
         if(stroke.points.size()==1)path.lineTo(first.x+.01f,first.y+.01f);
@@ -770,6 +775,24 @@ final class BinderView extends View {
             border(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,INK,1);
             drawToolIcon(c,x,TOOL_Y,i);
         }
+        if(toolsOpen) {
+            float x=TOOL_X+7*TOOL_SIZE+CX;
+            fill(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,PAPER);
+            border(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,INK,1);
+            Paint swatch=new Paint(Paint.ANTI_ALIAS_FLAG);swatch.setColor(getEffectiveInkColor());
+            c.drawCircle(x+TOOL_SIZE/2,TOOL_Y+TOOL_SIZE/2,5.2f,swatch);
+            swatch.setStyle(Paint.Style.STROKE);swatch.setStrokeWidth(1.1f);swatch.setColor(INK);
+            c.drawCircle(x+TOOL_SIZE/2,TOOL_Y+TOOL_SIZE/2,5.2f,swatch);
+        }
+    }
+    Integer getSelectedInkColor(){return selectedInkColor;}
+    int getEffectiveInkColor(){return selectedInkColor!=null?selectedInkColor:new PageInkStore.Stroke(drawingTool<=2?drawingTool:1).color;}
+    void setSelectedInkColor(int color) {
+        int opaque=color|0xff000000;
+        if(!getContext().getSharedPreferences("home_page_ink",Context.MODE_PRIVATE).edit().putInt(INK_COLOR_KEY,opaque).commit()) {
+            android.widget.Toast.makeText(getContext(),"Pilihan warna tidak dapat disimpan.",android.widget.Toast.LENGTH_LONG).show();return;
+        }
+        selectedInkColor=opaque;invalidate();
     }
     private void drawToolIcon(Canvas c,float x,float y,int tool) {
         // Each icon shares a 22-by-22 cell, with rounded, slightly irregular ink strokes.
@@ -789,31 +812,47 @@ final class BinderView extends View {
             pencil.quadTo(18f,7.5f,17f,8.5f);pencil.lineTo(10.5f,15.2f);
             pencil.quadTo(10f,15.8f,9.4f,15.8f);pencil.close();c.drawPath(pencil,icon);
             iconPath(c,icon,13.1f,6.7f,16f,9.6f);
-        } else if(tool==1) {
-            iconPath(c,icon,5,18,7,14,15,6,18,9,10,17,5,18);
-            iconPath(c,icon,7,14,10,17);iconPath(c,icon,13.4f,7.7f,16.4f,10.7f);
-            iconPath(c,icon,5.7f,16.5f,6.7f,17.4f);
-        } else if(tool==2) {
-            iconPath(c,icon,5,18,6.6f,13.7f,14.4f,5.5f,17.7f,8.7f,9.5f,16.6f,5,18);
-            iconPath(c,icon,7.1f,13.4f,9.7f,16.2f);iconPath(c,icon,13.2f,6.8f,16.4f,10);
-            iconPath(c,icon,14.5f,5.5f,16,4,19.2f,7.2f,17.7f,8.7f);
-            iconPath(c,icon,5.5f,17.4f,7.8f,15.2f);
-        } else if(tool==3) {
-            iconPath(c,icon,5,17,7.8f,13.7f,14.1f,7.4f,17.5f,10.8f,11.1f,17.1f,8,19,5,17);
-            iconPath(c,icon,7.8f,13.7f,11.1f,17.1f);iconPath(c,icon,13,8.6f,16.4f,12);
-            iconPath(c,icon,4.5f,19,7,19);
-        } else if(tool==4) {
-            iconPath(c,icon,4.5f,13,12.2f,5,18,10.6f,10.4f,18.3f,7.7f,18.3f,4.5f,15.1f,4.5f,13);
-            iconPath(c,icon,9.7f,7.7f,15.2f,13.2f);iconPath(c,icon,6.8f,19,18.5f,19);
-        } else if(tool==5) {
+        } else if(tool==1) { // Short, rounded pencil with a tiny doodle face.
+            Path body=new Path();body.moveTo(4,18);body.lineTo(5.3f,13);body.lineTo(13.5f,4.8f);
+            body.quadTo(14.8f,3.5f,16.2f,4.8f);body.lineTo(17.4f,6);body.quadTo(18.7f,7.3f,17.3f,8.7f);
+            body.lineTo(8.8f,17);body.close();c.drawPath(body,icon);
+            iconPath(c,icon,5.3f,13,8.8f,17);iconPath(c,icon,4.5f,16,6.1f,17.5f);
+            doodleFace(c,icon,11,10.4f);
+        } else if(tool==2) { // Slim capped ballpoint.
+            Path body=new Path();body.moveTo(4,18);body.lineTo(5,14.5f);body.lineTo(14.2f,5.3f);
+            body.quadTo(15,4.5f,15.8f,5.3f);body.lineTo(17.5f,7);body.quadTo(18.2f,7.8f,17.5f,8.5f);
+            body.lineTo(8.2f,17.5f);body.close();c.drawPath(body,icon);
+            iconPath(c,icon,5.8f,13.7f,8.4f,16.3f);iconPath(c,icon,11.8f,7.8f,15,10.8f);
+            iconPath(c,icon,14.5f,5,18.7f,8.7f,17.5f,10);doodleFace(c,icon,10.2f,11.8f);
+        } else if(tool==3) { // Chisel-tip marker.
+            Path body=new Path();body.moveTo(7.1f,14);body.lineTo(13.4f,7.2f);body.quadTo(14.1f,6.5f,14.8f,7.2f);
+            body.lineTo(17.2f,9.4f);body.quadTo(17.9f,10.1f,17.2f,10.8f);body.lineTo(10.4f,17);
+            body.quadTo(9.7f,17.6f,9,17);body.lineTo(7.1f,15.2f);body.close();c.drawPath(body,icon);
+            iconPath(c,icon,7.1f,14,4.4f,16.3f,4,18.1f,6,18.5f,8.6f,16.4f);
+            iconPath(c,icon,12.1f,8.6f,15.5f,12);doodleFace(c,icon,11.3f,12.2f);
+        } else if(tool==4) { // Rounded eraser, divided into two halves.
+            Path body=new Path();body.moveTo(4,13);body.lineTo(12,5);body.quadTo(13.1f,4,14.1f,4.9f);
+            body.lineTo(18.2f,9);body.quadTo(19,10,18,11);body.lineTo(10,18.4f);
+            body.quadTo(9,19.2f,8,18.5f);body.lineTo(4,14.7f);body.quadTo(3.2f,13.9f,4,13);body.close();c.drawPath(body,icon);
+            iconPath(c,icon,7.2f,9.8f,13.5f,16.1f);doodleFace(c,icon,8.5f,14.3f);
+        } else if(tool==5) { // Angled ruler and irregular small ticks.
             iconPath(c,icon,3.5f,9,16.3f,5.5f,18.6f,13.1f,5.7f,16.6f,3.5f,9);
             iconPath(c,icon,6.8f,8.1f,7.5f,10.4f);iconPath(c,icon,9.6f,7.3f,10.1f,8.8f);
             iconPath(c,icon,12.4f,6.6f,13.1f,8.8f);iconPath(c,icon,15.1f,5.9f,15.6f,7.4f);
-        } else if(tool==6) {
-            iconPath(c,icon,5,4,14,4,18,8,18,18,5,18,5,4);
-            iconPath(c,icon,14,4,14,8,18,8);iconPath(c,icon,8,12.5f,15,12.5f);iconPath(c,icon,11.5f,9.5f,11.5f,16);
+            doodleFace(c,icon,11.8f,12.1f);
+        } else if(tool==6) { // Doodle page and plus sign for insert.
+            Path page=new Path();page.moveTo(5,5.2f);page.quadTo(5,4,6.2f,4);page.lineTo(14,4);
+            page.lineTo(18,8);page.lineTo(18,17);page.quadTo(18,18,17,18);page.lineTo(6.2f,18);
+            page.quadTo(5,18,5,16.8f);page.close();c.drawPath(page,icon);
+            iconPath(c,icon,14,4,14,8,18,8);iconPath(c,icon,9,12.4f,15,12.4f);iconPath(c,icon,12,9.5f,12,15.3f);
+            iconPath(c,icon,7,6.5f,7.4f,7.2f);iconPath(c,icon,8.4f,6.4f,8.8f,7.1f);
         }
         c.restore();
+    }
+    private void doodleFace(Canvas c,Paint p,float x,float y) {
+        float width=p.getStrokeWidth();p.setStrokeWidth(.8f);
+        iconPath(c,p,x-1.1f,y-.4f,x-.9f,y-.1f);iconPath(c,p,x+.6f,y+.9f,x+.8f,y+1.2f);
+        iconPath(c,p,x-.5f,y+1.1f,x,y+1.6f,x+.5f,y+1.4f);p.setStrokeWidth(width);
     }
     private void iconPath(Canvas c,Paint p,float... points) {
         Path path=new Path();path.moveTo(points[0],points[1]);
@@ -893,6 +932,7 @@ final class BinderView extends View {
     private void beginTurn(int index,float x,float y) {
         if(turning || index<0 || index>=tabLabels.size())return;
         if(settingsPanelOpen)setSettingsPanelOpen(false);
+        ((MainActivity)getContext()).setInkColorButtonVisible(false);
         turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
         turnDestination=turnPlan.destination;
         turnSide=turnPlan.side;
@@ -980,7 +1020,8 @@ final class BinderView extends View {
                 if(commit){selectedTab=turnDestination;saveState();}
                 turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();turnPlan=null;
                 ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
-                ((MainActivity)getContext()).setSettingsVisible(true);invalidate();
+                ((MainActivity)getContext()).setSettingsVisible(true);
+                ((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen && selectedTab<0);invalidate();
             }
         });
         settleAnimator.start();
@@ -1010,7 +1051,7 @@ final class BinderView extends View {
                     (event.getToolType(0)==MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER)) {
                 writingInk=true;eraserPositionValid=false;
                 rulerInk=rulerVisible && drawingTool!=3 && ruler().hit(x,y,16) && ruler().project(x,y,RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY)!=null;
-                if(drawingTool!=3)currentInk=new PageInkStore.Stroke(drawingTool);
+                if(drawingTool!=3)currentInk=selectedInkColor==null?new PageInkStore.Stroke(drawingTool):new PageInkStore.Stroke(drawingTool,selectedInkColor);
                 inkPoint(x,y);return true;
             }
             layoutTabBounds();
@@ -1059,9 +1100,13 @@ final class BinderView extends View {
             for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
             for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
         }
+        float paletteX=TOOL_X+7*TOOL_SIZE+CX;
+        if(selectedTab<0 && toolsOpen && x>=paletteX && x<=paletteX+TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
+            ((MainActivity)getContext()).showInkColorPicker();performClick();return true;
+        }
         if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?7:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             int item=(int)((x-TOOL_X)/TOOL_SIZE);
-            if(item==0)toolsOpen=!toolsOpen;else if(item==5)rulerVisible=!rulerVisible;else if(item==6)showInsertMenu();else drawingTool=item-1;
+            if(item==0){toolsOpen=!toolsOpen;((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen);}else if(item==5)rulerVisible=!rulerVisible;else if(item==6)showInsertMenu();else drawingTool=item-1;
             String[] labels={toolsOpen?"Alat tulis dibuka":"Alat tulis ditutup","Pensil dipilih","Pulpen dipilih","Marker dipilih","Penghapus dipilih",rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan","Sisipkan objek"};
             announceForAccessibility(labels[item]);
             if(!pageInkLoaded)android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan agar data tidak tertimpa.",android.widget.Toast.LENGTH_LONG).show();

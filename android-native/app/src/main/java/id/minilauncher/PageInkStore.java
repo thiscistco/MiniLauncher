@@ -16,8 +16,11 @@ final class PageInkStore {
     }
     static final class Stroke {
         final int tool;
+        final int color;
         final List<Point> points=new ArrayList<>();
-        Stroke(int tool){this.tool=tool;}
+        Stroke(int tool){this(tool,defaultColor(tool));}
+        Stroke(int tool,int color){this.tool=tool;this.color=color | 0xff000000;}
+        private static int defaultColor(int tool){return tool==2?0xffe9b53d:tool==0?0xff515151:0xff1b1b1b;}
     }
     private final SharedPreferences prefs;
     PageInkStore(SharedPreferences prefs){this.prefs=prefs;}
@@ -25,12 +28,19 @@ final class PageInkStore {
         List<Stroke> result=new ArrayList<>();
         String value=prefs.getString(KEY,null);if(value==null)return result;
         JSONObject root=new JSONObject(value);
-        if(root.getInt("version")!=1)throw new JSONException("Unsupported ink version");
+        int version=root.getInt("version");
+        if(version!=1 && version!=2)throw new JSONException("Unsupported ink version");
         JSONArray strokes=root.getJSONArray("strokes");
         for(int i=0;i<strokes.length();i++) {
             JSONObject item=strokes.getJSONObject(i);int tool=item.getInt("tool");
             if(tool<0||tool>2)throw new JSONException("Unknown tool");
-            Stroke stroke=new Stroke(tool);JSONArray points=item.getJSONArray("points");
+            Stroke stroke;
+            if(version==2) {
+                Object valueColor=item.get("color");
+                if(!(valueColor instanceof Number))throw new JSONException("Invalid ink color");
+                stroke=new Stroke(tool,((Number)valueColor).intValue());
+            } else stroke=new Stroke(tool);
+            JSONArray points=item.getJSONArray("points");
             for(int j=0;j<points.length();j++) {
                 JSONArray p=points.getJSONArray(j);float x=(float)p.getDouble(0),y=(float)p.getDouble(1);
                 if(!Float.isFinite(x)||!Float.isFinite(y))throw new JSONException("Invalid coordinates");
@@ -47,9 +57,9 @@ final class PageInkStore {
             for(Stroke s:strokes) {
                 JSONArray points=new JSONArray();
                 for(Point p:s.points)points.put(new JSONArray().put(p.x).put(p.y));
-                array.put(new JSONObject().put("tool",s.tool).put("points",points));
+                array.put(new JSONObject().put("tool",s.tool).put("color",s.color).put("points",points));
             }
-            return prefs.edit().putString(KEY,new JSONObject().put("version",1).put("strokes",array).toString()).commit();
+            return prefs.edit().putString(KEY,new JSONObject().put("version",2).put("strokes",array).toString()).commit();
         } catch(JSONException e){return false;}
     }
 }

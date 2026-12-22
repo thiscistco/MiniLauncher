@@ -30,6 +30,8 @@ public final class MainActivity extends Activity {
     private BinderView binder;
     private EditText search;
     private Button settingsButton;
+    private Button inkColorButton;
+    private android.widget.PopupWindow inkPalettePopup;
     private final Button[] settingsPanelButtons=new Button[4];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
     private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -88,9 +90,51 @@ public final class MainActivity extends Activity {
             button.setOnClickListener(v->performSettingsAction(action));button.setVisibility(View.INVISIBLE);
             settingsPanelButtons[i]=button;root.addView(button,new FrameLayout.LayoutParams(1,1));
         }
+        inkColorButton=new Button(this);inkColorButton.setText("");inkColorButton.setPadding(0,0,0,0);
+        inkColorButton.setMinWidth(0);inkColorButton.setMinimumWidth(0);inkColorButton.setMinHeight(0);inkColorButton.setMinimumHeight(0);
+        inkColorButton.setBackgroundColor(Color.TRANSPARENT);inkColorButton.setContentDescription("Pilih warna tinta");
+        inkColorButton.setOnClickListener(v->showInkColorPicker());inkColorButton.setVisibility(View.INVISIBLE);
+        root.addView(inkColorButton,new FrameLayout.LayoutParams(1,1));
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
+    }
+    void setInkColorButtonVisible(boolean visible) {
+        if(inkColorButton!=null)inkColorButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
+        if(!visible && inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
+    }
+    void showInkColorPicker() {
+        if(inkColorButton==null || inkColorButton.getVisibility()!=View.VISIBLE || inkColorButton.getWindowToken()==null)return;
+        if(inkPalettePopup!=null && inkPalettePopup.isShowing()){inkPalettePopup.dismiss();inkPalettePopup=null;return;}
+        int cellWidth=Math.max(1,Math.round(10.2f*root.getWidth()/960f));
+        int cellHeight=Math.max(1,Math.round(9.5f*root.getHeight()/600f));
+        android.widget.GridLayout grid=new android.widget.GridLayout(this);
+        grid.setColumnCount(InkColorPalette.COLUMNS);grid.setRowCount(InkColorPalette.ROWS);
+        Integer current=binder.getSelectedInkColor();
+        for(int row=0;row<InkColorPalette.ROWS;row++)for(int col=0;col<InkColorPalette.COLUMNS;col++) {
+            final int color=InkColorPalette.colorAt(row,col);
+            InkColorSwatch swatch=new InkColorSwatch(this,color,current!=null && current==color);
+            android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams(
+                    android.widget.GridLayout.spec(row),android.widget.GridLayout.spec(col));
+            params.width=cellWidth;params.height=cellHeight;
+            swatch.setOnClickListener(v->{binder.setSelectedInkColor(color);if(inkPalettePopup!=null)inkPalettePopup.dismiss();});
+            grid.addView(swatch,params);
+        }
+        FrameLayout frame=new FrameLayout(this);frame.setPadding(1,1,1,1);
+        android.graphics.drawable.GradientDrawable border=new android.graphics.drawable.GradientDrawable();
+        border.setColor(0xfff2f2f2);border.setStroke(1,0xff1b1b1b);frame.setBackground(border);
+        frame.addView(grid,new FrameLayout.LayoutParams(-2,-2));
+        int width=InkColorPalette.COLUMNS*cellWidth+2,height=InkColorPalette.ROWS*cellHeight+2;
+        inkPalettePopup=new android.widget.PopupWindow(frame,width,height,true);
+        inkPalettePopup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        inkPalettePopup.setOutsideTouchable(true);inkPalettePopup.setElevation(2*getResources().getDisplayMetrics().density);
+        inkColorButton.announceForAccessibility("Pilih warna tinta");
+        int offset=-Math.round((7*22f+10.2f)*root.getWidth()/960f);
+        inkPalettePopup.showAsDropDown(inkColorButton,offset,0);
+    }
+    @Override protected void onPause() {
+        if(inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
+        super.onPause();
     }
     void pickPageMedia(boolean pdf) {
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -267,6 +311,9 @@ public final class MainActivity extends Activity {
         button.leftMargin=Math.round((84f+33*10.2f)*sx);
         button.topMargin=Math.round(70.5f*sy);
         settingsButton.setLayoutParams(button);
+        FrameLayout.LayoutParams colorButton=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
+        colorButton.leftMargin=Math.round((506.1f+7*22f+10.2f)*sx);
+        colorButton.topMargin=Math.round(71.925f*sy);inkColorButton.setLayoutParams(colorButton);
         float panelX=506.1f+10.2f, panelY=97.2f+3*9.5f;
         for(int i=0;i<settingsPanelButtons.length;i++) {
             FrameLayout.LayoutParams row;

@@ -23,27 +23,27 @@ final class InkEraser {
                 double dx=b.x-a.x,dy=b.y-a.y,fx=a.x-x,fy=a.y-y;
                 double aa=dx*dx+dy*dy, bb=2*(fx*dx+fy*dy), cc=fx*fx+fy*fy-r2;
                 if(aa<1e-12) {
-                    if(cc>0){if(part==null)part=new PageInkStore.Stroke(stroke.tool);append(part,a);}
+                    if(cc>0){if(part==null)part=new PageInkStore.Stroke(stroke.tool,stroke.color);append(part,a);}
                     else {if(part!=null){output.add(part);part=null;}}
                     continue;
                 }
                 double disc=bb*bb-4*aa*cc;
                 if(disc<=0) {
-                    if(cc>=0){if(part==null)part=new PageInkStore.Stroke(stroke.tool);append(part,a);append(part,b);}
+                    if(cc>=0){if(part==null)part=new PageInkStore.Stroke(stroke.tool,stroke.color);append(part,a);append(part,b);}
                     else {if(part!=null){output.add(part);part=null;}}
                     continue;
                 }
                 double root=Math.sqrt(disc),lo=Math.max(0,(-bb-root)/(2*aa)),hi=Math.min(1,(-bb+root)/(2*aa));
                 if(lo>=hi) {
-                    if(part==null)part=new PageInkStore.Stroke(stroke.tool);append(part,a);append(part,b);continue;
+                    if(part==null)part=new PageInkStore.Stroke(stroke.tool,stroke.color);append(part,a);append(part,b);continue;
                 }
                 if(lo>0) {
-                    if(part==null)part=new PageInkStore.Stroke(stroke.tool);
+                    if(part==null)part=new PageInkStore.Stroke(stroke.tool,stroke.color);
                     append(part,a);append(part,interpolate(a,b,lo));
                 }
                 if(part!=null){output.add(part);part=null;}
                 if(hi<1) {
-                    part=new PageInkStore.Stroke(stroke.tool);
+                    part=new PageInkStore.Stroke(stroke.tool,stroke.color);
                     append(part,interpolate(a,b,hi));append(part,b);
                 }
             }
