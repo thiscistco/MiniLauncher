@@ -56,6 +56,13 @@ final class BinderView extends View {
     private final List<RectF> deleteBounds = new ArrayList<>();
     private RectF addTabBounds;
     private int selectedTab = -1, customTabSequence;
+    private final PageInkStore pageInkStore;
+    private final List<PageInkStore.Stroke> pageInk=new ArrayList<>();
+    private PageInkStore.Stroke currentInk;
+    private boolean pageInkLoaded=true, toolsOpen, writingInk;
+    // 0 pencil, 1 pen, 2 marker, 3 whole-stroke eraser.
+    private int drawingTool=0;
+    private static final float TOOL_X=506.1f, TOOL_Y=71.925f, TOOL_SIZE=22f;
 
     private String popupText;
     private RectF popupBounds;
@@ -82,6 +89,9 @@ final class BinderView extends View {
         stateStore=new BinderStateStore(context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE));
         BinderStateStore.State saved=stateStore.load(INITIAL_TABS.length);
         tabLabels.addAll(saved.customTabs); selectedTab=saved.selected; customTabSequence=saved.sequence;
+        pageInkStore=new PageInkStore(context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE));
+        try {pageInk.addAll(pageInkStore.load());}
+        catch(org.json.JSONException | ClassCastException e) {pageInkLoaded=false;}
         setContentDescription("Pratinjau native binder dalam pengembangan");
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
@@ -516,11 +526,64 @@ final class BinderView extends View {
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
-        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);}
+        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);drawPageInk(canvas);drawInkToolbar(canvas);}
         text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
         text(canvas,"02",RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
         canvas.restore();
         if(showRings)rings(canvas);
+    }
+    private void drawPageInk(Canvas c) {
+        c.save();c.clipRect(RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY);
+        for(PageInkStore.Stroke stroke:pageInk)drawInkStroke(c,stroke);
+        if(currentInk!=null)drawInkStroke(c,currentInk);
+        c.restore();
+    }
+    private void drawInkStroke(Canvas c,PageInkStore.Stroke stroke) {
+        if(stroke.points.isEmpty())return;
+        Paint pen=new Paint(Paint.ANTI_ALIAS_FLAG);pen.setStyle(Paint.Style.STROKE);
+        pen.setStrokeCap(Paint.Cap.ROUND);pen.setStrokeJoin(Paint.Join.ROUND);
+        pen.setColor(stroke.tool==2?0x66e9b53d:stroke.tool==0?0xff515151:INK);
+        pen.setStrokeWidth(stroke.tool==2?7:stroke.tool==0?1.2f:2f);
+        Path path=new Path();PageInkStore.Point first=stroke.points.get(0);path.moveTo(first.x,first.y);
+        if(stroke.points.size()==1)path.lineTo(first.x+.01f,first.y+.01f);
+        for(int i=1;i<stroke.points.size();i++){PageInkStore.Point point=stroke.points.get(i);path.lineTo(point.x,point.y);}
+        c.drawPath(path,pen);
+    }
+    private void drawInkToolbar(Canvas c) {
+        int count=toolsOpen?5:1;
+        String[] names={"✎","P","B","M","E"};
+        for(int i=0;i<count;i++) {
+            float x=TOOL_X+i*TOOL_SIZE;
+            fill(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,PAPER);
+            border(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,INK,1);
+            if(i==0) {
+                line(c,x+6,TOOL_Y+16,x+15,TOOL_Y+7,INK,1.4f);
+                line(c,x+8,TOOL_Y+18,x+17,TOOL_Y+9,INK,1.4f);
+                line(c,x+6,TOOL_Y+16,x+5,TOOL_Y+19,INK,1.2f);
+                line(c,x+5,TOOL_Y+19,x+8,TOOL_Y+18,INK,1.2f);
+                line(c,x+15,TOOL_Y+7,x+17,TOOL_Y+9,INK,1.2f);
+            } else text(c,names[i],x+TOOL_SIZE/2,TOOL_Y+TOOL_SIZE/2,15,INK,drawingTool==i-1,Paint.Align.CENTER);
+        }
+    }
+    private boolean pageArea(float x,float y) {return x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX && y>=GY && y<=GY+45*CY;}
+    private void persistPageInk(){
+        if(!pageInkLoaded||!pageInkStore.save(pageInk))android.widget.Toast.makeText(getContext(),"Gagal menyimpan goresan. Jangan tutup aplikasi.",android.widget.Toast.LENGTH_LONG).show();
+    }
+    private static float segmentDistance(float x,float y,PageInkStore.Point a,PageInkStore.Point b) {
+        float dx=b.x-a.x,dy=b.y-a.y,denom=dx*dx+dy*dy;
+        float t=denom==0?0:Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/denom));
+        return (float)Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy));
+    }
+    private void eraseAt(float x,float y) {
+        for(int i=pageInk.size()-1;i>=0;i--){
+            List<PageInkStore.Point> pts=pageInk.get(i).points;
+            for(int j=0;j<pts.size();j++)if(segmentDistance(x,y,pts.get(j),pts.get(Math.max(0,j-1)))<7){pageInk.remove(i);break;}
+        }
+    }
+    private void inkPoint(float x,float y){
+        x=Math.max(RIGHT_GRID,Math.min(RIGHT_GRID+36*CX,x));y=Math.max(GY,Math.min(GY+45*CY,y));
+        if(drawingTool==3)eraseAt(x,y);else if(currentInk!=null)currentInk.points.add(new PageInkStore.Point(x,y));
+        invalidate();
     }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/W,getHeight()/H);
@@ -648,9 +711,23 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            if(selectedTab<0 && pageInkLoaded && pageArea(x,y) &&
+                    (event.getToolType(0)==MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER)) {
+                writingInk=true;
+                if(drawingTool!=3)currentInk=new PageInkStore.Stroke(drawingTool);
+                inkPoint(x,y);return true;
+            }
             layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            return true;
+        }
+        if(writingInk) {
+            if(action==MotionEvent.ACTION_MOVE || action==MotionEvent.ACTION_UP) {
+                for(int i=0;i<event.getHistorySize();i++)inkPoint(event.getHistoricalX(i)*W/getWidth(),event.getHistoricalY(i)*H/getHeight());
+                inkPoint(x,y);
+                if(action==MotionEvent.ACTION_UP){if(currentInk!=null){pageInk.add(currentInk);currentInk=null;}writingInk=false;persistPageInk();}
+            } else if(action==MotionEvent.ACTION_CANCEL){currentInk=null;writingInk=false;if(drawingTool==3)persistPageInk();invalidate();}
             return true;
         }
         if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){
@@ -671,6 +748,12 @@ final class BinderView extends View {
         if(hitsDelete(x,y)) {
             for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
             for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
+        }
+        if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?5:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
+            int item=(int)((x-TOOL_X)/TOOL_SIZE);
+            if(item==0)toolsOpen=!toolsOpen;else drawingTool=item-1;
+            if(!pageInkLoaded)android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan agar data tidak tertimpa.",android.widget.Toast.LENGTH_LONG).show();
+            invalidate();performClick();return true;
         }
         if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
             ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
