@@ -1269,9 +1269,8 @@
       position: absolute;
       inset: 0;
       background: var(--tab-color, #f2f2f2);
-      border: 0;
-      border-right: 1px solid #777;
-      border-bottom: 1px solid #777;
+      border: 1px solid #777;
+      border-left: 0;
       border-radius: 0 1cqw 1cqw 0;
       box-shadow: 0 1px 1px #0001;
       pointer-events: none;
@@ -1336,10 +1335,8 @@
     .tabs .tab-home.tab--turned::before { left: 0; right: -1cqw; border-radius: 1cqw 0 0 1cqw; }
     .tabs .tab-home.tab--turned .tab-home-icon { left: 0; right: auto; }
     .tabs .tab--turned::before {
+      border: 1px solid #777;
       border-right: 0;
-      border-bottom: 0;
-      border-left: 1px solid #777;
-      border-top: 1px solid #777;
       border-radius: 1cqw 0 0 1cqw;
     }
     .rings { z-index: 6; pointer-events: none; }
@@ -2455,7 +2452,9 @@
       });
     }
     function updateTabStacking() {
-      tabs.querySelectorAll('.tab').forEach((tab, index) => tab.style.setProperty('--tab-order', index));
+      const allTabs = tabs.querySelectorAll('.tab');
+      tabs.style.setProperty('--right-tab-slots', allTabs.length);
+      allTabs.forEach((tab, index) => tab.style.setProperty('--tab-order', index));
       syncDividerSheets();
     }
     updateTabStacking();

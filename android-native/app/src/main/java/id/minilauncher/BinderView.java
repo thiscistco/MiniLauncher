@@ -335,16 +335,12 @@ final class BinderView extends View {
         shape.quadTo(outer,r.top,outer,r.top+radius);shape.lineTo(outer,r.bottom-radius);
         shape.quadTo(outer,r.bottom,outer+sign*radius,r.bottom);shape.lineTo(inner,r.bottom);shape.close();
         c.drawPath(shape,paint);
-        // Divider edge matches the preview: lower edge on the right,
-        // upper edge after turning to the left, and the outer rounded side.
+        // Draw both ends and the outer edge. Neighbouring tabs and the page
+        // naturally cover only the portions that are physically underneath.
         Path edge=new Path();
-        if(left) {
-            edge.moveTo(inner,r.top);edge.lineTo(outer+radius,r.top);
-            edge.quadTo(outer,r.top,outer,r.top+radius);edge.lineTo(outer,r.bottom-radius);
-        } else {
-            edge.moveTo(outer,r.top+radius);edge.lineTo(outer,r.bottom-radius);
-            edge.quadTo(outer,r.bottom,outer-radius,r.bottom);edge.lineTo(inner,r.bottom);
-        }
+        edge.moveTo(inner,r.top);edge.lineTo(outer+sign*radius,r.top);
+        edge.quadTo(outer,r.top,outer,r.top+radius);edge.lineTo(outer,r.bottom-radius);
+        edge.quadTo(outer,r.bottom,outer+sign*radius,r.bottom);edge.lineTo(inner,r.bottom);
         paint.setColor(0xff777777);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.8f);
         c.drawPath(edge,paint);
     }
@@ -353,7 +349,9 @@ final class BinderView extends View {
         dividerTabShape(c,r,left,true);
         RectF del=deleteBounds.get(i);
         if(del!=null)text(c,"×",del.centerX(),del.centerY(),15,INK,false,Paint.Align.CENTER);
-        float cy=r.centerY()+(del!=null?8:0);
+        float hiddenTop=!left && i>selectedTab+1 ? CY/2 : 0;
+        float hiddenBottom=left && i<selectedTab ? CY/2 : 0;
+        float cy=r.centerY()+(hiddenTop-hiddenBottom)/2+(del!=null?8:0);
         c.save(); c.rotate(left ? -90 : 90,r.centerX(),cy);
         text(c,tabLabels.get(i),r.centerX(),cy,13,INK,false,Paint.Align.CENTER); c.restore();
     }
@@ -1035,8 +1033,8 @@ final class BinderView extends View {
     }
     private boolean hitsDelete(float x,float y) {
         if(x>PAPER_LEFT && x<PAPER_RIGHT)return false;
-        for(RectF rect:deleteBounds)if(rect!=null&&rect.contains(x,y))return true;
-        return false;
+        int front=hitTab(x,y);
+        return front>=0 && front<deleteBounds.size() && deleteBounds.get(front)!=null && deleteBounds.get(front).contains(x,y);
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
         float x=event.getX()*W/getWidth(), y=event.getY()*H/getHeight();
@@ -1097,8 +1095,7 @@ final class BinderView extends View {
         }
         // Delete controls have priority over the tab they sit on.
         if(hitsDelete(x,y)) {
-            for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
-            for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
+            deleteTab(hitTab(x,y));performClick();return true;
         }
         float paletteX=TOOL_X+7*TOOL_SIZE+CX;
         if(selectedTab<0 && toolsOpen && x>=paletteX && x<=paletteX+TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
