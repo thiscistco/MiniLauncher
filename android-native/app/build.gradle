@@ -16,6 +16,7 @@ android {
 
 // JVM tests exercise the weather response parser without a device.
 dependencies {
+    implementation 'com.google.mlkit:digital-ink-recognition:19.0.0'
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.json:json:20240303'
     androidTestImplementation 'androidx.test:runner:1.7.0'
