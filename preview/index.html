@@ -1520,6 +1520,7 @@
                 <button type="button" data-ink-tool="marker" aria-label="Marker" title="Marker" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 17 7.8 13.7 14.1 7.4 17.5 10.8 11.1 17.1 8 19 5 17 M7.8 13.7 11.1 17.1 M13 8.6 16.4 12 M4.5 19 7 19"/></svg></button>
                 <button type="button" data-ink-tool="eraser" aria-label="Penghapus" title="Penghapus" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4.5 13 12.2 5 18 10.6 10.4 18.3 7.7 18.3 4.5 15.1 4.5 13 M9.7 7.7 15.2 13.2 M6.8 19 18.5 19"/></svg></button>
                 <button type="button" data-ink-tool="ruler" aria-label="Penggaris" title="Penggaris" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 9 16.3 5.5 18.6 13.1 5.7 16.6 3.5 9 M6.8 8.1 7.5 10.4 M9.6 7.3 10.1 8.8 M12.4 6.6 13.1 8.8 M15.1 5.9 15.6 7.4"/></svg></button>
+                <button type="button" data-ink-tool="insert" aria-label="Sisipkan objek" title="Sisipkan objek" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 4 14 4 18 8 18 18 5 18 5 4 M14 4 14 8 18 8 M8 12.5 15 12.5 M11.5 9.5 11.5 16"/></svg></button>
               </div>
               <div class="header-box"><span>STATUS</span><div class="header-box-inner status" aria-label="Contoh indikator: Wi-Fi, notifikasi, baterai 85 persen">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M9 16a4 4 0 0 1 6 0M12 20h.01"/></svg>
@@ -1628,10 +1629,12 @@
       inkButtons.forEach(button => { button.hidden = !expanded; });
     });
     inkButtons.forEach(button => button.addEventListener('click', () => {
-      if (button.dataset.inkTool === 'ruler') {
+      if (button.dataset.inkTool === 'insert') {
+        alert('Pratinjau: penyisipan objek tersedia pada prototipe Android.');
+      } else if (button.dataset.inkTool === 'ruler') {
         button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
       } else {
-        inkButtons.filter(item => item.dataset.inkTool !== 'ruler').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+        inkButtons.filter(item => item.dataset.inkTool !== 'ruler' && item.dataset.inkTool !== 'insert').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       }
     }));
     const settingsDialog = document.querySelector('.launcher-settings-dialog');

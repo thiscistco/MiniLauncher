@@ -57,6 +57,10 @@ final class BinderView extends View {
     private RectF addTabBounds;
     private int selectedTab = -1, customTabSequence;
     private final PageInkStore pageInkStore;
+    private final PageObjectStore pageObjectStore;
+    private final List<PageObjectStore.PageObject> pageObjects=new ArrayList<>();
+    private final java.util.Map<String,Bitmap> pageImages=new java.util.HashMap<>();
+    private boolean pageObjectsLoaded=true;
     private final List<PageInkStore.Stroke> pageInk=new ArrayList<>();
     private PageInkStore.Stroke currentInk;
     private boolean pageInkLoaded=true, toolsOpen, writingInk;
@@ -93,6 +97,9 @@ final class BinderView extends View {
         BinderStateStore.State saved=stateStore.load(INITIAL_TABS.length);
         tabLabels.addAll(saved.customTabs); selectedTab=saved.selected; customTabSequence=saved.sequence;
         pageInkStore=new PageInkStore(context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE));
+        pageObjectStore=new PageObjectStore(context.getSharedPreferences("home_page_objects",Context.MODE_PRIVATE));
+        try {pageObjects.addAll(pageObjectStore.load());}
+        catch(org.json.JSONException | ClassCastException e) {pageObjectsLoaded=false;}
         try {pageInk.addAll(pageInkStore.load());}
         catch(org.json.JSONException | ClassCastException e) {pageInkLoaded=false;}
         setContentDescription("Pratinjau native binder dalam pengembangan");
@@ -114,6 +121,8 @@ final class BinderView extends View {
         disposeScenes(); turning=false;
         if(weatherExecutor!=null)weatherExecutor.shutdownNow();
         weatherExecutor=null;
+        for(Bitmap bitmap:pageImages.values())if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
+        pageImages.clear();
         super.onDetachedFromWindow();
     }
     private void refreshWeather() {
@@ -529,11 +538,161 @@ final class BinderView extends View {
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
-        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
+        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
         text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
         text(canvas,"02",RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
         canvas.restore();
         if(showRings)rings(canvas);
+    }
+    private void drawPageObjects(Canvas c) {
+        c.save();c.clipRect(RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY);
+        for(PageObjectStore.PageObject object:pageObjects) {
+            float left=RIGHT_GRID+3*CX, top=GY+2*CY+object.slot*21*CY;
+            float right=left+30*CX, bottom=top+18*CY;
+            if(object.type==PageObjectStore.IMAGE || object.type==PageObjectStore.PDF) {
+                Bitmap bitmap=pageImages.get(object.text);
+                if(bitmap==null) {
+                    bitmap=android.graphics.BitmapFactory.decodeFile(new java.io.File(getContext().getFilesDir(),object.text).getAbsolutePath());
+                    if(bitmap!=null)pageImages.put(object.text,bitmap);
+                }
+                if(bitmap==null)text(c,"Gambar tidak tersedia",left+4,top+12,12,INK,false,Paint.Align.LEFT);
+                else {
+                    float scale=Math.min((right-left)/bitmap.getWidth(),(bottom-top)/bitmap.getHeight());
+                    float width=bitmap.getWidth()*scale,height=bitmap.getHeight()*scale;
+                    RectF dest=new RectF(left+(right-left-width)/2,top+(bottom-top-height)/2,left+(right-left+width)/2,top+(bottom-top+height)/2);
+                    Paint imagePaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);c.drawBitmap(bitmap,null,dest,imagePaint);
+                }
+            } else if(object.type==PageObjectStore.TEXT) {
+                fill(c,left,top,right,bottom,PAPER);
+                android.text.TextPaint tp=pageTextPaint();
+                android.text.StaticLayout layout=android.text.StaticLayout.Builder.obtain(object.text,0,object.text.length(),tp,(int)(right-left-8)).setIncludePad(false).build();
+                c.save();c.clipRect(left,top,right,bottom);c.translate(left+4,top+4);layout.draw(c);c.restore();
+            } else if(object.type==PageObjectStore.TABLE) {
+                border(c,left,top,right,bottom,INK,1f);
+                for(int col=1;col<object.columns;col++)line(c,left+(right-left)*col/object.columns,top,left+(right-left)*col/object.columns,bottom,INK,.8f);
+                for(int row=1;row<object.rows;row++)line(c,left,top+(bottom-top)*row/object.rows,right,top+(bottom-top)*row/object.rows,INK,.8f);
+            } else if(object.type==PageObjectStore.GRAPH) {
+                for(int i=0;i<=12;i++)line(c,left+(right-left)*i/12,top,left+(right-left)*i/12,bottom,0xffb0b0b0,.5f);
+                for(int i=0;i<=8;i++)line(c,left,top+(bottom-top)*i/8,right,top+(bottom-top)*i/8,0xffb0b0b0,.5f);
+                float mx=(left+right)/2,my=(top+bottom)/2;
+                line(c,left,my,right,my,INK,1.1f);line(c,mx,bottom,mx,top,INK,1.1f);
+                line(c,right,my,right-5,my-3,INK,1);line(c,right,my,right-5,my+3,INK,1);
+                line(c,mx,top,mx-3,top+5,INK,1);line(c,mx,top,mx+3,top+5,INK,1);
+                text(c,"x",right-3,my-8,10,INK,false,Paint.Align.RIGHT);
+                text(c,"y",mx+6,top+6,10,INK,false,Paint.Align.LEFT);
+                text(c,"0",mx-4,my+7,9,INK,false,Paint.Align.RIGHT);
+            }
+        }
+        c.restore();
+    }
+    private void showInsertMenu() {
+        if(!pageObjectsLoaded){android.widget.Toast.makeText(getContext(),"Data objek halaman tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return;}
+        String[] options={"Ubah seluruh tulisan menjadi teks", "Tabel", "Grafik koordinat Kartesius", "Gambar", "Halaman PDF", "Hapus objek terakhir"};
+        new AlertDialog.Builder(getContext()).setTitle("Sisipkan ke halaman")
+                .setItems(options,(dialog,which)->{
+                    if(which==0)recognizePageInk();
+                    else if(which==1)showTableSize();
+                    else if(which==2)insertObject(PageObjectStore.GRAPH,4,4);
+                    else if(which==3 || which==4) {
+                        if(pageObjects.size()>=PageObjectStore.MAX_OBJECTS)android.widget.Toast.makeText(getContext(),"Dua tempat objek sudah terisi.",android.widget.Toast.LENGTH_LONG).show();
+                        else ((MainActivity)getContext()).pickPageMedia(which==4);
+                    } else if(!pageObjects.isEmpty())new AlertDialog.Builder(getContext())
+                            .setMessage("Hapus objek terakhir? Goresan pada halaman tidak akan dihapus.")
+                            .setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->removeLastObject()).show();
+                    else android.widget.Toast.makeText(getContext(),"Tidak ada objek untuk dihapus.",android.widget.Toast.LENGTH_SHORT).show();
+                }).setNegativeButton("Batal",null).show();
+    }
+    private void showTableSize() {
+        String[] sizes={"3 × 3", "4 × 4", "5 × 5"};
+        new AlertDialog.Builder(getContext()).setTitle("Ukuran tabel (baris × kolom)")
+                .setItems(sizes,(dialog,index)->insertObject(PageObjectStore.TABLE,index+3,index+3))
+                .setNegativeButton("Batal",null).show();
+    }
+    private void insertObject(int type,int rows,int cols) {insertObject(type,rows,cols,"");}
+    private void insertObject(int type,int rows,int cols,String content) {
+        if(type==PageObjectStore.TEXT && !pageTextFits(content)) {
+            android.widget.Toast.makeText(getContext(),"Teks terlalu panjang untuk satu tempat; salin hasil atau gunakan teks lebih pendek.",android.widget.Toast.LENGTH_LONG).show();return;
+        }
+        if(pageObjects.size()>=PageObjectStore.MAX_OBJECTS){android.widget.Toast.makeText(getContext(),"Dua tempat objek sudah terisi; hapus objek terakhir sebelum menambah.",android.widget.Toast.LENGTH_LONG).show();return;}
+        boolean[] used=new boolean[PageObjectStore.MAX_OBJECTS];for(PageObjectStore.PageObject o:pageObjects)used[o.slot]=true;
+        int slot=0;while(used[slot])slot++;
+        pageObjects.add(new PageObjectStore.PageObject(type,rows,cols,slot,content));
+        if(!pageObjectStore.save(pageObjects)) {
+            pageObjects.remove(pageObjects.size()-1);
+            android.widget.Toast.makeText(getContext(),"Objek gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();
+        }
+        invalidate();
+    }
+    void insertImportedMedia(int type,String file) {
+        int before=pageObjects.size();
+        if(pageObjectsLoaded && before<PageObjectStore.MAX_OBJECTS)insertObject(type,1,1,file);
+        if(pageObjects.size()==before) {
+            new java.io.File(getContext().getFilesDir(),file).delete();
+            android.widget.Toast.makeText(getContext(),"Objek tidak dapat disisipkan; tempat mungkin sudah penuh.",android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+    private void removeLastObject() {
+        PageObjectStore.PageObject last=pageObjects.remove(pageObjects.size()-1);
+        if(!pageObjectStore.save(pageObjects)){pageObjects.add(last);android.widget.Toast.makeText(getContext(),"Objek gagal dihapus dari penyimpanan.",android.widget.Toast.LENGTH_LONG).show();}
+        else if(last.type==PageObjectStore.IMAGE || last.type==PageObjectStore.PDF) {
+            Bitmap bitmap=pageImages.remove(last.text);if(bitmap!=null)bitmap.recycle();
+            new java.io.File(getContext().getFilesDir(),last.text).delete();
+        }
+        invalidate();
+    }
+    private android.text.TextPaint pageTextPaint() {
+        android.text.TextPaint p=new android.text.TextPaint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(INK);p.setTextSize(13);p.setTypeface(Typeface.DEFAULT);return p;
+    }
+    private boolean pageTextFits(String value) {
+        if(value==null || value.trim().isEmpty() || value.length()>5000)return false;
+        android.text.StaticLayout l=android.text.StaticLayout.Builder.obtain(value,0,value.length(),pageTextPaint(),(int)(30*CX-8)).setIncludePad(false).build();
+        return l.getHeight()<=18*CY-8;
+    }
+    private void recognizePageInk() {
+        if(pageInk.isEmpty()){android.widget.Toast.makeText(getContext(),"Tidak ada tulisan pada halaman.",android.widget.Toast.LENGTH_SHORT).show();return;}
+        final HandwritingRecognizer recognizer;
+        try {recognizer=new HandwritingRecognizer();}
+        catch(Exception e){android.widget.Toast.makeText(getContext(),"Pengenalan tulisan tidak tersedia di perangkat ini.",android.widget.Toast.LENGTH_LONG).show();return;}
+        com.google.mlkit.vision.digitalink.recognition.Ink.Builder builder=com.google.mlkit.vision.digitalink.recognition.Ink.builder();
+        long time=0;
+        for(PageInkStore.Stroke stroke:pageInk) {
+            com.google.mlkit.vision.digitalink.recognition.Ink.Stroke.Builder sb=com.google.mlkit.vision.digitalink.recognition.Ink.Stroke.builder();
+            for(PageInkStore.Point point:stroke.points){sb.addPoint(com.google.mlkit.vision.digitalink.recognition.Ink.Point.create(point.x,point.y,time));time+=10;}
+            builder.addStroke(sb.build());time+=50;
+        }
+        final com.google.mlkit.vision.digitalink.recognition.Ink ink=builder.build();
+        final boolean[] closed={false},ready={false},busy={false};
+        AlertDialog dialog=new AlertDialog.Builder(getContext()).setTitle("Ubah tulisan halaman")
+                .setMessage("Semua goresan halaman akan dikenali sebagai tulisan. Hasil bisa keliru; goresan asli tidak dihapus.")
+                .setNegativeButton("Tutup",null).setNeutralButton("Unduh model",null).setPositiveButton("Kenali",null).create();
+        dialog.setOnDismissListener(d->{closed[0]=true;recognizer.close();});
+        dialog.setOnShowListener(d->{
+            android.widget.Button download=dialog.getButton(AlertDialog.BUTTON_NEUTRAL),run=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            run.setEnabled(false);
+            recognizer.isDownloaded().addOnSuccessListener(exists->{if(closed[0])return;ready[0]=exists;run.setEnabled(exists);download.setEnabled(!exists);})
+                    .addOnFailureListener(e->{if(!closed[0])dialog.setMessage("Status model tidak tersedia. Periksa dukungan perangkat.");});
+            download.setOnClickListener(v->{if(busy[0])return;busy[0]=true;download.setEnabled(false);dialog.setMessage("Mengunduh model bahasa Indonesia (sekitar 20 MB)…");
+                recognizer.download().addOnSuccessListener(unused->{if(closed[0])return;busy[0]=false;ready[0]=true;run.setEnabled(true);dialog.setMessage("Model siap. Pengenalan berjalan di perangkat.");})
+                    .addOnFailureListener(e->{if(closed[0])return;busy[0]=false;download.setEnabled(true);dialog.setMessage("Unduhan gagal. Periksa koneksi dan dukungan perangkat.");});
+            });
+            run.setOnClickListener(v->{if(!ready[0]||busy[0])return;busy[0]=true;run.setEnabled(false);dialog.setMessage("Mengenali seluruh goresan…");
+                recognizer.recognize(ink).addOnSuccessListener(result->{if(closed[0])return;busy[0]=false;run.setEnabled(true);
+                    if(result.getCandidates().isEmpty()){dialog.setMessage("Tulisan belum dikenali. Goresan asli tetap ada.");return;}
+                    String value=result.getCandidates().get(0).getText();dialog.dismiss();showRecognizedText(value);
+                }).addOnFailureListener(e->{if(closed[0])return;busy[0]=false;run.setEnabled(true);dialog.setMessage("Pengenalan gagal. Goresan asli tetap ada.");});
+            });
+        });
+        dialog.show();
+    }
+    private void showRecognizedText(String value) {
+        new AlertDialog.Builder(getContext()).setTitle("Periksa hasil pengenalan").setMessage(value)
+                .setNegativeButton("Batal",null)
+                .setNeutralButton("Salin",(d,w)->{
+                    android.content.ClipboardManager clipboard=(android.content.ClipboardManager)getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Tulisan halaman",value));
+                })
+                .setPositiveButton("Sisipkan",(d,w)->insertObject(PageObjectStore.TEXT,1,1,value)).show();
     }
     private void drawPageInk(Canvas c) {
         c.save();c.clipRect(RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY);
@@ -553,10 +712,10 @@ final class BinderView extends View {
         c.drawPath(path,pen);
     }
     private void drawInkToolbar(Canvas c) {
-        int count=toolsOpen?6:1;
+        int count=toolsOpen?7:1;
         for(int i=0;i<count;i++) {
             float x=TOOL_X+i*TOOL_SIZE;
-            boolean active=i>0 && (i==5?rulerVisible:drawingTool==i-1);
+            boolean active=i>0 && i<6 && (i==5?rulerVisible:drawingTool==i-1);
             fill(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,active?0xffdddddd:PAPER);
             border(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,INK,1);
             drawToolIcon(c,x,TOOL_Y,i);
@@ -588,6 +747,9 @@ final class BinderView extends View {
             iconPath(c,icon,3.5f,9,16.3f,5.5f,18.6f,13.1f,5.7f,16.6f,3.5f,9);
             iconPath(c,icon,6.8f,8.1f,7.5f,10.4f);iconPath(c,icon,9.6f,7.3f,10.1f,8.8f);
             iconPath(c,icon,12.4f,6.6f,13.1f,8.8f);iconPath(c,icon,15.1f,5.9f,15.6f,7.4f);
+        } else if(tool==6) {
+            iconPath(c,icon,5,4,14,4,18,8,18,18,5,18,5,4);
+            iconPath(c,icon,14,4,14,8,18,8);iconPath(c,icon,8,12.5f,15,12.5f);iconPath(c,icon,11.5f,9.5f,11.5f,16);
         }
         c.restore();
     }
@@ -826,10 +988,10 @@ final class BinderView extends View {
             for(int i=selectedTab;i>=0;i--)if(i<deleteBounds.size()&&deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
             for(int i=selectedTab+1;i<deleteBounds.size();i++)if(deleteBounds.get(i)!=null&&deleteBounds.get(i).contains(x,y)){deleteTab(i);performClick();return true;}
         }
-        if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?6:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
+        if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?7:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             int item=(int)((x-TOOL_X)/TOOL_SIZE);
-            if(item==0)toolsOpen=!toolsOpen;else if(item==5)rulerVisible=!rulerVisible;else drawingTool=item-1;
-            String[] labels={toolsOpen?"Alat tulis dibuka":"Alat tulis ditutup","Pensil dipilih","Pulpen dipilih","Marker dipilih","Penghapus dipilih",rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan"};
+            if(item==0)toolsOpen=!toolsOpen;else if(item==5)rulerVisible=!rulerVisible;else if(item==6)showInsertMenu();else drawingTool=item-1;
+            String[] labels={toolsOpen?"Alat tulis dibuka":"Alat tulis ditutup","Pensil dipilih","Pulpen dipilih","Marker dipilih","Penghapus dipilih",rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan","Sisipkan objek"};
             announceForAccessibility(labels[item]);
             if(!pageInkLoaded)android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan agar data tidak tertimpa.",android.widget.Toast.LENGTH_LONG).show();
             invalidate();performClick();return true;

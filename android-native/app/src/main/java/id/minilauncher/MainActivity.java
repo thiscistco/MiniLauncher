@@ -30,6 +30,8 @@ public final class MainActivity extends Activity {
     private BinderView binder;
     private EditText search;
     private Button settingsButton;
+    private static final int PICK_IMAGE=701, PICK_PDF=702;
+    private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -79,6 +81,60 @@ public final class MainActivity extends Activity {
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
     }
+    void pickPageMedia(boolean pdf) {
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(pdf?"application/pdf":"image/*");
+        try {startActivityForResult(intent,pdf?PICK_PDF:PICK_IMAGE);}
+        catch(ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this,"Pemilih berkas tidak tersedia pada perangkat ini.",Toast.LENGTH_LONG).show();
+        }
+    }
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
+        super.onActivityResult(requestCode,resultCode,data);
+        if((requestCode!=PICK_IMAGE && requestCode!=PICK_PDF)||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
+        final boolean pdf=requestCode==PICK_PDF;
+        android.net.Uri uri=data.getData();
+        Toast.makeText(this,"Menyiapkan berkas secara lokal…",Toast.LENGTH_SHORT).show();
+        mediaExecutor.execute(()->{
+            java.io.File source=null;
+            try {
+                source=PageMediaImporter.copySource(getApplicationContext(),uri);
+                if(pdf) {
+                    int count=PageMediaImporter.pageCount(source);
+                    java.io.File file=source;source=null;
+                    runOnUiThread(()->{if(isFinishing()||isDestroyed()){file.delete();return;}choosePdfPage(file,count);});
+                } else {
+                    String filename=PageMediaImporter.image(getApplicationContext(),source);
+                    runOnUiThread(()->finishImport(PageObjectStore.IMAGE,filename));
+                }
+            } catch(Exception | OutOfMemoryError e) {
+                runOnUiThread(()->showImportError());
+            } finally {if(source!=null)source.delete();}
+        });
+    }
+    private void choosePdfPage(java.io.File file,int count) {
+        android.widget.NumberPicker picker=new android.widget.NumberPicker(this);
+        picker.setMinValue(1);picker.setMaxValue(count);picker.setValue(1);
+        picker.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        final boolean[] started={false};
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Pilih halaman PDF ("+count+" halaman)")
+                .setView(picker).setNegativeButton("Batal",null).setPositiveButton("Sisipkan",(d,w)->{
+                    started[0]=true;int page=picker.getValue()-1;
+                    Toast.makeText(this,"Menyiapkan halaman PDF secara lokal…",Toast.LENGTH_SHORT).show();
+                    mediaExecutor.execute(()->{
+                        try {String filename=PageMediaImporter.pdfPage(getApplicationContext(),file,page);runOnUiThread(()->finishImport(PageObjectStore.PDF,filename));}
+                        catch(Exception | OutOfMemoryError e){runOnUiThread(this::showImportError);}
+                        finally {file.delete();}
+                    });
+                }).create();
+        dialog.setOnDismissListener(d->{if(!started[0])file.delete();});dialog.show();
+    }
+    private void finishImport(int type,String filename) {
+        if(isFinishing()||isDestroyed()){new java.io.File(getFilesDir(),filename).delete();return;}
+        binder.insertImportedMedia(type,filename);
+    }
+    private void showImportError(){if(!isFinishing()&&!isDestroyed())Toast.makeText(this,"Berkas tidak dapat diproses. Pastikan format didukung dan ukurannya paling banyak 25 MB.",Toast.LENGTH_LONG).show();}
+    @Override protected void onDestroy(){mediaExecutor.shutdown();super.onDestroy();}
     void showLauncherSettings() {
         String[] options={"Aplikasi layar utama", "Notifikasi", "Tentang MiniLauncher"};
         new AlertDialog.Builder(this).setTitle("Pengaturan MiniLauncher")
