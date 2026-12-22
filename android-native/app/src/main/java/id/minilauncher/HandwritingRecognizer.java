@@ -10,7 +10,7 @@ import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognitionModel
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizer;
 import com.google.mlkit.vision.digitalink.recognition.DigitalInkRecognizerOptions;
 import com.google.mlkit.vision.digitalink.recognition.Ink;
-import com.google.mlkit.vision.digitalink.recognition.RecognitionResult;
+import com.google.mlkit.vision.digitalink.common.RecognitionResult;
 
 /** Indonesian recognition runs locally; model download must be explicitly requested. */
 final class HandwritingRecognizer implements AutoCloseable {
