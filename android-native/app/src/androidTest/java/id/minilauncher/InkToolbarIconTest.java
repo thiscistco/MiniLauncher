@@ -34,7 +34,7 @@ public final class InkToolbarIconTest {
         MotionEvent up=MotionEvent.obtain(t,t+20,MotionEvent.ACTION_UP,517*sx,82*sy,0);
         view.dispatchTouchEvent(down);view.dispatchTouchEvent(up);down.recycle();up.recycle();
     }
-    @Test public void collapsedIconChangesWithToolbarAndReturnsWhenClosed() throws Exception {
+    @Test public void toolbarIconRemainsUnchangedWhenExpandedAndClosed() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
@@ -43,8 +43,8 @@ public final class InkToolbarIconTest {
                 FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
                 BinderView view=(BinderView)root.getChildAt(0);
                 long collapsed=iconHash(view);toggle(view);long expanded=iconHash(view);
-                assertNotEquals("Collapsed edit icon should differ from expanded M-Pen icon",collapsed,expanded);
-                toggle(view);assertEquals("Closing restores the reference icon",collapsed,iconHash(view));
+                assertEquals("The toolbar icon must remain the same when expanded",collapsed,expanded);
+                toggle(view);assertEquals("Closing keeps the same icon",collapsed,iconHash(view));
             });
         } finally {context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();}
     }

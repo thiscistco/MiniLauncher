@@ -777,7 +777,7 @@ final class BinderView extends View {
         Paint icon=new Paint(Paint.ANTI_ALIAS_FLAG);
         icon.setColor(INK);icon.setStyle(Paint.Style.STROKE);icon.setStrokeWidth(1.25f);
         icon.setStrokeCap(Paint.Cap.ROUND);icon.setStrokeJoin(Paint.Join.ROUND);
-        if(tool==0 && !toolsOpen) {
+        if(tool==0) {
             // Open-corner note with a diagonal pencil, hand-inked like the reference.
             Path outline=new Path();outline.moveTo(10.4f,4.5f);outline.lineTo(5.3f,4.6f);
             outline.quadTo(4.1f,4.6f,4.2f,5.8f);outline.lineTo(4.3f,16.6f);
@@ -789,10 +789,6 @@ final class BinderView extends View {
             pencil.quadTo(18f,7.5f,17f,8.5f);pencil.lineTo(10.5f,15.2f);
             pencil.quadTo(10f,15.8f,9.4f,15.8f);pencil.close();c.drawPath(pencil,icon);
             iconPath(c,icon,13.1f,6.7f,16f,9.6f);
-        } else if(tool==0) {
-            iconPath(c,icon,5,18.5f,6,15.2f,14.7f,4.8f,16.1f,4.7f,17.2f,5.6f,17.1f,7,8.1f,17,5,18.5f);
-            iconPath(c,icon,6,15.2f,8.1f,17);iconPath(c,icon,13.7f,6,15.8f,7.8f);
-            iconPath(c,icon,14.6f,4.8f,15.2f,3.9f);
         } else if(tool==1) {
             iconPath(c,icon,5,18,7,14,15,6,18,9,10,17,5,18);
             iconPath(c,icon,7,14,10,17);iconPath(c,icon,13.4f,7.7f,16.4f,10.7f);
