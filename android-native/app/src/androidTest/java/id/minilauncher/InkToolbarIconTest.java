@@ -18,6 +18,36 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class InkToolbarIconTest {
+    private static long iconHash(BinderView view) {
+        float sx=view.getWidth()/960f,sy=view.getHeight()/600f;
+        Bitmap image=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
+        view.draw(new Canvas(image));long hash=0;
+        for(int y=3;y<=19;y++)for(int x=3;x<=19;x++) {
+            int color=image.getPixel(Math.round((506.1f+x)*sx),Math.round((71.925f+y)*sy));
+            hash=hash*31+(Color.red(color)<110?1:0);
+        }
+        image.recycle();return hash;
+    }
+    private static void toggle(BinderView view) {
+        float sx=view.getWidth()/960f,sy=view.getHeight()/600f;long t=SystemClock.uptimeMillis();
+        MotionEvent down=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,517*sx,82*sy,0);
+        MotionEvent up=MotionEvent.obtain(t,t+20,MotionEvent.ACTION_UP,517*sx,82*sy,0);
+        view.dispatchTouchEvent(down);view.dispatchTouchEvent(up);down.recycle();up.recycle();
+    }
+    @Test public void collapsedIconChangesWithToolbarAndReturnsWhenClosed() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            ViewTestUtils.awaitBinderLayout(scenario);
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView view=(BinderView)root.getChildAt(0);
+                long collapsed=iconHash(view);toggle(view);long expanded=iconHash(view);
+                assertNotEquals("Collapsed edit icon should differ from expanded M-Pen icon",collapsed,expanded);
+                toggle(view);assertEquals("Closing restores the reference icon",collapsed,iconHash(view));
+            });
+        } finally {context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();}
+    }
     @Test public void expandedToolsHaveDistinctVisibleIcons() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
