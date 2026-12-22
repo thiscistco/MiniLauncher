@@ -33,7 +33,7 @@ jobs:
         run: |
           set -o pipefail
           gradle --no-daemon :app:testDebugUnitTest :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle-build.log" || {
-            tail -80 "$RUNNER_TEMP/gradle-build.log" | while IFS= read -r line; do echo "::error::$line"; done
+            grep -A 25 -e "What went wrong" -e "error:" "$RUNNER_TEMP/gradle-build.log" | head -10 | while IFS= read -r line; do echo "::error::$line"; done
             exit 1
           }
       - name: Enable Android emulator acceleration
