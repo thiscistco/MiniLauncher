@@ -25,3 +25,9 @@ Nama tab tambahan, urutan penomoran tab baru, dan halaman yang terakhir dipilih 
 ## Akses notifikasi
 
 Akses notifikasi tidak diberikan otomatis. Ketuk kotak STATUS untuk membaca penjelasan dan membuka pengaturan sistem. Jika diaktifkan dan layanan terhubung, titik pada lonceng menandakan setidaknya satu notifikasi aktif; dialog status menampilkan jumlah (termasuk notifikasi yang sedang berlangsung). Jika belum terhubung, jumlah tidak dianggap nol. Akses ini secara teknis memungkinkan pembacaan isi semua notifikasi; implementasi saat ini hanya menghitung dan tidak menyimpan atau mengirim isi notifikasi. Pengguna dapat mencabutnya melalui pengaturan sistem. Pengujian aktual dan perilaku izin di HarmonyOS masih diperlukan.
+
+## Input tulisan tangan (tahap awal)
+
+Pencarian aplikasi dan penggantian nama tab tambahan menggunakan dialog tulisan M-Pen, bukan keyboard. Pengguna memilih unduh model bahasa Indonesia Google ML Kit sekali (sekitar 20 MB); setelah tersedia, pengenalan diproses di perangkat. Tulis dengan stylus, tekan **Ubah ke teks**, periksa hasil, lalu tekan **Gunakan**. Penghapusan dan pembatalan tersedia; jika pengenalan gagal, goresan tetap ada selama dialog terbuka. Pengenalan dapat keliru sehingga hasil perlu diperiksa. Ini masih prototipe: dukungan unduhan model, pelaporan jenis stylus dan pengenalan sebenarnya belum diverifikasi pada HarmonyOS/MatePad. Tes emulator hanya memeriksa penangkapan peristiwa stylus sintetis, bukan model atau M-Pen fisik.
+
+Menulis langsung di halaman binder, mengubahnya menjadi teks dan menyimpan konten halaman **belum diimplementasikan**. Jangan gunakan versi ini untuk catatan penting. Data goresan dialog tidak disimpan saat dialog ditutup atau aplikasi terhenti.
