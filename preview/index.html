@@ -1424,15 +1424,31 @@
     .ink-toolbar button:focus-visible { outline: 1px dashed #1b1b1b; outline-offset: -3px; }
     .ink-toolbar svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.25;
       stroke-linecap: round; stroke-linejoin: round; display: block; }
-    .launcher-settings-dialog { width: min(19rem, 85vw); padding: 1.1rem; border: 1px solid #1b1b1b;
-      color: #1b1b1b; background: #f2f2f2; box-shadow: 3px 3px 0 #777; font-family: "Just Another Hand", cursive; }
-    .launcher-settings-dialog::backdrop { background: #0004; }
-    .launcher-settings-dialog h2 { font-size: 1.8rem; margin: 0 0 .5rem; }
-    .launcher-settings-dialog p { font-size: 1.2rem; margin: .5rem 0; }
-    .launcher-settings-dialog .settings-actions { display: grid; gap: .3rem; }
-    .launcher-settings-dialog button { border: 1px solid #1b1b1b; background: transparent; color: inherit;
-      text-align: left; font: 1.3rem "Just Another Hand", cursive; padding: .25rem .5rem; cursor: pointer; }
-    .launcher-settings-dialog .settings-close { margin-top: .5rem; }
+    .launcher-settings-panel { position: absolute; z-index: 6;
+      left: calc(50% - var(--grid-half-width) - var(--grid-cell) / 2 + var(--grid-cell));
+      top: calc(7% + var(--grid-cell)); width: calc(33 * var(--grid-cell));
+      transform: translate(var(--settings-x, 0px), var(--settings-y, 0px)); color: var(--sheet-ink); }
+    .launcher-settings-panel[hidden] { display: none; }
+    .settings-heading { height: var(--grid-row); position: relative; display: flex; align-items: center;
+      padding-left: .5cqw; font: 700 1.9cqw/1 "Just Another Hand", cursive; transform: translateY(.16cqw); }
+    .settings-close { position: absolute; right: 0; top: 0; height: 100%; width: calc(2 * var(--grid-cell));
+      padding: 0; border: 0; background: transparent; color: inherit; font: 1.8cqw/1 sans-serif; cursor: pointer; }
+    .settings-panel-box { position: relative; width: 100%; background: var(--sheet); border: 1px solid var(--sheet-ink); }
+    .settings-panel-box::before {
+      content: ""; position: absolute; inset: 0 -2.5px -2.5px 0; pointer-events: none;
+      background:
+        linear-gradient(var(--sheet-ink), var(--sheet-ink)) right / .5px 100% no-repeat,
+        linear-gradient(var(--sheet-ink), var(--sheet-ink)) bottom / 100% .5px no-repeat,
+        linear-gradient(45deg, transparent calc(50% - .25px), var(--sheet-ink) calc(50% - .25px) calc(50% + .25px), transparent calc(50% + .25px)) top right / 1.5px 1.5px no-repeat,
+        linear-gradient(45deg, transparent calc(50% - .25px), var(--sheet-ink) calc(50% - .25px) calc(50% + .25px), transparent calc(50% + .25px)) bottom left / 1.5px 1.5px no-repeat,
+        repeating-linear-gradient(225deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
+        repeating-linear-gradient(45deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
+      clip-path: polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
+    .settings-actions { display: grid; grid-template-rows: repeat(3, var(--grid-row)); }
+    .settings-actions button { display: flex; align-items: center; min-width: 0; padding: 0 .5cqw;
+      border: 0; background: transparent; color: inherit; text-align: left; font: 1.5cqw/1 "Just Another Hand", cursive; cursor: pointer; }
+    .settings-actions button + button { border-top: 1px solid var(--sheet-ink); }
+    .settings-actions button:focus-visible, .settings-close:focus-visible { outline: 1px dashed var(--sheet-ink); outline-offset: -2px; }
     /* Mirroring both axes reverses the left label's rotation by 180 degrees. */
     .tab--home .tab-label, .tab--turned .tab-label {
       transform: translate(calc(-50% + var(--tab-ink-x, 0px)), calc(-50% + var(--tab-ink-y, 0px))) rotate(-90deg);
@@ -1514,7 +1530,7 @@
           <section class="page page--right" aria-label="Halaman kanan dengan indikator status">
             <div class="notebook-header">
               <div class="ink-toolbar" aria-label="Alat tulis halaman dua">
-                <button type="button" data-ink-tool="toggle" aria-label="Alat tulis" title="Alat tulis" aria-expanded="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18 7 14 15 6 18 9 10 17 5 18 M7 14 10 17 M13.4 7.7 16.4 10.7 M5.7 16.5 6.7 17.4"/></svg></button>
+                <button type="button" data-ink-tool="toggle" aria-label="Alat tulis M-Pen" title="Alat tulis M-Pen" aria-expanded="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18.5 6 15.2 14.7 4.8 16.1 4.7 17.2 5.6 17.1 7 8.1 17 5 18.5 M6 15.2 8.1 17 M13.7 6 15.8 7.8 M14.6 4.8 15.2 3.9"/></svg></button>
                 <button type="button" data-ink-tool="pencil" aria-label="Pensil" title="Pensil" aria-pressed="true" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18 7 14 15 6 18 9 10 17 5 18 M7 14 10 17 M13.4 7.7 16.4 10.7 M5.7 16.5 6.7 17.4"/></svg></button>
                 <button type="button" data-ink-tool="pen" aria-label="Pulpen" title="Pulpen" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18 6.6 13.7 14.4 5.5 17.7 8.7 9.5 16.6 5 18 M7.1 13.4 9.7 16.2 M13.2 6.8 16.4 10 M14.5 5.5 16 4 19.2 7.2 17.7 8.7 M5.5 17.4 7.8 15.2"/></svg></button>
                 <button type="button" data-ink-tool="marker" aria-label="Marker" title="Marker" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 17 7.8 13.7 14.1 7.4 17.5 10.8 11.1 17.1 8 19 5 17 M7.8 13.7 11.1 17.1 M13 8.6 16.4 12 M4.5 19 7 19"/></svg></button>
@@ -1528,6 +1544,14 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="18" height="12" rx="2"/><path d="M22 10v4M5 9h11v6H5z"/></svg><span>85%</span>
               </div></div>
             </div>
+            <section class="launcher-settings-panel" aria-labelledby="launcher-settings-title" hidden>
+              <div class="settings-heading"><span id="launcher-settings-title">Pengaturan</span><button type="button" class="settings-close" aria-label="Tutup pengaturan">×</button></div>
+              <div class="settings-panel-box"><div class="settings-actions">
+                <button type="button" data-setting="home">Aplikasi layar utama</button>
+                <button type="button" data-setting="notifications">Notifikasi</button>
+                <button type="button" data-setting="about">Tentang MiniLauncher</button>
+              </div></div>
+            </section>
             <span class="page-number">02</span>
           </section>
           <div class="rings rings--metal" aria-hidden="true"><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div></div>
@@ -1539,16 +1563,6 @@
       <span class="device-button device-button--volume-down" aria-hidden="true"></span>
     </div>
   </main>
-  <dialog class="launcher-settings-dialog" aria-labelledby="launcher-settings-title">
-    <h2 id="launcher-settings-title">Pengaturan MiniLauncher</h2>
-    <div class="settings-actions">
-      <button type="button" data-setting="home">Aplikasi layar utama</button>
-      <button type="button" data-setting="notifications">Notifikasi</button>
-      <button type="button" data-setting="about">Tentang MiniLauncher</button>
-    </div>
-    <p class="settings-description" role="status">Pilih salah satu menu. Pengaturan perangkat tersedia di aplikasi Android.</p>
-    <form method="dialog"><button class="settings-close" type="submit">Tutup</button></form>
-  </dialog>
   <section class="specs" aria-labelledby="specs-title" tabindex="0">
     <p class="specs-kicker">Catatan konsep · Preview</p>
     <h1 id="specs-title">Spesifikasi homescreen binder</h1>
@@ -1637,18 +1651,23 @@
         inkButtons.filter(item => item.dataset.inkTool !== 'ruler' && item.dataset.inkTool !== 'insert').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       }
     }));
-    const settingsDialog = document.querySelector('.launcher-settings-dialog');
-    document.querySelector('.settings-launcher-button').addEventListener('click', () => {
-      settingsDialog.querySelector('.settings-description').textContent = 'Pilih salah satu menu. Pengaturan perangkat tersedia di aplikasi Android.';
-      settingsDialog.showModal();
-    });
-    settingsDialog.querySelectorAll('[data-setting]').forEach(button => button.addEventListener('click', () => {
+    const settingsPanel = document.querySelector('.launcher-settings-panel');
+    const settingsTrigger = document.querySelector('.settings-launcher-button');
+    function setSettingsPanel(open) {
+      settingsPanel.hidden = !open;
+      settingsTrigger.setAttribute('aria-expanded', String(open));
+      if (open) alignPreview();
+    }
+    settingsTrigger.setAttribute('aria-expanded', 'false');
+    settingsTrigger.addEventListener('click', () => setSettingsPanel(settingsPanel.hidden));
+    settingsPanel.querySelector('.settings-close').addEventListener('click', () => setSettingsPanel(false));
+    settingsPanel.querySelectorAll('[data-setting]').forEach(button => button.addEventListener('click', () => {
       const details = {
         home: 'Pilih launcher default melalui pengaturan perangkat Android.',
         notifications: 'Kelola akses notifikasi melalui pengaturan perangkat Android.',
         about: 'MiniLauncher masih dalam pengembangan; ini adalah pratinjau desain.'
       };
-      settingsDialog.querySelector('.settings-description').textContent = details[button.dataset.setting];
+      alert(details[button.dataset.setting]);
     }));
     // Measure rendered glyph pixels, including the handwriting's uneven bearings.
     const inkContext = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -1879,6 +1898,22 @@
         const targetY = originY + gridRow * stepY;
         parent.style.setProperty('--component-x', `${(targetX - strokeX) / scaleX}px`);
         parent.style.setProperty('--component-y', `${(targetY - strokeY) / scaleY}px`);
+      }
+      if (!settingsPanel.hidden) {
+        const rightPage = document.querySelector('.page--right');
+        const rightRect = rightPage.getBoundingClientRect();
+        const rightStyle = getComputedStyle(rightPage);
+        const rightGrid = getComputedStyle(rightPage, '::before');
+        const rx = rightRect.width / parseFloat(rightStyle.width), ry = rightRect.height / parseFloat(rightStyle.height);
+        const left = parseFloat(rightGrid.borderLeftWidth) || 0, right = parseFloat(rightGrid.borderRightWidth) || 0;
+        const top = parseFloat(rightGrid.borderTopWidth) || 0;
+        const width = parseFloat(rightGrid.width) + left + right;
+        const originRightX = rightRect.left + (parseFloat(rightGrid.left) - width / 2 + left - .25) * rx;
+        const originRightY = rightRect.top + (parseFloat(rightGrid.top) + top - .25) * ry;
+        settingsPanel.style.setProperty('--settings-x', '0px');settingsPanel.style.setProperty('--settings-y', '0px');
+        const box = settingsPanel.querySelector('.settings-panel-box').getBoundingClientRect();
+        settingsPanel.style.setProperty('--settings-x', `${(originRightX + parseFloat(rightGrid.width)/36*rx - box.left - .5*rx)/rx}px`);
+        settingsPanel.style.setProperty('--settings-y', `${(originRightY + 3*parseFloat(rightGrid.height)/45*ry - box.top - .5*ry)/ry}px`);
       }
     }
     function alignPreview() {
@@ -2386,6 +2421,7 @@
     }));
     function setSelectedTab(selected) {
       const isHome = selected === null;
+      setSettingsPanel(false);
       inkToolbar.hidden = !isHome;
       const page = document.querySelector('.page--left');
       if (!isHome) closeHolidayPopup();
@@ -2690,6 +2726,7 @@
       if (Math.hypot(dx, dy) > 4) gesture.moved = true;
       const towardSpine = gesture.plan.goingBack ? dx > 4 : dx < -4;
       if (!gesture.curl && towardSpine && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        setSettingsPanel(false);
         turningPage = true;
         addTab.disabled = true;
         gesture.curl = createPageCurl(gesture.plan, gesture.x, gesture.y);
@@ -2729,6 +2766,7 @@
       if (turningPage) return;
       const plan = getTurnPlan(selected);
       if (!plan.moving.length) return;
+      setSettingsPanel(false);
       turningPage = true;
       addTab.disabled = true;
       plan.originalSelection = binder.querySelector('.tab.is-active');

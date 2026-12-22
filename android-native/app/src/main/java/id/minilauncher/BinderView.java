@@ -64,6 +64,9 @@ final class BinderView extends View {
     private final List<PageInkStore.Stroke> pageInk=new ArrayList<>();
     private PageInkStore.Stroke currentInk;
     private boolean pageInkLoaded=true, toolsOpen, writingInk;
+    private boolean settingsPanelOpen,settingsPanelGesture;
+    static final float SETTINGS_X=RIGHT_GRID+CX, SETTINGS_Y=GY+3*CY;
+    static final float SETTINGS_WIDTH=33*CX, SETTINGS_ROW_HEIGHT=2*CY;
     private boolean rulerVisible, rulerTouch, rulerMoving, rulerInk;
     private float rulerX=690, rulerY=300, rulerAngle;
     private float gestureMidX,gestureMidY,gestureAngle,gestureRulerX,gestureRulerY,gestureRulerAngle;
@@ -107,6 +110,12 @@ final class BinderView extends View {
     }
 
     boolean isHomePage() { return selectedTab<0; }
+    boolean isSettingsPanelOpen(){return settingsPanelOpen;}
+    void setSettingsPanelOpen(boolean open){
+        settingsPanelOpen=open;
+        ((MainActivity)getContext()).setSettingsPanelButtonsVisible(open);
+        invalidate();
+    }
     private void saveState() { stateStore.save(tabLabels,INITIAL_TABS.length,selectedTab,customTabSequence); }
 
     @Override protected void onAttachedToWindow() {
@@ -539,10 +548,29 @@ final class BinderView extends View {
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
+        if(settingsPanelOpen)drawSettingsPanel(canvas);
         text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
         text(canvas,"02",RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
         canvas.restore();
         if(showRings)rings(canvas);
+    }
+    private void drawSettingsPanel(Canvas c) {
+        float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+3*SETTINGS_ROW_HEIGHT;
+        text(c,"Pengaturan",left+3,top-CY,18,INK,true,Paint.Align.LEFT);
+        text(c,"×",right-CX,top-CY,17,INK,false,Paint.Align.CENTER);
+        fill(c,left,top,right,bottom,PAPER);raised(c,left,top,right,bottom);
+        String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher"};
+        for(int i=0;i<labels.length;i++) {
+            if(i>0)line(c,left,top+i*SETTINGS_ROW_HEIGHT,right,top+i*SETTINGS_ROW_HEIGHT,INK,1);
+            text(c,labels[i],left+5,top+(i+.5f)*SETTINGS_ROW_HEIGHT,14,INK,false,Paint.Align.LEFT);
+        }
+    }
+    private int settingsPanelHit(float x,float y){
+        if(!settingsPanelOpen)return -1;
+        if(x>=SETTINGS_X+SETTINGS_WIDTH-2*CX && x<=SETTINGS_X+SETTINGS_WIDTH && y>=SETTINGS_Y-2*CY && y<SETTINGS_Y)return 3;
+        if(x>=SETTINGS_X&&x<=SETTINGS_X+SETTINGS_WIDTH&&y>=SETTINGS_Y&&y<SETTINGS_Y+3*SETTINGS_ROW_HEIGHT)
+            return Math.min(2,(int)((y-SETTINGS_Y)/SETTINGS_ROW_HEIGHT));
+        return -1;
     }
     private void drawPageObjects(Canvas c) {
         c.save();c.clipRect(RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY);
@@ -727,7 +755,11 @@ final class BinderView extends View {
         Paint icon=new Paint(Paint.ANTI_ALIAS_FLAG);
         icon.setColor(INK);icon.setStyle(Paint.Style.STROKE);icon.setStrokeWidth(1.25f);
         icon.setStrokeCap(Paint.Cap.ROUND);icon.setStrokeJoin(Paint.Join.ROUND);
-        if(tool==0 || tool==1) {
+        if(tool==0) {
+            iconPath(c,icon,5,18.5f,6,15.2f,14.7f,4.8f,16.1f,4.7f,17.2f,5.6f,17.1f,7,8.1f,17,5,18.5f);
+            iconPath(c,icon,6,15.2f,8.1f,17);iconPath(c,icon,13.7f,6,15.8f,7.8f);
+            iconPath(c,icon,14.6f,4.8f,15.2f,3.9f);
+        } else if(tool==1) {
             iconPath(c,icon,5,18,7,14,15,6,18,9,10,17,5,18);
             iconPath(c,icon,7,14,10,17);iconPath(c,icon,13.4f,7.7f,16.4f,10.7f);
             iconPath(c,icon,5.7f,16.5f,6.7f,17.4f);
@@ -788,20 +820,22 @@ final class BinderView extends View {
     private void persistPageInk(){
         if(!pageInkLoaded||!pageInkStore.save(pageInk))android.widget.Toast.makeText(getContext(),"Gagal menyimpan goresan. Jangan tutup aplikasi.",android.widget.Toast.LENGTH_LONG).show();
     }
-    private static float segmentDistance(float x,float y,PageInkStore.Point a,PageInkStore.Point b) {
-        float dx=b.x-a.x,dy=b.y-a.y,denom=dx*dx+dy*dy;
-        float t=denom==0?0:Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/denom));
-        return (float)Math.hypot(x-(a.x+t*dx),y-(a.y+t*dy));
-    }
     private void eraseAt(float x,float y) {
-        for(int i=pageInk.size()-1;i>=0;i--){
-            List<PageInkStore.Point> pts=pageInk.get(i).points;
-            for(int j=0;j<pts.size();j++)if(segmentDistance(x,y,pts.get(j),pts.get(Math.max(0,j-1)))<7){pageInk.remove(i);break;}
-        }
+        List<PageInkStore.Stroke> remaining=InkEraser.erase(pageInk,x,y,4f);
+        pageInk.clear();pageInk.addAll(remaining);
     }
+    private boolean eraserPositionValid;
+    private float eraserX,eraserY;
     private void inkPoint(float x,float y){
         x=Math.max(RIGHT_GRID,Math.min(RIGHT_GRID+36*CX,x));y=Math.max(GY,Math.min(GY+45*CY,y));
-        if(drawingTool==3)eraseAt(x,y);else if(currentInk!=null) {
+        if(drawingTool==3) {
+            if(eraserPositionValid) {
+                float distance=(float)Math.hypot(x-eraserX,y-eraserY);
+                int steps=Math.max(1,(int)Math.ceil(distance/3f));
+                for(int i=1;i<=steps;i++)eraseAt(eraserX+(x-eraserX)*i/steps,eraserY+(y-eraserY)*i/steps);
+            } else eraseAt(x,y);
+            eraserX=x;eraserY=y;eraserPositionValid=true;
+        } else if(currentInk!=null) {
             if(rulerInk) {
                 float[] projected=ruler().project(x,y,RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY);
                 if(projected==null)return;
@@ -828,6 +862,7 @@ final class BinderView extends View {
     }
     private void beginTurn(int index,float x,float y) {
         if(turning || index<0 || index>=tabLabels.size())return;
+        if(settingsPanelOpen)setSettingsPanelOpen(false);
         turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
         turnDestination=turnPlan.destination;
         turnSide=turnPlan.side;
@@ -937,12 +972,13 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            if(settingsPanelHit(x,y)>=0){settingsPanelGesture=true;return true;}
             if(selectedTab<0 && rulerVisible && event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER && ruler().hit(x,y,12)) {
                 rulerTouch=true;rulerMoving=false;return true;
             }
             if(selectedTab<0 && pageInkLoaded && pageArea(x,y) &&
                     (event.getToolType(0)==MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER)) {
-                writingInk=true;
+                writingInk=true;eraserPositionValid=false;
                 rulerInk=rulerVisible && drawingTool!=3 && ruler().hit(x,y,16) && ruler().project(x,y,RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY)!=null;
                 if(drawingTool!=3)currentInk=new PageInkStore.Stroke(drawingTool);
                 inkPoint(x,y);return true;
@@ -950,6 +986,11 @@ final class BinderView extends View {
             layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            return true;
+        }
+        if(settingsPanelGesture) {
+            if(action==MotionEvent.ACTION_UP) {settingsPanelGesture=false;int hit=settingsPanelHit(x,y);if(hit>=0)((MainActivity)getContext()).performSettingsAction(hit);performClick();}
+            else if(action==MotionEvent.ACTION_CANCEL)settingsPanelGesture=false;
             return true;
         }
         if(rulerTouch) {
@@ -965,8 +1006,8 @@ final class BinderView extends View {
             if(action==MotionEvent.ACTION_MOVE || action==MotionEvent.ACTION_UP) {
                 for(int i=0;i<event.getHistorySize();i++)inkPoint(event.getHistoricalX(i)*W/getWidth(),event.getHistoricalY(i)*H/getHeight());
                 inkPoint(x,y);
-                if(action==MotionEvent.ACTION_UP){if(currentInk!=null){pageInk.add(currentInk);currentInk=null;}writingInk=false;persistPageInk();}
-            } else if(action==MotionEvent.ACTION_CANCEL){currentInk=null;writingInk=false;if(drawingTool==3)persistPageInk();invalidate();}
+                if(action==MotionEvent.ACTION_UP){if(currentInk!=null){pageInk.add(currentInk);currentInk=null;}writingInk=false;eraserPositionValid=false;persistPageInk();}
+            } else if(action==MotionEvent.ACTION_CANCEL){currentInk=null;writingInk=false;eraserPositionValid=false;if(drawingTool==3)persistPageInk();invalidate();}
             return true;
         }
         if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){

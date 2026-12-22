@@ -63,6 +63,37 @@ public final class PageInkInteractionTest {
             assertEquals(340,strokes.get(0).points.get(1).y,.2f);
         } finally {notes.edit().clear().commit();state.edit().clear().commit();}
     }
+    @Test public void eraserRemovesOnlyTouchedPortionWithoutRemovingPageObjects() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        SharedPreferences notes=context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);
+        SharedPreferences state=context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
+        SharedPreferences objects=context.getSharedPreferences("home_page_objects",Context.MODE_PRIVATE);
+        notes.edit().clear().commit();state.edit().clear().commit();objects.edit().clear().commit();
+        PageObjectStore objectStore=new PageObjectStore(objects);
+        assertTrue(objectStore.save(java.util.Collections.singletonList(new PageObjectStore.PageObject(PageObjectStore.TABLE,3,3,0))));
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            ViewTestUtils.awaitBinderLayout(scenario);
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView v=(BinderView)root.getChildAt(0);long t=SystemClock.uptimeMillis();
+                stylus(v,MotionEvent.ACTION_DOWN,550,250,t);stylus(v,MotionEvent.ACTION_UP,650,250,t+20);
+                touch(v,MotionEvent.ACTION_DOWN,t+40,MotionEvent.TOOL_TYPE_FINGER,517,82);
+                touch(v,MotionEvent.ACTION_UP,t+60,MotionEvent.TOOL_TYPE_FINGER,517,82);
+                touch(v,MotionEvent.ACTION_DOWN,t+80,MotionEvent.TOOL_TYPE_FINGER,605,82);
+                touch(v,MotionEvent.ACTION_UP,t+100,MotionEvent.TOOL_TYPE_FINGER,605,82);
+                stylus(v,MotionEvent.ACTION_DOWN,600,250,t+120);stylus(v,MotionEvent.ACTION_UP,600,250,t+140);
+            });
+            java.util.List<PageInkStore.Stroke> strokes=new PageInkStore(notes).load();
+            assertEquals(2,strokes.size());
+            assertEquals(550,strokes.get(0).points.get(0).x,.5f);
+            assertTrue(strokes.get(0).points.get(strokes.get(0).points.size()-1).x<600);
+            assertTrue(strokes.get(1).points.get(0).x>600);
+            assertEquals(650,strokes.get(1).points.get(strokes.get(1).points.size()-1).x,.5f);
+            assertEquals(1,objectStore.load().size());
+            scenario.recreate();ViewTestUtils.awaitBinderLayout(scenario);
+            assertEquals(2,new PageInkStore(notes).load().size());assertEquals(1,objectStore.load().size());
+        } finally {notes.edit().clear().commit();state.edit().clear().commit();objects.edit().clear().commit();}
+    }
     @Test public void homeInkIsRestrictedToRightPageAndPersists() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         SharedPreferences notes=context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);

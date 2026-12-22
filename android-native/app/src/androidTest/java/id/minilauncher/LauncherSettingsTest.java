@@ -12,6 +12,30 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class LauncherSettingsTest {
+    @Test public void settingsOpensAsGridAlignedPagePanelAndCloses() throws Exception {
+        android.content.Context context=androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        context.getSharedPreferences(BinderStateStore.PREFERENCES,android.content.Context.MODE_PRIVATE).edit().clear().commit();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
+            ViewTestUtils.awaitBinderLayout(scenario);
+            scenario.onActivity(activity->{
+                FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
+                BinderView binder=(BinderView)root.getChildAt(0);
+                root.getChildAt(2).performClick();assertTrue(binder.isSettingsPanelOpen());
+                float sx=root.getWidth()/960f,sy=root.getHeight()/600f;
+                for(int i=0;i<3;i++) {
+                    View button=root.getChildAt(3+i);assertEquals(View.VISIBLE,button.getVisibility());
+                    assertTrue(button.isClickable());
+                    FrameLayout.LayoutParams p=(FrameLayout.LayoutParams)button.getLayoutParams();
+                    assertEquals(Math.round((506.1f+10.2f)*sx),p.leftMargin);
+                    assertEquals(Math.round((97.2f+3*9.5f+i*2*9.5f)*sy),p.topMargin);
+                    assertEquals(Math.round(33*10.2f*sx),p.width);
+                }
+                assertEquals("Tutup pengaturan",root.getChildAt(6).getContentDescription());
+                root.getChildAt(6).performClick();assertFalse(binder.isSettingsPanelOpen());
+                assertEquals(View.INVISIBLE,root.getChildAt(3).getVisibility());
+            });
+        } finally {context.getSharedPreferences(BinderStateStore.PREFERENCES,android.content.Context.MODE_PRIVATE).edit().clear().commit();}
+    }
     @Test public void settingsButtonIsAccessibleAndReceivesTouch() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
             ViewTestUtils.awaitBinderLayout(scenario);

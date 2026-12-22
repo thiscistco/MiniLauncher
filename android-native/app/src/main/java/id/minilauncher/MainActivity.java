@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
     private BinderView binder;
     private EditText search;
     private Button settingsButton;
+    private final Button[] settingsPanelButtons=new Button[4];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
     private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state) {
@@ -77,6 +78,15 @@ public final class MainActivity extends Activity {
         settingsButton.setContentDescription("Pengaturan MiniLauncher");
         settingsButton.setOnClickListener(v->showLauncherSettings());
         root.addView(settingsButton,new FrameLayout.LayoutParams(1,1));
+        String[] settingsLabels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Tutup pengaturan"};
+        for(int i=0;i<settingsPanelButtons.length;i++) {
+            final int action=i;
+            Button button=new Button(this);button.setText("");button.setPadding(0,0,0,0);
+            button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(0);button.setMinimumHeight(0);
+            button.setBackgroundColor(Color.TRANSPARENT);button.setContentDescription(settingsLabels[i]);
+            button.setOnClickListener(v->performSettingsAction(action));button.setVisibility(View.INVISIBLE);
+            settingsPanelButtons[i]=button;root.addView(button,new FrameLayout.LayoutParams(1,1));
+        }
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
@@ -135,20 +145,25 @@ public final class MainActivity extends Activity {
     }
     private void showImportError(){if(!isFinishing()&&!isDestroyed())Toast.makeText(this,"Berkas tidak dapat diproses. Pastikan format didukung dan ukurannya paling banyak 25 MB.",Toast.LENGTH_LONG).show();}
     @Override protected void onDestroy(){mediaExecutor.shutdown();super.onDestroy();}
-    void showLauncherSettings() {
-        String[] options={"Aplikasi layar utama", "Notifikasi", "Tentang MiniLauncher"};
-        new AlertDialog.Builder(this).setTitle("Pengaturan MiniLauncher")
-                .setItems(options,(dialog,which)->{
-                    if(which==0) {
-                        try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
-                        catch(ActivityNotFoundException | SecurityException e) {
-                            Toast.makeText(this,"Pilih aplikasi layar utama melalui pengaturan perangkat",Toast.LENGTH_LONG).show();
-                        }
-                    } else if(which==1) showNotificationStatus();
-                    else new AlertDialog.Builder(this).setTitle("MiniLauncher")
-                            .setMessage("Versi uji native. Beberapa fitur dan kesesuaian tampilan masih dalam pengembangan.")
-                            .setPositiveButton("Tutup",null).show();
-                }).setNegativeButton("Tutup",null).show();
+    void showLauncherSettings() { binder.setSettingsPanelOpen(!binder.isSettingsPanelOpen()); }
+    void setSettingsPanelButtonsVisible(boolean visible) {
+        for(Button button:settingsPanelButtons)if(button!=null)button.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
+    }
+    void performSettingsAction(int which) {
+        if(which==3){binder.setSettingsPanelOpen(false);return;}
+        if(which==0) {
+            try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
+            catch(ActivityNotFoundException | SecurityException e) {
+                Toast.makeText(this,"Pilih aplikasi layar utama melalui pengaturan perangkat",Toast.LENGTH_LONG).show();
+            }
+        } else if(which==1) showNotificationStatus();
+        else if(which==2) new AlertDialog.Builder(this).setTitle("MiniLauncher")
+                .setMessage("Versi uji native. Beberapa fitur dan kesesuaian tampilan masih dalam pengembangan.")
+                .setPositiveButton("Tutup",null).show();
+    }
+    @Override public void onBackPressed() {
+        if(binder!=null && binder.isSettingsPanelOpen()){binder.setSettingsPanelOpen(false);return;}
+        super.onBackPressed();
     }
     void setSettingsVisible(boolean visible) {
         if(settingsButton!=null)settingsButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
@@ -225,6 +240,18 @@ public final class MainActivity extends Activity {
         button.leftMargin=Math.round((84f+33*10.2f)*sx);
         button.topMargin=Math.round(70.5f*sy);
         settingsButton.setLayoutParams(button);
+        float panelX=506.1f+10.2f, panelY=97.2f+3*9.5f;
+        for(int i=0;i<settingsPanelButtons.length;i++) {
+            FrameLayout.LayoutParams row;
+            if(i<3) {
+                row=new FrameLayout.LayoutParams(Math.round(33*10.2f*sx),Math.round(2*9.5f*sy));
+                row.leftMargin=Math.round(panelX*sx);row.topMargin=Math.round((panelY+i*2*9.5f)*sy);
+            } else {
+                row=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round(2*9.5f*sy));
+                row.leftMargin=Math.round((panelX+31*10.2f)*sx);row.topMargin=Math.round((panelY-2*9.5f)*sy);
+            }
+            settingsPanelButtons[i].setLayoutParams(row);
+        }
     }
     void setSearchVisible(boolean visible) {
         if(search==null)return;
