@@ -1449,7 +1449,18 @@
     .settings-actions { display: grid; grid-template-rows: repeat(3, var(--grid-row)); }
     .settings-actions button { display: flex; align-items: center; min-width: 0; padding: 0 .5cqw;
       border: 0; background: transparent; color: inherit; text-align: left; font: 1.5cqw/1 "Just Another Hand", cursive; cursor: pointer; }
-    .settings-actions button + button { border-top: 1px solid var(--sheet-ink); }
+    .settings-actions button + button { background: linear-gradient(var(--sheet-ink), var(--sheet-ink)) top / 100% 1px no-repeat; }
+    .settings-actions [role="switch"] { justify-content: space-between; }
+    .settings-switch-icon { display: block; flex: none; width: calc(3.2 * var(--grid-cell));
+      height: calc(1.37 * var(--grid-cell)); margin-right: .5cqw; overflow: visible; }
+    .settings-switch-icon .switch-track { fill: var(--sheet); stroke: none; }
+    .settings-switch-icon .switch-outline { fill: none; stroke: var(--sheet-ink); stroke-width: 1.2; }
+    .settings-switch-icon .switch-knob { fill: var(--sheet); stroke: var(--sheet-ink); stroke-width: 1.2; }
+    .settings-switch-icon .switch-hatch { fill: none; stroke: var(--sheet-ink); stroke-width: .55; }
+    [aria-checked="false"] .switch-hatch, [aria-checked="false"] .switch-knob-on,
+    [aria-checked="true"] .switch-knob-off { display: none; }
+    .settings-simulation-note { position: absolute; width: 1px; height: 1px; overflow: hidden;
+      clip-path: inset(50%); white-space: nowrap; }
     .settings-actions button:focus-visible, .settings-close:focus-visible { outline: 1px dashed var(--sheet-ink); outline-offset: -2px; }
     /* Mirroring both axes reverses the left label's rotation by 180 degrees. */
     .tab--home .tab-label, .tab--turned .tab-label {
@@ -1549,10 +1560,11 @@
             <section class="launcher-settings-panel" aria-labelledby="launcher-settings-title" hidden>
               <div class="settings-heading"><span id="launcher-settings-title">Pengaturan</span><button type="button" class="settings-close" aria-label="Tutup pengaturan">×</button></div>
               <div class="settings-panel-box"><div class="settings-actions">
-                <button type="button" data-setting="home">Aplikasi layar utama</button>
-                <button type="button" data-setting="notifications">Notifikasi</button>
+                <button type="button" data-setting="home" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Aplikasi layar utama</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-home"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-home)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
+                <button type="button" data-setting="notifications" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Notifikasi</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-notifications"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-notifications)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="about">Tentang MiniLauncher</button>
               </div></div>
+              <span id="settings-simulation-note" class="settings-simulation-note">Simulasi pratinjau saja; ubah pilihan melalui pengaturan perangkat di aplikasi Android.</span>
             </section>
             <span class="page-number">02</span>
           </section>
@@ -1663,14 +1675,12 @@
     settingsTrigger.setAttribute('aria-expanded', 'false');
     settingsTrigger.addEventListener('click', () => setSettingsPanel(settingsPanel.hidden));
     settingsPanel.querySelector('.settings-close').addEventListener('click', () => setSettingsPanel(false));
-    settingsPanel.querySelectorAll('[data-setting]').forEach(button => button.addEventListener('click', () => {
-      const details = {
-        home: 'Pilih launcher default melalui pengaturan perangkat Android.',
-        notifications: 'Kelola akses notifikasi melalui pengaturan perangkat Android.',
-        about: 'MiniLauncher masih dalam pengembangan; ini adalah pratinjau desain.'
-      };
-      alert(details[button.dataset.setting]);
+    settingsPanel.querySelectorAll('[role="switch"]').forEach(button => button.addEventListener('click', () => {
+      button.setAttribute('aria-checked', String(button.getAttribute('aria-checked') !== 'true'));
     }));
+    settingsPanel.querySelector('[data-setting="about"]').addEventListener('click', () => {
+      alert('MiniLauncher masih dalam pengembangan; ini adalah pratinjau desain.');
+    });
     // Measure rendered glyph pixels, including the handwriting's uneven bearings.
     const inkContext = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
     const inkBoundsCache = new Map();

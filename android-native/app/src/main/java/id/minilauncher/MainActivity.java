@@ -81,7 +81,8 @@ public final class MainActivity extends Activity {
         String[] settingsLabels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Tutup pengaturan"};
         for(int i=0;i<settingsPanelButtons.length;i++) {
             final int action=i;
-            Button button=new Button(this);button.setText("");button.setPadding(0,0,0,0);
+            Button button=i<2?new SettingsSwitchButton(this):new Button(this);
+            button.setText("");button.setPadding(0,0,0,0);
             button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(0);button.setMinimumHeight(0);
             button.setBackgroundColor(Color.TRANSPARENT);button.setContentDescription(settingsLabels[i]);
             button.setOnClickListener(v->performSettingsAction(action));button.setVisibility(View.INVISIBLE);
@@ -145,13 +146,39 @@ public final class MainActivity extends Activity {
     }
     private void showImportError(){if(!isFinishing()&&!isDestroyed())Toast.makeText(this,"Berkas tidak dapat diproses. Pastikan format didukung dan ukurannya paling banyak 25 MB.",Toast.LENGTH_LONG).show();}
     @Override protected void onDestroy(){mediaExecutor.shutdown();super.onDestroy();}
-    void showLauncherSettings() { binder.setSettingsPanelOpen(!binder.isSettingsPanelOpen()); }
+    @Override protected void onResume() {super.onResume();refreshSettingsSwitches();}
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);if(hasFocus)refreshSettingsSwitches();
+    }
+    private void refreshSettingsSwitches() {
+        if(binder==null || settingsPanelButtons[0]==null || settingsPanelButtons[1]==null)return;
+        boolean home=isLauncherDefault(),notifications=hasNotificationAccess();
+        ((SettingsSwitchButton)settingsPanelButtons[0]).setActualChecked(home);
+        ((SettingsSwitchButton)settingsPanelButtons[1]).setActualChecked(notifications);
+        binder.setSettingsSwitchStates(home,notifications);
+    }
+    boolean isLauncherDefault() {
+        if(android.os.Build.VERSION.SDK_INT>=29) {
+            try {
+                android.app.role.RoleManager roles=(android.app.role.RoleManager)getSystemService(ROLE_SERVICE);
+                if(roles!=null && roles.isRoleAvailable(android.app.role.RoleManager.ROLE_HOME))
+                    return roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME);
+            } catch(RuntimeException ignored) { /* Fall back for compatibility layers without role support. */ }
+        }
+        Intent home=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addCategory(Intent.CATEGORY_DEFAULT);
+        ResolveInfo resolved=getPackageManager().resolveActivity(home,PackageManager.MATCH_DEFAULT_ONLY);
+        return resolved!=null && resolved.activityInfo!=null && getPackageName().equals(resolved.activityInfo.packageName);
+    }
+    void showLauncherSettings() {
+        refreshSettingsSwitches();binder.setSettingsPanelOpen(!binder.isSettingsPanelOpen());
+    }
     void setSettingsPanelButtonsVisible(boolean visible) {
         for(Button button:settingsPanelButtons)if(button!=null)button.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
     }
     void performSettingsAction(int which) {
         if(which==3){binder.setSettingsPanelOpen(false);return;}
         if(which==0) {
+            if(isLauncherDefault())Toast.makeText(this,"Untuk menonaktifkan, pilih launcher lain di pengaturan perangkat.",Toast.LENGTH_LONG).show();
             try { startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)); }
             catch(ActivityNotFoundException | SecurityException e) {
                 Toast.makeText(this,"Pilih aplikasi layar utama melalui pengaturan perangkat",Toast.LENGTH_LONG).show();

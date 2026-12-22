@@ -65,6 +65,7 @@ final class BinderView extends View {
     private PageInkStore.Stroke currentInk;
     private boolean pageInkLoaded=true, toolsOpen, writingInk;
     private boolean settingsPanelOpen,settingsPanelGesture;
+    private boolean launcherDefault,notificationAccess;
     static final float SETTINGS_X=RIGHT_GRID+CX, SETTINGS_Y=GY+3*CY;
     static final float SETTINGS_WIDTH=33*CX, SETTINGS_ROW_HEIGHT=2*CY;
     private boolean rulerVisible, rulerTouch, rulerMoving, rulerInk;
@@ -111,6 +112,9 @@ final class BinderView extends View {
 
     boolean isHomePage() { return selectedTab<0; }
     boolean isSettingsPanelOpen(){return settingsPanelOpen;}
+    void setSettingsSwitchStates(boolean home,boolean notifications){
+        if(launcherDefault!=home || notificationAccess!=notifications){launcherDefault=home;notificationAccess=notifications;invalidate();}
+    }
     void setSettingsPanelOpen(boolean open){
         settingsPanelOpen=open;
         ((MainActivity)getContext()).setSettingsPanelButtonsVisible(open);
@@ -562,8 +566,26 @@ final class BinderView extends View {
         String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher"};
         for(int i=0;i<labels.length;i++) {
             if(i>0)line(c,left,top+i*SETTINGS_ROW_HEIGHT,right,top+i*SETTINGS_ROW_HEIGHT,INK,1);
-            text(c,labels[i],left+5,top+(i+.5f)*SETTINGS_ROW_HEIGHT,14,INK,false,Paint.Align.LEFT);
+            float mid=top+(i+.5f)*SETTINGS_ROW_HEIGHT;
+            text(c,labels[i],left+5,mid,14,INK,false,Paint.Align.LEFT);
+            if(i<2)drawSettingsSwitch(c,right-4*CX,mid-6.5f,3.2f*CX,13f,i==0?launcherDefault:notificationAccess);
         }
+    }
+    private void drawSettingsSwitch(Canvas c,float left,float top,float width,float height,boolean checked) {
+        c.save();c.translate(left,top);c.scale(width/32f,height/16f);
+        Path track=new Path();track.moveTo(8,2.4f);track.cubicTo(4.5f,2.3f,2.2f,4.8f,2.2f,8);
+        track.cubicTo(2.2f,11.2f,4.5f,13.7f,8,13.6f);track.lineTo(24,13.5f);
+        track.cubicTo(27.5f,13.5f,29.8f,11.1f,29.8f,8);track.cubicTo(29.8f,4.9f,27.6f,2.4f,24,2.4f);track.close();
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(PAPER);p.setStyle(Paint.Style.FILL);c.drawPath(track,p);
+        if(checked) {
+            c.save();c.clipPath(track);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.55f);p.setColor(INK);
+            for(float x=-12;x<42;x+=3)c.drawLine(x,15,x+13,1,p);c.restore();
+        }
+        p.setColor(INK);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f);p.setStrokeCap(Paint.Cap.ROUND);c.drawPath(track,p);
+        float knob=checked?23.5f:8.5f;
+        p.setStyle(Paint.Style.FILL);p.setColor(PAPER);c.drawCircle(knob,8,5.2f,p);
+        p.setStyle(Paint.Style.STROKE);p.setColor(INK);p.setStrokeWidth(1.2f);c.drawCircle(knob,8,5.2f,p);
+        c.restore();
     }
     private int settingsPanelHit(float x,float y){
         if(!settingsPanelOpen)return -1;
