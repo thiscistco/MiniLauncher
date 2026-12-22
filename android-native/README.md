@@ -20,7 +20,7 @@ Tes instrumentasi memeriksa bahwa activity dapat ditemukan sebagai kandidat HOME
 
 ## Penyimpanan lokal
 
-Nama tab tambahan, urutan penomoran tab baru, dan halaman yang terakhir dipilih disimpan lokal pada perangkat. Konten halaman belum ada dan belum disimpan; cuaca dan kueri pencarian tidak disimpan sebagai data permanen. Backup dinonaktifkan: menghapus aplikasi akan menghapus data lokal, termasuk saat APK uji bertanda tangan berbeda mengharuskan uninstall.
+Nama tab tambahan, urutan penomoran tab baru, dan halaman yang terakhir dipilih disimpan lokal pada perangkat. Goresan prototipe halaman kanan Beranda disimpan lokal; cuaca dan kueri pencarian tidak disimpan sebagai data permanen. Backup dinonaktifkan: menghapus aplikasi akan menghapus data lokal, termasuk saat APK uji bertanda tangan berbeda mengharuskan uninstall.
 
 ## Akses notifikasi
 
@@ -30,4 +30,6 @@ Akses notifikasi tidak diberikan otomatis. Ketuk kotak STATUS untuk membaca penj
 
 Pencarian aplikasi dan penggantian nama tab tambahan menggunakan dialog tulisan M-Pen, bukan keyboard. Pengguna memilih unduh model bahasa Indonesia Google ML Kit sekali (sekitar 20 MB); setelah tersedia, pengenalan diproses di perangkat. Tulis dengan stylus, tekan **Ubah ke teks**, periksa hasil, lalu tekan **Gunakan**. Penghapusan dan pembatalan tersedia; jika pengenalan gagal, goresan tetap ada selama dialog terbuka. Pengenalan dapat keliru sehingga hasil perlu diperiksa. Ini masih prototipe: dukungan unduhan model, pelaporan jenis stylus dan pengenalan sebenarnya belum diverifikasi pada HarmonyOS/MatePad. Tes emulator hanya memeriksa penangkapan peristiwa stylus sintetis, bukan model atau M-Pen fisik.
 
-Menulis langsung di halaman binder, mengubahnya menjadi teks dan menyimpan konten halaman **belum diimplementasikan**. Jangan gunakan versi ini untuk catatan penting. Data goresan dialog tidak disimpan saat dialog ditutup atau aplikasi terhenti.
+Prototipe awal memungkinkan M-Pen menggambar di grid halaman kanan **Beranda saja**. Tombol pensil pada header membuka pilihan sementara P (pensil), B (pulpen), M (marker), dan E (penghapus seluruh goresan). Goresan pada halaman kanan Beranda disimpan lokal; halaman kiri Beranda tetap untuk launcher. Goresan dalam dialog input tidak disimpan saat dialog ditutup atau aplikasi terhenti.
+
+Penggaris dua jari, konversi goresan halaman menjadi teks, tabel, grafik Kartesius, gambar, PDF, editor halaman tab, dan ikon alat akhir **belum diimplementasikan**. Tes emulator hanya memeriksa pembatasan area dan penyimpanan/recreation dengan stylus sintetis; M-Pen dan HarmonyOS belum diuji. Data dihapus saat uninstall, dan tanda tangan APK sementara dapat mewajibkan uninstall. Jangan gunakan versi ini untuk catatan penting.
