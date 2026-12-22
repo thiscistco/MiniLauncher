@@ -37,8 +37,13 @@ final class BinderStateStore {
             }
             int selected=json.getInt("selected");
             int sequence=json.getInt("sequence");
-            if(selected< -1 || selected>=builtInCount+state.customTabs.size() || sequence<0)
+            // Older installs had five built-ins, before Jadwal was inserted at index 0.
+            int savedBuiltInCount=json.optInt("builtInCount",5);
+            if(savedBuiltInCount != builtInCount && !(savedBuiltInCount==5 && builtInCount==6))
                 return new State();
+            if(selected< -1 || selected>=savedBuiltInCount+state.customTabs.size() || sequence<0)
+                return new State();
+            if(selected>=0 && savedBuiltInCount==5 && builtInCount==6) selected++;
             state.selected=selected;
             state.sequence=sequence;
             return state;
@@ -50,6 +55,7 @@ final class BinderStateStore {
         try {
             JSONObject json=new JSONObject();
             json.put("customTabs",custom);
+            json.put("builtInCount",builtInCount);
             json.put("selected",selected);
             json.put("sequence",sequence);
             preferences.edit().putString(KEY,json.toString()).apply();

@@ -1493,7 +1493,7 @@
           <div class="binder-paper binder-paper--left" aria-hidden="true"></div>
           <div class="binder-paper binder-paper--right" aria-hidden="true"></div>
           <span class="home-tab-anchor" aria-hidden="true"></span>
-          <div class="tabs" aria-label="Tab aplikasi bawaan"><span class="tab-home-spacer" aria-hidden="true"></span><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Absen</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jurnal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Nilai</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Materi</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Soal</span></button><button class="tab-add" type="button" aria-label="Tambah tab contoh" title="Tambah tab contoh"><span class="tab-add-icon" aria-hidden="true">+</span></button></div>
+          <div class="tabs" aria-label="Tab aplikasi bawaan"><span class="tab-home-spacer" aria-hidden="true"></span><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jadwal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Absen</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jurnal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Nilai</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Materi</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Soal</span></button><button class="tab-add" type="button" aria-label="Tambah tab contoh" title="Tambah tab contoh"><span class="tab-add-icon" aria-hidden="true">+</span></button></div>
           <section class="page page--left" aria-label="Halaman kiri homescreen">
             <div class="notebook-header">
               <div class="header-lines header-lines--datetime"><div><span class="field-label">Waktu</span><span id="device-time">09.41</span></div><div><span class="field-label">Hari/Tanggal</span><span id="device-date">Senin, 15 Desember</span></div></div>
@@ -1599,7 +1599,7 @@
           <div><dt>Bingkai &amp; kamera</dt><dd>Frame spruce green, bezel hitam, dan punch-hole 20 × 20 px CSS di sudut kiri atas layar aktif.</dd></div>
           <div><dt>Tab tambahan</dt><dd>Pilih tab tambahan, lalu ubah teks CATATAN untuk mengganti namanya. Tekan × pada tab untuk menghapusnya. Perubahan hanya berlaku selama preview terbuka.</dd></div>
           <div><dt>Pencarian aplikasi</dt><dd>Kolom pencarian pada kolom grid 2, baris 43 adalah tampilan awal; pencarian aplikasi perangkat belum terhubung pada preview HTML.</dd></div>
-          <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Absen dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
+          <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Jadwal dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
           <div><dt>Area kerja</dt><dd>Konten ditempatkan di dalam grid; header, tab, dan nomor halaman berada di luarnya. Nomor ganjil rata kiri dan genap rata kanan.</dd></div>
         </dl>
       </article>
@@ -2533,7 +2533,7 @@
       centerTabLabels();
       positionCustomDeleteButtons();
       turningPage = false;
-      addTab.disabled = tabs.querySelectorAll('.tab').length >= 8;
+      addTab.disabled = tabs.querySelectorAll('.tab').length >= 9;
     }
     function polygonHalfPlane(points, nx, ny, distance, positive) {
       const result = [];
@@ -2895,14 +2895,14 @@
         updateTabStacking();
         const count = tabs.querySelectorAll('.tab').length;
         tabs.style.setProperty('--right-tab-slots', count);
-        addTab.disabled = count >= 8;
-        addTab.title = count >= 8 ? 'Maksimal 8 tab dalam preview' : 'Tambah tab contoh';
+        addTab.disabled = count >= 9;
+        addTab.title = count >= 9 ? 'Maksimal 9 tab dalam preview' : 'Tambah tab contoh';
         requestAnimationFrame(() => { positionTurnedTabs(); centerTabLabels(); positionCustomDeleteButtons(); });
       });
     }
     addTab.addEventListener('click', () => {
       const count = tabs.querySelectorAll('.tab').length;
-      if (count >= 8) return;
+      if (count >= 9) return;
       const colors = { color: '#f2f2f2', fold: '#dedede', ink: '#1b1b1b', grid: '#80808055' };
       const tab = document.createElement('button');
       tab.type = 'button';
@@ -2921,9 +2921,9 @@
       updateTabStacking();
       tabs.style.setProperty('--right-tab-slots', count + 1);
       requestAnimationFrame(() => { positionTurnedTabs(); centerTabLabels(); positionCustomDeleteButtons(); });
-      if (count + 1 >= 8) {
+      if (count + 1 >= 9) {
         addTab.disabled = true;
-        addTab.title = 'Maksimal 8 tab dalam preview';
+        addTab.title = 'Maksimal 9 tab dalam preview';
       }
     });
   </script>

@@ -32,4 +32,23 @@ public final class BinderStateStoreTest {
             assertTrue(restored.customTabs.isEmpty());assertEquals(-1,restored.selected);
         } finally { prefs.edit().clear().commit(); }
     }
+    @Test public void insertingJadwalPreservesLegacySelectedTab() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences prefs=context.getSharedPreferences("binder_state_migration_test",Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try {
+            BinderStateStore store=new BinderStateStore(prefs);
+            prefs.edit().putString("state_v1","{\"customTabs\":[\"Belajar\"],\"selected\":0,\"sequence\":1}").commit();
+            assertEquals(1,store.load(6).selected); // Absen
+            prefs.edit().putString("state_v1","{\"customTabs\":[\"Belajar\"],\"selected\":5,\"sequence\":1}").commit();
+            BinderStateStore.State migrated=store.load(6);
+            assertEquals(6,migrated.selected);
+            assertEquals(Arrays.asList("Belajar"),migrated.customTabs);
+            store.save(Arrays.asList("Jadwal","Absen","Jurnal","Nilai","Materi","Soal","Belajar"),6,migrated.selected,migrated.sequence);
+            assertEquals(6,store.load(6).selected); // no second shift
+            prefs.edit().putString("state_v1","{\"customTabs\":[],\"selected\":-1,\"sequence\":0}").commit();
+            assertEquals(-1,store.load(6).selected);
+        } finally {prefs.edit().clear().commit();}
+    }
+
 }

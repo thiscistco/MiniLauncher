@@ -46,7 +46,7 @@ final class BinderView extends View {
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
     private static final Locale ID = new Locale("id", "ID");
     private static final String[] WEEK = {"Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"};
-    private static final String[] INITIAL_TABS = {"Absen", "Jurnal", "Nilai", "Materi", "Soal"};
+    private static final String[] INITIAL_TABS = {"Jadwal", "Absen", "Jurnal", "Nilai", "Materi", "Soal"};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Typeface hand;
     private final Calendar shown = Calendar.getInstance();
@@ -1092,7 +1092,7 @@ final class BinderView extends View {
         if(turning){if(settleAnimator==null)settleTurn(dragging && startLocalX-pointerLocalX>=160);return true;}
         if(gestureTab>=0 && hitTab(x,y)==gestureTab){beginTurn(gestureTab,downX,downY);settleTurn(true);performClick();return true;}
         gestureTab=-1;
-        if(x>=PAPER_RIGHT && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<8){
+        if(x>=PAPER_RIGHT && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<INITIAL_TABS.length+3){
             tabLabels.add("Tab "+(++customTabSequence));saveState();invalidate();performClick();return true;
         }
         // Delete controls have priority over the tab they sit on.
