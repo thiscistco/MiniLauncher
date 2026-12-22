@@ -44,6 +44,12 @@ public final class MainActivity extends Activity {
         root.addView(binder,new FrameLayout.LayoutParams(-1,-1));
         search=new EditText(this);
         search.setSingleLine(true);
+        search.setShowSoftInputOnFocus(false);
+        search.setFocusable(false);
+        search.setOnClickListener(v->HandwritingDialog.show(this,"Cari aplikasi",search.getText().toString(),value->{
+            search.setText(value);
+            if(!value.trim().isEmpty())showAppSearchResults();
+        }));
         search.setBackgroundColor(Color.TRANSPARENT);
         search.setPadding(0,0,0,0);
         search.setTextColor(Color.rgb(27,27,27));

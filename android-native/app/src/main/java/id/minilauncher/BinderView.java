@@ -320,15 +320,12 @@ final class BinderView extends View {
     private void editSelectedTab() {
         if(selectedTab<INITIAL_TABS.length)return;
         final int index=selectedTab;
-        EditText input=new EditText(getContext());input.setSingleLine(true);input.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(24)});
-        input.setText(tabLabels.get(index));input.selectAll();
-        new AlertDialog.Builder(getContext()).setTitle("Nama tab").setView(input)
-                .setNegativeButton("Batal",null).setPositiveButton("Simpan",(dialog,which)->{
-                    String value=input.getText().toString().trim().replaceAll("\\s+"," ");
-                    if(!value.isEmpty() && index<tabLabels.size()) {tabLabels.set(index,value);saveState();}
-                    invalidate();
-                }).show();
+        HandwritingDialog.show(getContext(),"Nama tab",tabLabels.get(index),value->{
+            String name=value.trim().replaceAll("\\s+"," ");
+            if(name.length()>24)name=name.substring(0,24);
+            if(!name.isEmpty() && index<tabLabels.size()) {tabLabels.set(index,name);saveState();}
+            invalidate();
+        });
     }
     private void deleteTab(int index) {
         if(index<INITIAL_TABS.length||index>=tabLabels.size())return;

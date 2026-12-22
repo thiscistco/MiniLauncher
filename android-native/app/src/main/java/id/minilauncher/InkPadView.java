@@ -1,0 +1,69 @@
+package id.minilauncher;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.view.MotionEvent;
+import android.view.View;
+import com.google.mlkit.vision.digitalink.recognition.Ink;
+import java.util.ArrayList;
+import java.util.List;
+
+/** A stylus-only ink surface. Ink is retained until explicitly cleared or accepted. */
+final class InkPadView extends View {
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final List<Ink.Stroke> strokes=new ArrayList<>();
+    private final List<Path> paths=new ArrayList<>();
+    private Ink.Stroke.Builder current;
+    private Path currentPath;
+    private int pointer=-1;
+    private boolean firstPoint;
+
+    InkPadView(Context context) {
+        super(context); setBackgroundColor(Color.WHITE);
+        setContentDescription("Area tulisan tangan M-Pen");
+        paint.setColor(Color.rgb(27,27,27));paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(3);paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
+    }
+    @Override protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        for(Path path:paths)canvas.drawPath(path,paint);
+        if(currentPath!=null)canvas.drawPath(currentPath,paint);
+    }
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        int action=event.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN) {
+            if(event.getToolType(0)!=MotionEvent.TOOL_TYPE_STYLUS && event.getToolType(0)!=MotionEvent.TOOL_TYPE_ERASER)return false;
+            pointer=event.getPointerId(0);current=Ink.Stroke.builder();currentPath=new Path();firstPoint=true;
+            add(event,0);return true;
+        }
+        if(pointer==-1)return false;
+        int index=event.findPointerIndex(pointer);
+        if(action==MotionEvent.ACTION_CANCEL) {current=null;currentPath=null;pointer=-1;invalidate();return true;}
+        if(index<0)return true;
+        if(action==MotionEvent.ACTION_MOVE) {
+            for(int h=0;h<event.getHistorySize();h++) {
+                point(event.getHistoricalX(index,h),event.getHistoricalY(index,h),event.getHistoricalEventTime(h));
+            }
+            add(event,index);return true;
+        }
+        if(action==MotionEvent.ACTION_UP || (action==MotionEvent.ACTION_POINTER_UP && event.getActionIndex()==index)) {
+            add(event,index);strokes.add(current.build());paths.add(currentPath);
+            current=null;currentPath=null;pointer=-1;invalidate();performClick();return true;
+        }
+        return true;
+    }
+    private void add(MotionEvent e,int index) {point(e.getX(index),e.getY(index),e.getEventTime());}
+    private void point(float x,float y,long time) {
+        current.addPoint(Ink.Point.create(x,y,time));
+        if(firstPoint){currentPath.moveTo(x,y);firstPoint=false;}else currentPath.lineTo(x,y);
+        invalidate();
+    }
+    @Override public boolean performClick(){super.performClick();return true;}
+    boolean hasInk(){return !strokes.isEmpty();}
+    Ink ink() {Ink.Builder b=Ink.builder();for(Ink.Stroke s:strokes)b.addStroke(s);return b.build();}
+    void clearInk(){strokes.clear();paths.clear();current=null;currentPath=null;pointer=-1;invalidate();}
+    void undo(){if(!strokes.isEmpty()){strokes.remove(strokes.size()-1);paths.remove(paths.size()-1);invalidate();}}
+}
