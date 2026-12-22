@@ -4,7 +4,7 @@ Proyek ini memakai `Activity`, `View`, dan `Canvas` Android, **tanpa WebView**. 
 
 Fondasi native saat ini menggambar binder, grid, header, jam lokal, kalender enam baris, tabel cuaca dan kolom pencarian, serta tab. Navigasi bulan, beberapa tanggal libur, perpindahan dan pengelolaan tab dasar, dan permintaan Open-Meteo Rembang telah mulai diimplementasikan. Pencarian dapat menemukan dan membuka aktivitas aplikasi yang terlihat melalui kategori launcher. Tombol roda gigi di kotak CATATAN membuka menu MiniLauncher untuk aplikasi layar utama, notifikasi, dan informasi versi uji. Nama tab tambahan diedit melalui dialog Android untuk sementara, berbeda dari preview. Belum diverifikasi secara visual atau fungsional di MatePad.
 
-**Belum selesai:** kesesuaian ikon dan geometri dengan preview, penyempurnaan antarmuka hasil pencarian, penyuntingan tab langsung di header, penyetaraan animasi lipatan 2D, animasi kalender, aksesibilitas per elemen, dan penyimpanan konten halaman ketika fitur tersebut dibuat. Status menampilkan jaringan dan baterai; lonceng bertitik saat ada notifikasi aktif jika pengguna secara eksplisit memberikan akses notifikasi. Ketuk kotak status untuk melihat jumlah atau membuka pengaturan akses. Lipatan mengikuti geser tab tetapi occlusion lubang/ring belum disamakan dengan preview. Semua fitur ini memerlukan pengujian di MatePad. Jangan merilis atau menganggapnya identik dengan preview. Identitas penandatanganan release belum ditentukan. File font mengikuti lisensi yang disertakan.
+**Belum selesai:** kesesuaian ikon dan geometri dengan preview, penyempurnaan antarmuka hasil pencarian, penyuntingan tab langsung di header, penyetaraan animasi lipatan 2D, animasi kalender, aksesibilitas per elemen, serta editor dan penyimpanan konten untuk halaman-halaman tab. Status menampilkan jaringan dan baterai; lonceng bertitik saat ada notifikasi aktif jika pengguna secara eksplisit memberikan akses notifikasi. Ketuk kotak status untuk melihat jumlah atau membuka pengaturan akses. Lipatan mengikuti geser tab tetapi occlusion lubang/ring belum disamakan dengan preview. Semua fitur ini memerlukan pengujian di MatePad. Jangan merilis atau menganggapnya identik dengan preview. Identitas penandatanganan release belum ditentukan. File font mengikuti lisensi yang disertakan.
 
 Untuk membangun dengan JDK 17, Gradle 9.9.4, Android SDK platform 35 dan build tools yang sesuai: `gradle :app:assembleDebug` dari direktori ini. Build tersebut adalah prototipe, bukan aplikasi launcher yang siap digunakan.
 
@@ -20,7 +20,7 @@ Tes instrumentasi memeriksa bahwa activity dapat ditemukan sebagai kandidat HOME
 
 ## Penyimpanan lokal
 
-Nama tab tambahan, urutan penomoran tab baru, dan halaman yang terakhir dipilih disimpan lokal pada perangkat. Goresan prototipe halaman kanan Beranda disimpan lokal; cuaca dan kueri pencarian tidak disimpan sebagai data permanen. Backup dinonaktifkan: menghapus aplikasi akan menghapus data lokal, termasuk saat APK uji bertanda tangan berbeda mengharuskan uninstall.
+Nama tab tambahan, urutan penomoran tab baru, dan halaman yang terakhir dipilih disimpan lokal pada perangkat. Goresan dan objek prototipe halaman kanan Beranda disimpan lokal; cuaca dan kueri pencarian tidak disimpan sebagai data permanen. Backup dinonaktifkan: menghapus aplikasi akan menghapus data lokal, termasuk saat APK uji bertanda tangan berbeda mengharuskan uninstall.
 
 ## Akses notifikasi
 

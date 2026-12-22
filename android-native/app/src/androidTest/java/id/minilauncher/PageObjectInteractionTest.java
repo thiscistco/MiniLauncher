@@ -45,6 +45,21 @@ public final class PageObjectInteractionTest {
             assertEquals(2,new PageObjectStore(prefs).load().size());
         } finally {prefs.edit().clear().commit();ink.edit().clear().commit();state.edit().clear().commit();}
     }
+    @Test public void textAndMediaObjectMetadataRoundTrip() throws Exception {
+        Context context=ApplicationProvider.getApplicationContext();
+        SharedPreferences prefs=context.getSharedPreferences("home_page_objects_test",Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try {
+            PageObjectStore store=new PageObjectStore(prefs);
+            String name="page-12345678-1234-1234-1234-123456789abc.png";
+            java.util.List<PageObjectStore.PageObject> objects=new java.util.ArrayList<>();
+            objects.add(new PageObjectStore.PageObject(PageObjectStore.TEXT,1,1,0,"Satu\nDua"));
+            objects.add(new PageObjectStore.PageObject(PageObjectStore.PDF,1,1,1,name));
+            assertTrue(store.save(objects));java.util.List<PageObjectStore.PageObject> loaded=store.load();
+            assertEquals("Satu\nDua",loaded.get(0).text);assertEquals(name,loaded.get(1).text);
+            assertEquals(PageObjectStore.PDF,loaded.get(1).type);
+        } finally {prefs.edit().clear().commit();}
+    }
     @Test public void invalidStoredObjectIsNotSilentlyDiscarded() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         SharedPreferences prefs=context.getSharedPreferences("home_page_objects_test",Context.MODE_PRIVATE);
