@@ -1415,6 +1415,15 @@
     .settings-launcher-button:focus-visible { outline: 1px dashed #1b1b1b; outline-offset: -2px; }
     .settings-launcher-button svg { display: block; width: 1.5cqw; height: 1.5cqw; fill: none; stroke: currentColor;
       stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    /* Page-two pen tools: matching black hand-inked icons, without visible labels. */
+    .ink-toolbar { position: absolute; left: 0; bottom: 0; display: flex; z-index: 2; }
+    .ink-toolbar[hidden], .ink-toolbar button[hidden] { display: none; }
+    .ink-toolbar button { width: calc(2.157 * var(--grid-cell)); height: 3cqw;
+      padding: 0; background: #f2f2f2; border: 1px solid #1b1b1b; color: #1b1b1b; cursor: pointer; }
+    .ink-toolbar button[aria-pressed="true"] { background: #ddd; }
+    .ink-toolbar button:focus-visible { outline: 1px dashed #1b1b1b; outline-offset: -3px; }
+    .ink-toolbar svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.25;
+      stroke-linecap: round; stroke-linejoin: round; display: block; }
     .launcher-settings-dialog { width: min(19rem, 85vw); padding: 1.1rem; border: 1px solid #1b1b1b;
       color: #1b1b1b; background: #f2f2f2; box-shadow: 3px 3px 0 #777; font-family: "Just Another Hand", cursive; }
     .launcher-settings-dialog::backdrop { background: #0004; }
@@ -1504,6 +1513,14 @@
           </section>
           <section class="page page--right" aria-label="Halaman kanan dengan indikator status">
             <div class="notebook-header">
+              <div class="ink-toolbar" aria-label="Alat tulis halaman dua">
+                <button type="button" data-ink-tool="toggle" aria-label="Alat tulis" title="Alat tulis" aria-expanded="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18 7 14 15 6 18 9 10 17 5 18 M7 14 10 17 M13.4 7.7 16.4 10.7 M5.7 16.5 6.7 17.4"/></svg></button>
+                <button type="button" data-ink-tool="pencil" aria-label="Pensil" title="Pensil" aria-pressed="true" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18 7 14 15 6 18 9 10 17 5 18 M7 14 10 17 M13.4 7.7 16.4 10.7 M5.7 16.5 6.7 17.4"/></svg></button>
+                <button type="button" data-ink-tool="pen" aria-label="Pulpen" title="Pulpen" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 18 6.6 13.7 14.4 5.5 17.7 8.7 9.5 16.6 5 18 M7.1 13.4 9.7 16.2 M13.2 6.8 16.4 10 M14.5 5.5 16 4 19.2 7.2 17.7 8.7 M5.5 17.4 7.8 15.2"/></svg></button>
+                <button type="button" data-ink-tool="marker" aria-label="Marker" title="Marker" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 17 7.8 13.7 14.1 7.4 17.5 10.8 11.1 17.1 8 19 5 17 M7.8 13.7 11.1 17.1 M13 8.6 16.4 12 M4.5 19 7 19"/></svg></button>
+                <button type="button" data-ink-tool="eraser" aria-label="Penghapus" title="Penghapus" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4.5 13 12.2 5 18 10.6 10.4 18.3 7.7 18.3 4.5 15.1 4.5 13 M9.7 7.7 15.2 13.2 M6.8 19 18.5 19"/></svg></button>
+                <button type="button" data-ink-tool="ruler" aria-label="Penggaris" title="Penggaris" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 9 16.3 5.5 18.6 13.1 5.7 16.6 3.5 9 M6.8 8.1 7.5 10.4 M9.6 7.3 10.1 8.8 M12.4 6.6 13.1 8.8 M15.1 5.9 15.6 7.4"/></svg></button>
+              </div>
               <div class="header-box"><span>STATUS</span><div class="header-box-inner status" aria-label="Contoh indikator: Wi-Fi, notifikasi, baterai 85 persen">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M9 16a4 4 0 0 1 6 0M12 20h.01"/></svg>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4"/></svg>
@@ -1602,6 +1619,21 @@
     <p class="spec-note">Nilai di atas menjelaskan implementasi preview saat ini, bukan spesifikasi final perangkat atau jaminan ukuran pada Android.</p>
   </section>
   <script>
+    const inkToolbar = document.querySelector('.ink-toolbar');
+    const inkToggle = inkToolbar.querySelector('[data-ink-tool="toggle"]');
+    const inkButtons = [...inkToolbar.querySelectorAll('[data-ink-tool]:not([data-ink-tool="toggle"])')];
+    inkToggle.addEventListener('click', () => {
+      const expanded = inkToggle.getAttribute('aria-expanded') !== 'true';
+      inkToggle.setAttribute('aria-expanded', String(expanded));
+      inkButtons.forEach(button => { button.hidden = !expanded; });
+    });
+    inkButtons.forEach(button => button.addEventListener('click', () => {
+      if (button.dataset.inkTool === 'ruler') {
+        button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+      } else {
+        inkButtons.filter(item => item.dataset.inkTool !== 'ruler').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      }
+    }));
     const settingsDialog = document.querySelector('.launcher-settings-dialog');
     document.querySelector('.settings-launcher-button').addEventListener('click', () => {
       settingsDialog.querySelector('.settings-description').textContent = 'Pilih salah satu menu. Pengaturan perangkat tersedia di aplikasi Android.';
@@ -2351,6 +2383,7 @@
     }));
     function setSelectedTab(selected) {
       const isHome = selected === null;
+      inkToolbar.hidden = !isHome;
       const page = document.querySelector('.page--left');
       if (!isHome) closeHolidayPopup();
       page.classList.toggle('is-tab-page', !isHome);

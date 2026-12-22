@@ -554,19 +554,47 @@ final class BinderView extends View {
     }
     private void drawInkToolbar(Canvas c) {
         int count=toolsOpen?6:1;
-        String[] names={"✎","P","B","M","E","R"};
         for(int i=0;i<count;i++) {
             float x=TOOL_X+i*TOOL_SIZE;
-            fill(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,PAPER);
+            boolean active=i>0 && (i==5?rulerVisible:drawingTool==i-1);
+            fill(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,active?0xffdddddd:PAPER);
             border(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,INK,1);
-            if(i==0) {
-                line(c,x+6,TOOL_Y+16,x+15,TOOL_Y+7,INK,1.4f);
-                line(c,x+8,TOOL_Y+18,x+17,TOOL_Y+9,INK,1.4f);
-                line(c,x+6,TOOL_Y+16,x+5,TOOL_Y+19,INK,1.2f);
-                line(c,x+5,TOOL_Y+19,x+8,TOOL_Y+18,INK,1.2f);
-                line(c,x+15,TOOL_Y+7,x+17,TOOL_Y+9,INK,1.2f);
-            } else text(c,names[i],x+TOOL_SIZE/2,TOOL_Y+TOOL_SIZE/2,15,INK,i==5?rulerVisible:drawingTool==i-1,Paint.Align.CENTER);
+            drawToolIcon(c,x,TOOL_Y,i);
         }
+    }
+    private void drawToolIcon(Canvas c,float x,float y,int tool) {
+        // Each icon shares a 22-by-22 cell, with rounded, slightly irregular ink strokes.
+        c.save();c.translate(x,y);
+        Paint icon=new Paint(Paint.ANTI_ALIAS_FLAG);
+        icon.setColor(INK);icon.setStyle(Paint.Style.STROKE);icon.setStrokeWidth(1.25f);
+        icon.setStrokeCap(Paint.Cap.ROUND);icon.setStrokeJoin(Paint.Join.ROUND);
+        if(tool==0 || tool==1) {
+            iconPath(c,icon,5,18,7,14,15,6,18,9,10,17,5,18);
+            iconPath(c,icon,7,14,10,17);iconPath(c,icon,13.4f,7.7f,16.4f,10.7f);
+            iconPath(c,icon,5.7f,16.5f,6.7f,17.4f);
+        } else if(tool==2) {
+            iconPath(c,icon,5,18,6.6f,13.7f,14.4f,5.5f,17.7f,8.7f,9.5f,16.6f,5,18);
+            iconPath(c,icon,7.1f,13.4f,9.7f,16.2f);iconPath(c,icon,13.2f,6.8f,16.4f,10);
+            iconPath(c,icon,14.5f,5.5f,16,4,19.2f,7.2f,17.7f,8.7f);
+            iconPath(c,icon,5.5f,17.4f,7.8f,15.2f);
+        } else if(tool==3) {
+            iconPath(c,icon,5,17,7.8f,13.7f,14.1f,7.4f,17.5f,10.8f,11.1f,17.1f,8,19,5,17);
+            iconPath(c,icon,7.8f,13.7f,11.1f,17.1f);iconPath(c,icon,13,8.6f,16.4f,12);
+            iconPath(c,icon,4.5f,19,7,19);
+        } else if(tool==4) {
+            iconPath(c,icon,4.5f,13,12.2f,5,18,10.6f,10.4f,18.3f,7.7f,18.3f,4.5f,15.1f,4.5f,13);
+            iconPath(c,icon,9.7f,7.7f,15.2f,13.2f);iconPath(c,icon,6.8f,19,18.5f,19);
+        } else if(tool==5) {
+            iconPath(c,icon,3.5f,9,16.3f,5.5f,18.6f,13.1f,5.7f,16.6f,3.5f,9);
+            iconPath(c,icon,6.8f,8.1f,7.5f,10.4f);iconPath(c,icon,9.6f,7.3f,10.1f,8.8f);
+            iconPath(c,icon,12.4f,6.6f,13.1f,8.8f);iconPath(c,icon,15.1f,5.9f,15.6f,7.4f);
+        }
+        c.restore();
+    }
+    private void iconPath(Canvas c,Paint p,float... points) {
+        Path path=new Path();path.moveTo(points[0],points[1]);
+        for(int i=2;i<points.length;i+=2)path.lineTo(points[i],points[i+1]);
+        c.drawPath(path,p);
     }
     private RulerGeometry ruler(){return new RulerGeometry(rulerX,rulerY,rulerAngle);}
     private void drawRuler(Canvas c) {
@@ -801,6 +829,8 @@ final class BinderView extends View {
         if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?6:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             int item=(int)((x-TOOL_X)/TOOL_SIZE);
             if(item==0)toolsOpen=!toolsOpen;else if(item==5)rulerVisible=!rulerVisible;else drawingTool=item-1;
+            String[] labels={toolsOpen?"Alat tulis dibuka":"Alat tulis ditutup","Pensil dipilih","Pulpen dipilih","Marker dipilih","Penghapus dipilih",rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan"};
+            announceForAccessibility(labels[item]);
             if(!pageInkLoaded)android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan agar data tidak tertimpa.",android.widget.Toast.LENGTH_LONG).show();
             invalidate();performClick();return true;
         }
