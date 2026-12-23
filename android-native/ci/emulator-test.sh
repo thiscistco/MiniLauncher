@@ -12,8 +12,17 @@ print("::error::Android test APK build failed or timed out%0A" + text.replace("%
 PYLOG
   exit 1
 fi
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+install_apk() {
+  local apk="$1" output
+  if ! output=$(timeout 90s adb install -r "$apk" 2>&1); then
+    printf '::error::APK installation failed: %s — %s\n' "$apk" "${output//$'\n'/'%0A'}"
+    echo "::error::Available APKs: $(find app/build/outputs/apk -type f -name '*.apk' | tr '\n' ' ')"
+    exit 1
+  fi
+  echo "$output"
+}
+install_apk app/build/outputs/apk/debug/app-debug.apk
+install_apk app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 result=/tmp/minilauncher-instrumentation.log
 if ! timeout --signal=TERM --kill-after=30s 420s adb shell am instrument -w id.minilauncher.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee "$result"; then
   echo "::error::Android instrumentation command failed or timed out"
