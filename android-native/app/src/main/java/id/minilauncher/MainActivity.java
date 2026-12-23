@@ -32,7 +32,7 @@ public final class MainActivity extends Activity {
     private Button settingsButton;
     private Button inkColorButton;
     private android.widget.PopupWindow inkPalettePopup;
-    private final Button[] settingsPanelButtons=new Button[4];
+    private final Button[] settingsPanelButtons=new Button[5];
     private final Button[] insertPanelButtons=new Button[7];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
     private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
         search.setBackgroundColor(Color.TRANSPARENT);
         search.setPadding(0,0,0,0);
         search.setTextColor(Color.rgb(27,27,27));
-        search.setTypeface(Typeface.createFromAsset(getAssets(),"fonts/JustAnotherHand-Regular.ttf"));
+        search.setTypeface(LauncherFonts.load(this));
         search.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         search.setContentDescription("Cari aplikasi");
         search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
         settingsButton.setContentDescription("Pengaturan MiniLauncher");
         settingsButton.setOnClickListener(v->showLauncherSettings());
         root.addView(settingsButton,new FrameLayout.LayoutParams(1,1));
-        String[] settingsLabels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Tutup pengaturan"};
+        String[] settingsLabels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Tutup pengaturan","Pilih font"};
         for(int i=0;i<settingsPanelButtons.length;i++) {
             final int action=i;
             Button button=i<2?new SettingsSwitchButton(this):new Button(this);
@@ -89,7 +89,7 @@ public final class MainActivity extends Activity {
             button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(0);button.setMinimumHeight(0);
             button.setBackgroundColor(Color.TRANSPARENT);button.setContentDescription(settingsLabels[i]);
             button.setOnClickListener(v->performSettingsAction(action));button.setVisibility(View.INVISIBLE);
-            settingsPanelButtons[i]=button;root.addView(button,new FrameLayout.LayoutParams(1,1));
+            settingsPanelButtons[i]=button;if(i!=4)root.addView(button,new FrameLayout.LayoutParams(1,1));
         }
         inkColorButton=new Button(this);inkColorButton.setText("");inkColorButton.setPadding(0,0,0,0);
         inkColorButton.setMinWidth(0);inkColorButton.setMinimumWidth(0);inkColorButton.setMinHeight(0);inkColorButton.setMinimumHeight(0);
@@ -104,6 +104,7 @@ public final class MainActivity extends Activity {
             button.setOnClickListener(v->binder.performInsertAction(action));button.setVisibility(View.INVISIBLE);
             insertPanelButtons[i]=button;root.addView(button,new FrameLayout.LayoutParams(1,1));
         }
+        root.addView(settingsPanelButtons[4],new FrameLayout.LayoutParams(1,1));
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
@@ -241,9 +242,18 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this,"Pilih aplikasi layar utama melalui pengaturan perangkat",Toast.LENGTH_LONG).show();
             }
         } else if(which==1) showNotificationStatus();
+        else if(which==4) showFontChooser();
         else if(which==2) new AlertDialog.Builder(this).setTitle("MiniLauncher")
                 .setMessage("Versi uji native. Beberapa fitur dan kesesuaian tampilan masih dalam pengembangan.")
                 .setPositiveButton("Tutup",null).show();
+    }
+    private void showFontChooser() {
+        int current=LauncherFonts.selected(this);
+        new AlertDialog.Builder(this).setTitle("Pilih font")
+                .setSingleChoiceItems(LauncherFonts.NAMES,current,(dialog,choice)->{
+                    LauncherFonts.save(this,choice);binder.refreshFont();
+                    search.setTypeface(LauncherFonts.load(this));dialog.dismiss();
+                }).setNegativeButton("Batal",null).show();
     }
     @Override public void onBackPressed() {
         if(binder!=null && binder.isInsertPanelOpen()){binder.setInsertPanelOpen(false);return;}
@@ -331,9 +341,9 @@ public final class MainActivity extends Activity {
         float panelX=506.1f+10.2f, panelY=97.2f+3*9.5f;
         for(int i=0;i<settingsPanelButtons.length;i++) {
             FrameLayout.LayoutParams row;
-            if(i<3) {
+            if(i!=3) {
                 row=new FrameLayout.LayoutParams(Math.round(33*10.2f*sx),Math.round(2*9.5f*sy));
-                row.leftMargin=Math.round(panelX*sx);row.topMargin=Math.round((panelY+i*2*9.5f)*sy);
+                row.leftMargin=Math.round(panelX*sx);row.topMargin=Math.round((panelY+(i==4?3:i)*2*9.5f)*sy);
             } else {
                 row=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round(2*9.5f*sy));
                 row.leftMargin=Math.round((panelX+31*10.2f)*sx);row.topMargin=Math.round((panelY-2*9.5f)*sy);

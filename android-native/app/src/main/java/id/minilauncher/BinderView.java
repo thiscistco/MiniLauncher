@@ -48,7 +48,9 @@ final class BinderView extends View {
     private static final String[] WEEK = {"Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"};
     private static final String[] INITIAL_TABS = {"Jadwal", "Absen", "Jurnal", "Nilai", "Materi", "Soal"};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Typeface hand;
+    private Typeface hand;
+    private final Typeface defaultHand;
+    private int fontSelection;
     private final Calendar shown = Calendar.getInstance();
     private final List<String> tabLabels = new ArrayList<>();
     private final BinderStateStore stateStore;
@@ -98,7 +100,9 @@ final class BinderView extends View {
 
     BinderView(Context context) {
         super(context);
-        hand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
+        defaultHand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
+        fontSelection=LauncherFonts.selected(context);
+        hand = LauncherFonts.load(context);
         shown.set(Calendar.DAY_OF_MONTH, 1);
         Collections.addAll(tabLabels, INITIAL_TABS);
         stateStore=new BinderStateStore(context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE));
@@ -118,6 +122,7 @@ final class BinderView extends View {
     }
 
     boolean isHomePage() { return selectedTab<0; }
+    void refreshFont(){fontSelection=LauncherFonts.selected(getContext());hand=LauncherFonts.load(getContext());invalidate();}
     boolean isSettingsPanelOpen(){return settingsPanelOpen;}
     void setSettingsSwitchStates(boolean home,boolean notifications){
         if(launcherDefault!=home || notificationAccess!=notifications){launcherDefault=home;notificationAccess=notifications;invalidate();}
@@ -179,19 +184,30 @@ final class BinderView extends View {
                       boolean bold, Paint.Align align) {
         paint.setStyle(Paint.Style.FILL); paint.setColor(color); paint.setTypeface(hand);
         paint.setFakeBoldText(bold); paint.setTextSize(size); paint.setTextAlign(align);
+        fitHandwriting(value, size, bold);
         // Center the visible glyph ink, not just the font's line-height box.
         Rect ink=new Rect();
         paint.getTextBounds(value,0,value.length(),ink);
         c.drawText(value, x, midY - (ink.top + ink.bottom)/2f, paint);
-        paint.setFakeBoldText(false); paint.setTextAlign(Paint.Align.LEFT);
+        paint.setFakeBoldText(false); paint.setTextAlign(Paint.Align.LEFT);paint.setTextScaleX(1f);
+    }
+    // Keep wider handwriting within the same cells as the original font.
+    private void fitHandwriting(String value,float size,boolean bold) {
+        paint.setTextScaleX(1f);
+        if(fontSelection==0 || value.isEmpty())return;
+        paint.setTextSize(size*.8f);
+        float width=paint.measureText(value);
+        Paint reference=new Paint(paint);reference.setTypeface(defaultHand);reference.setTextSize(size);reference.setFakeBoldText(bold);
+        if(width>0)paint.setTextScaleX(Math.min(1f,reference.measureText(value)/width));
     }
     // Just Another Hand ships one weight; a small stroke approximates semibold.
     private void panelTitle(Canvas c,String value,float x,float midY) {
         paint.setStyle(Paint.Style.FILL_AND_STROKE);paint.setStrokeWidth(.18f);paint.setColor(INK);
         paint.setTypeface(hand);paint.setFakeBoldText(false);paint.setTextSize(18);paint.setTextAlign(Paint.Align.LEFT);
+        fitHandwriting(value,18,false);
         Rect bounds=new Rect();paint.getTextBounds(value,0,value.length(),bounds);
         c.drawText(value,x,midY-(bounds.top+bounds.bottom)/2f,paint);
-        paint.setStyle(Paint.Style.FILL);
+        paint.setStyle(Paint.Style.FILL);paint.setTextScaleX(1f);
     }
     private void grid(Canvas c, float left) {
         for (int i=0; i<=36; i++) line(c, left+i*CX, GY, left+i*CX, GY+45*CY,
@@ -622,11 +638,11 @@ final class BinderView extends View {
         return -1;
     }
     private void drawSettingsPanel(Canvas c) {
-        float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+3*SETTINGS_ROW_HEIGHT;
+        float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+4*SETTINGS_ROW_HEIGHT;
         text(c,"Pengaturan",left+3,top-CY,18,INK,true,Paint.Align.LEFT);
         text(c,"×",right-CX,top-CY,17,INK,false,Paint.Align.CENTER);
         fill(c,left,top,right,bottom,PAPER);raised(c,left,top,right,bottom);
-        String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher"};
+        String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Font: "+LauncherFonts.name(getContext())};
         for(int i=0;i<labels.length;i++) {
             if(i>0)line(c,left,top+i*SETTINGS_ROW_HEIGHT,right,top+i*SETTINGS_ROW_HEIGHT,INK,1);
             float mid=top+(i+.5f)*SETTINGS_ROW_HEIGHT;
@@ -653,8 +669,10 @@ final class BinderView extends View {
     private int settingsPanelHit(float x,float y){
         if(!settingsPanelOpen)return -1;
         if(x>=SETTINGS_X+SETTINGS_WIDTH-2*CX && x<=SETTINGS_X+SETTINGS_WIDTH && y>=SETTINGS_Y-2*CY && y<SETTINGS_Y)return 3;
-        if(x>=SETTINGS_X&&x<=SETTINGS_X+SETTINGS_WIDTH&&y>=SETTINGS_Y&&y<SETTINGS_Y+3*SETTINGS_ROW_HEIGHT)
-            return Math.min(2,(int)((y-SETTINGS_Y)/SETTINGS_ROW_HEIGHT));
+        if(x>=SETTINGS_X&&x<=SETTINGS_X+SETTINGS_WIDTH&&y>=SETTINGS_Y&&y<SETTINGS_Y+4*SETTINGS_ROW_HEIGHT) {
+            int row=(int)((y-SETTINGS_Y)/SETTINGS_ROW_HEIGHT);
+            return row==3?4:row;
+        }
         return -1;
     }
     private void drawPageObjects(Canvas c) {

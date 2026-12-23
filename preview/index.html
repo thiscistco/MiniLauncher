@@ -6,6 +6,8 @@
   <meta name="color-scheme" content="light">
   <title>Konsep Homescreen Binder</title>
   <style>
+    @font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand-Regular.ttf") format("truetype"); font-display: swap; }
+    @font-face { font-family: "Kalam"; src: url("fonts/Kalam-Regular.ttf") format("truetype"); font-display: swap; }
     @font-face {
       font-family: "Just Another Hand";
       src: url("fonts/JustAnotherHand-Regular.ttf") format("truetype");
@@ -210,7 +212,7 @@
       position: absolute;
       inset: 0;
       color: #3c4036;
-      font-family: "Just Another Hand", "Segoe Print", cursive;
+      font-family: var(--launcher-font, "Just Another Hand"), cursive;
     }
     .binder::before {
       content: "";
@@ -354,7 +356,7 @@
       padding: 0 0 0 35%;
       background: #f2ece5;
       color: #514b45;
-      font: 2cqw "Just Another Hand", cursive;
+      font: 2cqw var(--launcher-font, "Just Another Hand"), cursive;
       cursor: pointer;
       box-shadow: 1px 2px 4px #53483b55;
     }
@@ -380,7 +382,7 @@
     .tab {
       background: var(--tab-color) !important;
       color: var(--tab-ink) !important;
-      font-family: "Just Another Hand", cursive;
+      font-family: var(--launcher-font, "Just Another Hand"), cursive;
       cursor: pointer;
     }
     .tab:focus-visible { outline: 2px solid #1b1b1b; outline-offset: 2px; }
@@ -435,7 +437,7 @@
 
     /* Compact two-line notebook header and sticker-style outline box. */
     .page::before { top: 12%; }
-    .notebook-header { height: 5cqw; display: flex; align-items: flex-end; gap: 1.2cqw; font: 1.05cqw "Just Another Hand", cursive; }
+    .notebook-header { height: 5cqw; display: flex; align-items: flex-end; gap: 1.2cqw; font: 1.05cqw var(--launcher-font, "Just Another Hand"), cursive; }
     .header-lines { width: 59%; }
     .header-lines > div { height: 2cqw; display: flex; align-items: center; border-bottom: 1px solid currentColor; }
     .clock { margin: 0; gap: .7cqw; }
@@ -566,7 +568,7 @@
     .page--left .header-lines { width: 66%; }
     .page--left .header-box { flex: 1; }
 
-    .calendar { position: absolute; top: 17%; left: 4%; width: 92%; color: var(--sheet-ink); font-family: "Just Another Hand", cursive; }
+    .calendar { position: absolute; top: 17%; left: 4%; width: 92%; color: var(--sheet-ink); font-family: var(--launcher-font, "Just Another Hand"), cursive; }
     .calendar-heading { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid currentColor; padding: 0 .4cqw .3cqw; font-size: 1.7cqw; }
     .calendar-heading strong { font-size: 1.55cqw; font-weight: 400; }
     .calendar table { width: 100%; border-collapse: collapse; text-align: center; font-size: 1.5cqw; }
@@ -709,7 +711,7 @@
 
     .holiday-icon { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font: 1.6cqw/1 system-ui, sans-serif; color: #9b4945; opacity: .25; pointer-events: none; }
     .national-holiday .calendar-label { position: relative; z-index: 1; }
-    .holiday-key { display: flex; flex-direction: column; gap: .25cqw; margin-top: .6cqw; color: #9b4945; font: 1.15cqw/1.1 "Just Another Hand", cursive; }
+    .holiday-key { display: flex; flex-direction: column; gap: .25cqw; margin-top: .6cqw; color: #9b4945; font: 1.15cqw/1.1 var(--launcher-font, "Just Another Hand"), cursive; }
     .holiday-key:empty { display: none; }
 
     .month-nav { display: flex; align-items: center; gap: .35cqw; }
@@ -827,7 +829,7 @@
       align-items: stretch;
       justify-content: flex-start;
       color: var(--sheet-ink);
-      font: 1.9cqw/1 "Just Another Hand", cursive;
+      font: 1.9cqw/1 var(--launcher-font, "Just Another Hand"), cursive;
     }
     .digital-clock > span {
       height: 2.3cqw;
@@ -896,7 +898,7 @@
     }
 
     .clock-slots td { display: grid; place-items: center; color: var(--sheet-ink); }
-    .clock-value { display: grid; width: 100%; height: 100%; place-items: center; text-align: center; font: 700 1.5cqw/1 "Just Another Hand", cursive; transform: translateY(.25cqw); }
+    .clock-value { display: grid; width: 100%; height: 100%; place-items: center; text-align: center; font: 700 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; transform: translateY(.25cqw); }
 
     /* Table strokes start at each track edge and are 1px wide. Their centers,
        and hence the centers between them, are half a stroke past the track edge. */
@@ -918,7 +920,7 @@
       background: var(--sheet);
       color: var(--sheet-ink);
       box-shadow: 0 .3cqw .8cqw #00000033;
-      font: 1.4cqw/1.1 "Just Another Hand", cursive;
+      font: 1.4cqw/1.1 var(--launcher-font, "Just Another Hand"), cursive;
     }
     .holiday-popup[hidden] { display: none; }
     .holiday-popup-date { font-size: 1.5cqw; }
@@ -1036,7 +1038,7 @@
       left: calc(50% + calc(5.5 * var(--grid-cell)) - .1px);
       width: calc(12 * var(--grid-cell)); /* Twelve grid columns. */
       color: var(--sheet-ink);
-      font-family: "Just Another Hand", cursive;
+      font-family: var(--launcher-font, "Just Another Hand"), cursive;
     }
     .weather h2 { display: flex; align-items: center; height: var(--grid-row); margin: 0; padding-left: .5cqw; font-size: 1.9cqw; font-weight: 700; line-height: 1; transform: translateY(.16cqw); }
     .weather-body { display: flex; flex-direction: column; align-items: center; padding-top: .6cqw; text-align: center; }
@@ -1060,28 +1062,28 @@
     .weather-extra-rows { position: relative; display: grid; grid-template-rows: repeat(3, 1fr); height: calc(6 * var(--grid-cell)); }
     .weather-extra-rows::after { content: ""; position: absolute; inset: 0 -1px -1px 0; border: 1px solid var(--sheet-ink); pointer-events: none; }
     .weather-extra-row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; }
-    .daily-text { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; white-space: nowrap; font: 1.45cqw/1 "Just Another Hand", cursive; }
+    .daily-text { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; white-space: nowrap; font: 1.45cqw/1 var(--launcher-font, "Just Another Hand"), cursive; }
     .daily-text .ink-text { transform: translate(var(--forecast-ink-x, 0px), var(--forecast-ink-y, 0px)); }
     .weather-extra-row + .weather-extra-row::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--sheet-ink); pointer-events: none; }
     .weather-column { position: relative; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-width: 0; }
     /* Draw separators without consuming any of the 4-grid-wide cell. */
     .weather-column + .weather-column::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--sheet-ink); pointer-events: none; }
     .forecast-time, .forecast-icon-slot { position: relative; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; }
-    .forecast-time { font: 1.35cqw/1 "Just Another Hand", cursive; white-space: nowrap; }
+    .forecast-time { font: 1.35cqw/1 var(--launcher-font, "Just Another Hand"), cursive; white-space: nowrap; }
     .forecast-time .ink-text { transform: translate(var(--forecast-ink-x, 0px), var(--forecast-ink-y, 0px)); }
     .forecast-icon { width: 1.8cqw; height: 1.8cqw; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transform: translate(.5px, .5px); }
     .forecast-icon[hidden] { display: none; }
-    .forecast-icon-slot .forecast-placeholder { font: 1.35cqw/1 "Just Another Hand", cursive; }
+    .forecast-icon-slot .forecast-placeholder { font: 1.35cqw/1 var(--launcher-font, "Just Another Hand"), cursive; }
 
     .weather-body { padding-top: .2cqw; }
     .weather-body svg { width: 3.3cqw; height: 3.3cqw; }
     .weather-body strong { font-size: 2.5cqw; }
     .weather-body span { font-size: 1.15cqw; }
     .weather-body small { margin-top: .15cqw; font-size: .7cqw; }
-    .weather-refresh { position: relative; z-index: 1; margin-top: .2cqw; padding: .1cqw .35cqw; border: 1px solid currentColor; background: var(--sheet); color: var(--sheet-ink); font: 1cqw/1.1 "Just Another Hand", cursive; cursor: pointer; }
+    .weather-refresh { position: relative; z-index: 1; margin-top: .2cqw; padding: .1cqw .35cqw; border: 1px solid currentColor; background: var(--sheet); color: var(--sheet-ink); font: 1cqw/1.1 var(--launcher-font, "Just Another Hand"), cursive; cursor: pointer; }
     .weather-refresh:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: 2px; }
     .weather-refresh:disabled { opacity: .6; cursor: wait; }
-    .weather-body .weather-city { font: 1.15cqw/1 "Just Another Hand", cursive; white-space: nowrap; }
+    .weather-body .weather-city { font: 1.15cqw/1 var(--launcher-font, "Just Another Hand"), cursive; white-space: nowrap; }
     .weather-status:empty { display: none; }
     .weather-refresh {
       position: absolute;
@@ -1250,10 +1252,10 @@
     .app-search-button { position: relative; z-index: 1; display: grid; place-items: center; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; color: var(--sheet-ink); cursor: pointer; }
     .app-search-button svg { width: 1.6cqw; height: 1.6cqw; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: translate(.5px, .5px); }
     .app-search-entry { position: relative; min-width: 0; height: 100%; }
-    .app-search-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; appearance: none; background: transparent; color: var(--sheet-ink); text-align: left; font: 1.5cqw/1 "Just Another Hand", cursive; }
+    .app-search-input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; outline: 0; appearance: none; background: transparent; color: var(--sheet-ink); text-align: left; font: 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; }
     .app-search-input::-webkit-search-cancel-button { display: none; }
     .app-search:focus-within { outline: 1px solid var(--sheet-ink); outline-offset: 1px; }
-    .app-search-status { position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: var(--grid-row); display: grid; place-items: center; font: 1.2cqw/1 "Just Another Hand", cursive; text-align: center; }
+    .app-search-status { position: absolute; left: 0; right: 0; bottom: calc(100% + 1px); height: var(--grid-row); display: grid; place-items: center; font: 1.2cqw/1 var(--launcher-font, "Just Another Hand"), cursive; text-align: center; }
     .app-search-status[hidden] { display: none; }
     /* Each divider has the same page-shaped edge: only its bottom edge and
        rounded outside corner are exposed below the sheet above it. */
@@ -1376,7 +1378,7 @@
       border-radius: 0 1cqw 1cqw 0;
       box-shadow: 0 1px 1px #0001;
       color: #1b1b1b;
-      font: 1.55cqw/1 "Just Another Hand", cursive;
+      font: 1.55cqw/1 var(--launcher-font, "Just Another Hand"), cursive;
       writing-mode: vertical-rl;
     }
     /* During a turn the top divider must remain one continuous shape with
@@ -1437,7 +1439,7 @@
       transform: translate(var(--settings-x, 0px), var(--settings-y, 0px)); color: var(--sheet-ink); }
     .launcher-settings-panel[hidden] { display: none; }
     .settings-heading { height: var(--grid-row); position: relative; display: flex; align-items: center;
-      padding-left: .5cqw; font: 700 1.9cqw/1 "Just Another Hand", cursive; transform: translateY(.16cqw); }
+      padding-left: .5cqw; font: 700 1.9cqw/1 var(--launcher-font, "Just Another Hand"), cursive; transform: translateY(.16cqw); }
     .settings-close { position: absolute; right: 0; top: 0; height: 100%; width: calc(2 * var(--grid-cell));
       padding: 0; border: 0; background: transparent; color: inherit; font: 1.8cqw/1 sans-serif; cursor: pointer; }
     .settings-panel-box { position: relative; width: 100%; background: var(--sheet); border: 1px solid var(--sheet-ink); }
@@ -1451,9 +1453,11 @@
         repeating-linear-gradient(225deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
         repeating-linear-gradient(45deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
       clip-path: polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
-    .settings-actions { display: grid; grid-template-rows: repeat(3, var(--grid-row)); }
+    .settings-actions { display: grid; grid-template-rows: repeat(4, var(--grid-row)); }
+    .font-setting { font: 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; display:flex; align-items:center; justify-content:space-between; padding:0 .5cqw; border-top:1px solid var(--sheet-ink); }
+    .font-setting select { font:inherit; max-width:70%; color:inherit; background:var(--sheet); border:0; }
     .settings-actions button { display: flex; align-items: center; min-width: 0; padding: 0 .5cqw;
-      border: 0; background: transparent; color: inherit; text-align: left; font: 1.5cqw/1 "Just Another Hand", cursive; cursor: pointer; }
+      border: 0; background: transparent; color: inherit; text-align: left; font: 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; cursor: pointer; }
     .settings-actions button + button { background: linear-gradient(var(--sheet-ink), var(--sheet-ink)) top / 100% 1px no-repeat; }
     .settings-actions [role="switch"] { justify-content: space-between; }
     .settings-switch-icon { display: block; flex: none; width: calc(2.6 * var(--grid-cell));
@@ -1496,6 +1500,20 @@
     .digital-clock > span, .calendar-title > span, .weather h2 {
       font-weight: 600; font-synthesis: none; -webkit-text-stroke: .18px currentColor;
     }
+    /* The alternative fonts are wider and taller than the original. */
+    .binder[data-font="Patrick Hand"] .calendar-title > span,
+    .binder[data-font="Patrick Hand"] .calendar-heading > strong { font-size: 1.25cqw; }
+    .binder[data-font="Kalam"] .calendar-title > span,
+    .binder[data-font="Kalam"] .calendar-heading > strong { font-size: 1.05cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .header-lines--datetime > div > span { font-size: 1.2cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .calendar th .calendar-label { font-size: 1.1cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .calendar td .calendar-label { font-size: .95cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .weather-body span,
+    .binder[data-font]:not([data-font="Just Another Hand"]) .daily-text,
+    .binder[data-font]:not([data-font="Just Another Hand"]) .forecast-time { font-size: 1.05cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .weather-body .weather-city { font-size: .8cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .font-setting,
+    .binder[data-font]:not([data-font="Just Another Hand"]) .settings-actions button { font-size: 1.15cqw; }
     /* A light hatched cell replaces the previous ring around today's date. */
     /* Fine graphite strokes, with a subtle grain rather than a solid fill. */
     .calendar td.is-past, .calendar td[aria-current="date"] {
@@ -1618,6 +1636,7 @@
                 <button type="button" data-setting="home" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Aplikasi layar utama</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-home"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-home)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="notifications" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Notifikasi</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-notifications"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-notifications)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="about">Tentang MiniLauncher</button>
+                <label class="font-setting">Font <select aria-label="Pilih font"><option>Just Another Hand</option><option>Patrick Hand</option><option>Kalam</option></select></label>
               </div></div>
               <span id="settings-simulation-note" class="settings-simulation-note">Simulasi pratinjau saja; ubah pilihan melalui pengaturan perangkat di aplikasi Android.</span>
             </section>
@@ -1661,7 +1680,7 @@
       <article class="spec-card">
         <h2>03 · Font &amp; gaya visual</h2>
         <dl>
-          <div><dt>Font utama</dt><dd>Just Another Hand, berkas lokal <code>preview/fonts/JustAnotherHand-Regular.ttf</code>; lisensi Apache 2.0 disertakan di folder yang sama.</dd></div>
+          <div><dt>Font utama</dt><dd>Just Another Hand, Patrick Hand, dan Kalam tersedia secara lokal; lisensi disertakan di folder font.</dd></div>
           <div><dt>Judul jam &amp; kalender</dt><dd>1,9 cqw, tebal; diletakkan di atas masing-masing komponen.</dd></div>
           <div><dt>Angka</dt><dd>Jam 1,5 cqw tebal; tanggal biasa 1,2 cqw. Tanggal dengan penanda 0,9 cqw dan tebal.</dd></div>
           <div><dt>Tab</dt><dd>Label 1,55 cqw normal, orientasi vertikal, hitam; outline hitam tipis dengan sisi yang menyentuh kertas terbuka.</dd></div>
@@ -1777,6 +1796,22 @@
     settingsPanel.querySelectorAll('[role="switch"]').forEach(button => button.addEventListener('click', () => {
       button.setAttribute('aria-checked', String(button.getAttribute('aria-checked') !== 'true'));
     }));
+    const fontSelect=settingsPanel.querySelector('.font-setting select');
+    const fontNames=['Just Another Hand','Patrick Hand','Kalam'];
+    function applyLauncherFont(name) {
+      if (!fontNames.includes(name)) name=fontNames[0];
+      fontSelect.value=name;
+      document.querySelector('.binder').style.setProperty('--launcher-font', `"${name}"`);
+      document.querySelector('.binder').dataset.font=name;
+      document.fonts.load(`16px "${name}"`).then(()=>{inkBoundsCache.clear();alignPreview();});
+    }
+    let savedFont; try {savedFont=localStorage.getItem('minilauncher-font');} catch (_) {}
+    fontSelect.addEventListener('change',()=>{
+      try {localStorage.setItem('minilauncher-font',fontSelect.value);} catch (_) {}
+      applyLauncherFont(fontSelect.value);
+    });
+    // Run after the ink measurement cache has been initialized.
+    requestAnimationFrame(()=>applyLauncherFont(savedFont));
     settingsPanel.querySelector('[data-setting="about"]').addEventListener('click', () => {
       alert('MiniLauncher masih dalam pengembangan; ini adalah pratinjau desain.');
     });
