@@ -387,7 +387,10 @@ final class BinderView extends View {
     }
     private void clock(Canvas c,Calendar now) {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
-        text(c,"Jam",x+3,y-CY,18,INK,true,Paint.Align.LEFT); raised(c,x,y,x+w,y+h);
+        fill(c,x,y-2*CY,x+w,y+h,PAPER);
+        fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
+        raised(c,x,y-2*CY,x+w,y+h);line(c,x,y,x+w,y,INK,1);
+        text(c,"Jam",x+3,y-CY,18,INK,true,Paint.Align.LEFT);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
         String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","","",""};
         for(int i=0;i<7;i++) text(c,v[i],x+(i*3+1.5f)*CX,y+CY,15,INK,true,Paint.Align.CENTER);
@@ -439,6 +442,9 @@ final class BinderView extends View {
     }
     private void calendar(Canvas c, Calendar now) {
         float x=GX+CX, head=GY+6*CY, y=GY+8*CY, w=21*CX, row=2*CY;
+        fill(c,x,head,x+w,y+7*row,PAPER);
+        fill(c,x,head,x+w,y,0xffe4e4e4);
+        raised(c,x,head,x+w,y+7*row);line(c,x,y,x+w,y,INK,1);
         text(c,"Kalender",x+3,head+CY,18,INK,true,Paint.Align.LEFT);
         text(c,"‹",x+6*CX,head+CY,20,INK,true,Paint.Align.CENTER);
         text(c,"•",x+8*CX,head+CY,14,INK,true,Paint.Align.CENTER);
@@ -446,7 +452,6 @@ final class BinderView extends View {
         String month=new DateFormatSymbols(ID).getMonths()[shown.get(Calendar.MONTH)];
         if(!month.isEmpty()) month=month.substring(0,1).toUpperCase(ID)+month.substring(1);
         text(c,month+" "+shown.get(Calendar.YEAR),x+w-3,head+CY,17,INK,true,Paint.Align.RIGHT);
-        raised(c,x,y,x+w,y+7*row);
         for(int i=1;i<7;i++)line(c,x+i*3*CX,y,x+i*3*CX,y+7*row,INK,1);
         for(int i=1;i<7;i++)line(c,x,y+i*row,x+w,y+i*row,INK,1);
         for(int i=0;i<7;i++) text(c,WEEK[i],x+(i*3+1.5f)*CX,y+CY,15,i>=5?RED:INK,true,Paint.Align.CENTER);
@@ -493,9 +498,11 @@ final class BinderView extends View {
     }
     private void weather(Canvas c) {
         float x=GX+23*CX,y=GY+3*CY,w=12*CX, row=2*CY;
-        text(c,"Cuaca",x+3,y-CY,18,INK,true,Paint.Align.LEFT);
         float main=9*CY, end=y+main+10*CY;
-        raised(c,x,y,x+w,end);
+        fill(c,x,y-2*CY,x+w,end,PAPER);
+        fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
+        raised(c,x,y-2*CY,x+w,end);line(c,x,y,x+w,y,INK,1);
+        text(c,"Cuaca",x+3,y-CY,18,INK,true,Paint.Align.LEFT);
         line(c,x,y+main,x+w,y+main,INK,1);
         text(c,"↻",x+w-CX,y+CY,15,INK,false,Paint.Align.CENTER);
         WeatherClient.Snapshot data=weatherData;

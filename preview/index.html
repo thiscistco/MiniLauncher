@@ -1467,6 +1467,27 @@
     .settings-simulation-note { position: absolute; width: 1px; height: 1px; overflow: hidden;
       clip-path: inset(50%); white-space: nowrap; }
     .settings-actions button:focus-visible, .settings-close:focus-visible { outline: 1px dashed var(--sheet-ink); outline-offset: -2px; }
+    /* One raised card surrounds each title and its contents. */
+    .digital-clock, .calendar, .weather {
+      background: linear-gradient(to bottom, #e4e4e4 0 var(--grid-row), var(--sheet) var(--grid-row));
+    }
+    .digital-clock { height: calc(2 * var(--grid-row)); }
+    .digital-clock::before, .calendar::before, .weather::before {
+      content: ""; position: absolute; inset: 0 -1px -1px 0;
+      border: 1px solid var(--sheet-ink); pointer-events: none; z-index: 3;
+    }
+    .digital-clock::after, .calendar::after, .weather::after {
+      content: ""; position: absolute; inset: 0 -2.5px -2.5px 0; pointer-events: none; z-index: 3;
+      background:
+        linear-gradient(var(--sheet-ink), var(--sheet-ink)) right / .5px 100% no-repeat,
+        linear-gradient(var(--sheet-ink), var(--sheet-ink)) bottom / 100% .5px no-repeat,
+        linear-gradient(45deg, transparent calc(50% - .25px), var(--sheet-ink) calc(50% - .25px) calc(50% + .25px), transparent calc(50% + .25px)) top right / 1.5px 1.5px no-repeat,
+        linear-gradient(45deg, transparent calc(50% - .25px), var(--sheet-ink) calc(50% - .25px) calc(50% + .25px), transparent calc(50% + .25px)) bottom left / 1.5px 1.5px no-repeat,
+        repeating-linear-gradient(225deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
+        repeating-linear-gradient(45deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
+      clip-path: polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px));
+    }
+    .clock-slots::before, .calendar table::before, .weather-surface::after { display: none; }
     /* The label alone sits slightly higher; its colon remains aligned. */
     .header-lines--datetime > div:first-child .field-label { transform: translateY(calc(var(--ink-shift, 0px) - 1px)); }
     .header-lines--datetime > div:first-child .field-label::after { transform: translateY(1px); }
