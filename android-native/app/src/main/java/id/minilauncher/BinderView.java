@@ -46,7 +46,7 @@ final class BinderView extends View {
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
     private static final Locale ID = new Locale("id", "ID");
     private static final String[] WEEK = {"Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"};
-    private static final String[] INITIAL_TABS = {"Jadwal", "Absen", "Jurnal", "Nilai", "Materi", "Soal"};
+    private static final String[] INITIAL_TABS = {"Absen", "Jurnal", "Nilai", "Materi", "Soal"};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Typeface hand;
     private final Typeface defaultHand;
@@ -409,6 +409,21 @@ final class BinderView extends View {
                     popupText=null;invalidate();
                 }).show();
     }
+    // Five teaching days and two distinct rows of 12 empty time slots.
+    private void teachingSchedule(Canvas c) {
+        float left=GX+CX, top=GY+24*CY, width=34*CX, height=14*CY;
+        float labels=4*CX, column=30*CX/12f, row=2*CY;
+        fill(c,left,top,left+width,top+height,PAPER);
+        raised(c,left,top,left+width,top+height);
+        for(int i=0;i<12;i++)line(c,left+labels+i*column,top,left+labels+i*column,top+height,INK,1);
+        for(int i=1;i<7;i++)line(c,left,top+i*row,left+width,top+i*row,INK,1);
+        String[] days={"Senin","Selasa","Rabu","Kamis","Jumat"};
+        for(int i=0;i<days.length;i++)text(c,days[i],left+labels/2,top+(i+1.5f)*row,12,INK,false,Paint.Align.CENTER);
+        text(c,"Waktu",left+labels/2,top+.35f*row,9,INK,false,Paint.Align.CENTER);
+        text(c,"Sen–Kam",left+labels/2,top+.70f*row,9,INK,false,Paint.Align.CENTER);
+        text(c,"Waktu",left+labels/2,top+6.35f*row,9,INK,false,Paint.Align.CENTER);
+        text(c,"Jumat",left+labels/2,top+6.70f*row,9,INK,false,Paint.Align.CENTER);
+    }
     private void clock(Canvas c,Calendar now) {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
         fill(c,x,y-2*CY,x+w,y+h,PAPER);
@@ -591,7 +606,7 @@ final class BinderView extends View {
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
-        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
+        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);teachingSchedule(canvas);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
         if(settingsPanelOpen)drawSettingsPanel(canvas);
         if(insertPanelOpen && selectedTab<0)drawInsertPanel(canvas);
         text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);

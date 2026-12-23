@@ -24,7 +24,7 @@ public final class TabStackLayoutTest {
         Method layout=BinderView.class.getDeclaredMethod("layoutTabBounds");layout.setAccessible(true);
         Method hit=BinderView.class.getDeclaredMethod("hitTab",float.class,float.class);hit.setAccessible(true);
         @SuppressWarnings("unchecked") List<String> labels=(List<String>)labelsField.get(view);
-        for(int count=6;count<=9;count++) {
+        for(int count=5;count<=8;count++) {
             while(labels.size()<count)labels.add("Tab");
             selected.setInt(view,-1);layout.invoke(view);
             @SuppressWarnings("unchecked") List<RectF> right=(List<RectF>)boundsField.get(view);

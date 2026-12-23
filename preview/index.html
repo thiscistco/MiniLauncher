@@ -1330,7 +1330,8 @@
     /* Beranda owns the clock, calendar and weather; other tab pages are blank. */
     .page--left.is-tab-page .digital-clock,
     .page--left.is-tab-page .calendar,
-    .page--left.is-tab-page .weather { visibility: hidden; pointer-events: none; }
+    .page--left.is-tab-page .weather,
+    .page--left.is-tab-page .teaching-schedule { visibility: hidden; pointer-events: none; }
     /* The top divider shares the page's upper edge and outer corner. */
     .tabs .tab-home::before { left: -1cqw; border-top-right-radius: 1cqw; }
     /* A turned divider keeps its original slot while appearing beside the left page. */
@@ -1519,6 +1520,25 @@
     .binder[data-font]:not([data-font="Just Another Hand"]) .weather-body .weather-city { font-size: .8cqw; }
     .binder[data-font]:not([data-font="Just Another Hand"]) .font-setting,
     .binder[data-font]:not([data-font="Just Another Hand"]) .settings-actions button { font-size: 1.15cqw; }
+    /* Empty timetable: twelve periods and five weekdays, plus two time rows. */
+    .teaching-schedule { position:absolute; left:calc(50% - min(165px, 18.975cqw) - .75px);
+      top:calc(7% + 24 * var(--grid-cell)); width:calc(34 * var(--grid-cell));
+      transform:translate(var(--component-x, 0px),var(--component-y, 0px));
+      background:var(--sheet); color:var(--sheet-ink); }
+    .teaching-schedule table { width:100%; border-collapse:collapse; table-layout:fixed; border:1px solid var(--sheet-ink); }
+    .teaching-schedule col:first-child { width:calc(4 * var(--grid-cell)); }
+    .teaching-schedule tr { height:var(--grid-row); }
+    .teaching-schedule th, .teaching-schedule td { border:1px solid var(--sheet-ink); padding:0; text-align:center; }
+    .teaching-schedule th { font:400 1.15cqw/1 var(--launcher-font, "Just Another Hand"), cursive; }
+    .teaching-schedule .time-label { font-size:.85cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .teaching-schedule th { font-size:.85cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .teaching-schedule .time-label { font-size:.68cqw; }
+    .teaching-schedule::after { content:""; position:absolute; inset:0 -2.5px -2.5px 0; pointer-events:none;
+      background:linear-gradient(var(--sheet-ink),var(--sheet-ink)) right / .5px 100% no-repeat,
+        linear-gradient(var(--sheet-ink),var(--sheet-ink)) bottom / 100% .5px no-repeat,
+        repeating-linear-gradient(225deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
+        repeating-linear-gradient(45deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
+      clip-path:polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
     /* A light hatched cell replaces the previous ring around today's date. */
     /* Fine graphite strokes, with a subtle grain rather than a solid fill. */
     .calendar td.is-past, .calendar td[aria-current="date"] {
@@ -1555,7 +1575,7 @@
           <div class="binder-paper binder-paper--left" aria-hidden="true"></div>
           <div class="binder-paper binder-paper--right" aria-hidden="true"></div>
           <span class="home-tab-anchor" aria-hidden="true"></span>
-          <div class="tabs" aria-label="Tab aplikasi bawaan"><span class="tab-home-spacer" aria-hidden="true"></span><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jadwal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Absen</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jurnal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Nilai</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Materi</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Soal</span></button><button class="tab-add" type="button" aria-label="Tambah tab contoh" title="Tambah tab contoh"><span class="tab-add-icon" aria-hidden="true">+</span></button></div>
+          <div class="tabs" aria-label="Tab aplikasi bawaan"><span class="tab-home-spacer" aria-hidden="true"></span><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Absen</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Jurnal</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Nilai</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Materi</span></button><button class="tab" type="button" aria-pressed="false" data-color="#f2f2f2" data-fold="#dedede" data-ink="#1b1b1b" data-grid="#80808055" style="--tab-color:#f2f2f2;--tab-ink:#1b1b1b"><span class="tab-label">Soal</span></button><button class="tab-add" type="button" aria-label="Tambah tab contoh" title="Tambah tab contoh"><span class="tab-add-icon" aria-hidden="true">+</span></button></div>
           <section class="page page--left" aria-label="Halaman kiri homescreen">
             <div class="notebook-header">
               <div class="header-lines header-lines--datetime"><div><span class="field-label">Waktu</span><span id="device-time">09.41</span></div><div><span class="field-label">Hari/Tanggal</span><span id="device-date">Senin, 15 Desember</span></div></div>
@@ -1576,6 +1596,9 @@
               <div class="weather-columns" aria-label="Prakiraan tiga jam selanjutnya di Rembang"><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div></div>
               <div class="weather-extra-rows" role="group" aria-label="Prakiraan cuaca harian Rembang"><div class="weather-extra-row" role="group" aria-label="Hari ini, prakiraan belum tersedia"><span class="daily-text daily-label">Hari ini</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Besok, prakiraan belum tersedia"><span class="daily-text daily-label">Besok</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Lusa, prakiraan belum tersedia"><span class="daily-text daily-label">Lusa</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div></div>
               </div>
+            </section>
+            <section class="teaching-schedule" aria-label="Jadwal mengajar kosong, Senin sampai Jumat">
+              <table aria-label="Jadwal mengajar, 12 slot waktu"><colgroup><col><col span="12"></colgroup><tbody><tr><th scope="row" class="time-label">Waktu<br>Sen–Kam</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Senin</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Selasa</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Rabu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Kamis</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Jumat</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row" class="time-label">Waktu<br>Jumat</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
             </section>
             <div class="digital-clock" aria-label="Area jam digital">
               <span>JAM</span>
@@ -1668,7 +1691,7 @@
           <div><dt>Bingkai &amp; kamera</dt><dd>Frame spruce green, bezel hitam, dan punch-hole 20 × 20 px CSS di sudut kiri atas layar aktif.</dd></div>
           <div><dt>Tab tambahan</dt><dd>Pilih tab tambahan, lalu ubah teks CATATAN untuk mengganti namanya. Tekan × pada tab untuk menghapusnya. Perubahan hanya berlaku selama preview terbuka.</dd></div>
           <div><dt>Pencarian aplikasi</dt><dd>Kolom pencarian pada kolom grid 2, baris 43 adalah tampilan awal; pencarian aplikasi perangkat belum terhubung pada preview HTML.</dd></div>
-          <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Jadwal dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
+          <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Absen dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
           <div><dt>Area kerja</dt><dd>Konten ditempatkan di dalam grid; header, tab, dan nomor halaman berada di luarnya. Nomor ganjil rata kiri dan genap rata kanan.</dd></div>
         </dl>
       </article>
@@ -2037,7 +2060,7 @@
       // Inner grid lines are 0.5px wide and end at each grid-cell boundary.
       const originX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .25) * scaleX;
       const originY = pageRect.top + (parseFloat(grid.top) + topBorder - .25) * scaleY;
-      for (const [parentSelector, tableSelector, gridColumn, gridRow] of [['.digital-clock', '.clock-slots', 1, 3], ['.calendar', '.calendar table', 1, 8], ['.weather', '.weather-body', 23, 3]]) {
+      for (const [parentSelector, tableSelector, gridColumn, gridRow] of [['.digital-clock', '.clock-slots', 1, 3], ['.calendar', '.calendar table', 1, 8], ['.weather', '.weather-body', 23, 3], ['.teaching-schedule', '.teaching-schedule table', 1, 24]]) {
         const parent = document.querySelector(parentSelector);
         parent.style.setProperty('--component-x', '0px');
         parent.style.setProperty('--component-y', '0px');

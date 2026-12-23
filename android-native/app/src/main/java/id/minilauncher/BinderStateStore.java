@@ -39,11 +39,13 @@ final class BinderStateStore {
             int sequence=json.getInt("sequence");
             // Older installs had five built-ins, before Jadwal was inserted at index 0.
             int savedBuiltInCount=json.optInt("builtInCount",5);
-            if(savedBuiltInCount != builtInCount && !(savedBuiltInCount==5 && builtInCount==6))
+            if(savedBuiltInCount != builtInCount && !(savedBuiltInCount==5 && builtInCount==6) && !(savedBuiltInCount==6 && builtInCount==5))
                 return new State();
             if(selected< -1 || selected>=savedBuiltInCount+state.customTabs.size() || sequence<0)
                 return new State();
             if(selected>=0 && savedBuiltInCount==5 && builtInCount==6) selected++;
+            // The removed Jadwal page returns to Beranda; every other tab shifts left.
+            if(selected>=0 && savedBuiltInCount==6 && builtInCount==5) selected--;
             state.selected=selected;
             state.sequence=sequence;
             return state;

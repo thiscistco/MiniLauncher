@@ -51,4 +51,22 @@ public final class BinderStateStoreTest {
         } finally {prefs.edit().clear().commit();}
     }
 
+    @Test public void removingJadwalPreservesCustomTabsAndOtherSelections() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences prefs=context.getSharedPreferences("binder_state_remove_jadwal_test",Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try {
+            BinderStateStore store=new BinderStateStore(prefs);
+            for(int old=-1;old<=7;old++) {
+                prefs.edit().putString("state_v1","{\"builtInCount\":6,\"customTabs\":[\"Belajar\",\"Kerja\"],\"selected\":"+old+",\"sequence\":3}").commit();
+                BinderStateStore.State state=store.load(5);
+                assertEquals(old<=0?-1:old-1,state.selected);
+                assertEquals(Arrays.asList("Belajar","Kerja"),state.customTabs);
+                assertEquals(3,state.sequence);
+            }
+            store.save(Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal","Belajar","Kerja"),5,6,3);
+            assertEquals(6,store.load(5).selected);
+        } finally {prefs.edit().clear().commit();}
+    }
+
 }
