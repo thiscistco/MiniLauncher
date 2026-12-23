@@ -419,10 +419,8 @@ final class BinderView extends View {
         for(int i=1;i<7;i++)line(c,left,top+i*row,left+width,top+i*row,INK,1);
         String[] days={"Senin","Selasa","Rabu","Kamis","Jumat"};
         for(int i=0;i<days.length;i++)text(c,days[i],left+labels/2,top+(i+1.5f)*row,12,INK,false,Paint.Align.CENTER);
-        text(c,"Waktu",left+labels/2,top+.35f*row,9,INK,false,Paint.Align.CENTER);
-        text(c,"Sen–Kam",left+labels/2,top+.70f*row,9,INK,false,Paint.Align.CENTER);
-        text(c,"Waktu",left+labels/2,top+6.35f*row,9,INK,false,Paint.Align.CENTER);
-        text(c,"Jumat",left+labels/2,top+6.70f*row,9,INK,false,Paint.Align.CENTER);
+        text(c,"Waktu",left+labels/2,top+.5f*row,12,INK,false,Paint.Align.CENTER);
+        text(c,"Waktu",left+labels/2,top+6.5f*row,12,INK,false,Paint.Align.CENTER);
     }
     private void clock(Canvas c,Calendar now) {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
