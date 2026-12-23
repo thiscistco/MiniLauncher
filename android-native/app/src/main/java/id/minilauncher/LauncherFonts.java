@@ -5,8 +5,8 @@ import android.graphics.Typeface;
 
 /** Bundled, offline fonts; invalid saved choices fall back to the original. */
 final class LauncherFonts {
-    static final String[] NAMES={"Just Another Hand","Patrick Hand","Kalam"};
-    private static final String[] FILES={"JustAnotherHand-Regular.ttf","PatrickHand-Regular.ttf","Kalam-Regular.ttf"};
+    static final String[] NAMES={"Just Another Hand","Patrick Hand","Kalam","Indie Flower","Architects Daughter","Handlee","Shadows Into Light","Schoolbell"};
+    private static final String[] FILES={"JustAnotherHand-Regular.ttf","PatrickHand-Regular.ttf","Kalam-Regular.ttf","IndieFlower-Regular.ttf","ArchitectsDaughter-Regular.ttf","Handlee-Regular.ttf","ShadowsIntoLight.ttf","Schoolbell-Regular.ttf"};
     private static final String KEY="launcher_font";
     static int selected(Context context) {
         try {

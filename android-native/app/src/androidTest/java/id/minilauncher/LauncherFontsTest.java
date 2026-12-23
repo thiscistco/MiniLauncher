@@ -44,7 +44,7 @@ public final class LauncherFontsTest {
                     first.recycle();next.recycle();
                 });
                 scenario.recreate();
-                scenario.onActivity(activity->assertEquals("Kalam",LauncherFonts.name(activity)));
+                scenario.onActivity(activity->assertEquals("Schoolbell",LauncherFonts.name(activity)));
             }
         } finally {LauncherFonts.save(context,0);}
     }

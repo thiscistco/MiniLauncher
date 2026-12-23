@@ -6,6 +6,11 @@
   <meta name="color-scheme" content="light">
   <title>Konsep Homescreen Binder</title>
   <style>
+    @font-face { font-family: "Indie Flower"; src: url("fonts/IndieFlower-Regular.ttf") format("truetype"); font-display: swap; }
+    @font-face { font-family: "Architects Daughter"; src: url("fonts/ArchitectsDaughter-Regular.ttf") format("truetype"); font-display: swap; }
+    @font-face { font-family: "Handlee"; src: url("fonts/Handlee-Regular.ttf") format("truetype"); font-display: swap; }
+    @font-face { font-family: "Shadows Into Light"; src: url("fonts/ShadowsIntoLight.ttf") format("truetype"); font-display: swap; }
+    @font-face { font-family: "Schoolbell"; src: url("fonts/Schoolbell-Regular.ttf") format("truetype"); font-display: swap; }
     @font-face { font-family: "Patrick Hand"; src: url("fonts/PatrickHand-Regular.ttf") format("truetype"); font-display: swap; }
     @font-face { font-family: "Kalam"; src: url("fonts/Kalam-Regular.ttf") format("truetype"); font-display: swap; }
     @font-face {
@@ -1503,8 +1508,8 @@
     /* The alternative fonts are wider and taller than the original. */
     .binder[data-font="Patrick Hand"] .calendar-title > span,
     .binder[data-font="Patrick Hand"] .calendar-heading > strong { font-size: 1.25cqw; }
-    .binder[data-font="Kalam"] .calendar-title > span,
-    .binder[data-font="Kalam"] .calendar-heading > strong { font-size: 1.05cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]):not([data-font="Patrick Hand"]) .calendar-title > span,
+    .binder[data-font]:not([data-font="Just Another Hand"]):not([data-font="Patrick Hand"]) .calendar-heading > strong { font-size: 1.05cqw; }
     .binder[data-font]:not([data-font="Just Another Hand"]) .header-lines--datetime > div > span { font-size: 1.2cqw; }
     .binder[data-font]:not([data-font="Just Another Hand"]) .calendar th .calendar-label { font-size: 1.1cqw; }
     .binder[data-font]:not([data-font="Just Another Hand"]) .calendar td .calendar-label { font-size: .95cqw; }
@@ -1636,7 +1641,7 @@
                 <button type="button" data-setting="home" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Aplikasi layar utama</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-home"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-home)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="notifications" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Notifikasi</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-notifications"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-notifications)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="about">Tentang MiniLauncher</button>
-                <label class="font-setting">Font <select aria-label="Pilih font"><option>Just Another Hand</option><option>Patrick Hand</option><option>Kalam</option></select></label>
+                <label class="font-setting">Font <select aria-label="Pilih font"><option>Just Another Hand</option><option>Patrick Hand</option><option>Kalam</option><option>Indie Flower</option><option>Architects Daughter</option><option>Handlee</option><option>Shadows Into Light</option><option>Schoolbell</option></select></label>
               </div></div>
               <span id="settings-simulation-note" class="settings-simulation-note">Simulasi pratinjau saja; ubah pilihan melalui pengaturan perangkat di aplikasi Android.</span>
             </section>
@@ -1680,7 +1685,7 @@
       <article class="spec-card">
         <h2>03 · Font &amp; gaya visual</h2>
         <dl>
-          <div><dt>Font utama</dt><dd>Just Another Hand, Patrick Hand, dan Kalam tersedia secara lokal; lisensi disertakan di folder font.</dd></div>
+          <div><dt>Font utama</dt><dd>Delapan font tulisan tangan tersedia secara lokal; lisensi disertakan di folder font.</dd></div>
           <div><dt>Judul jam &amp; kalender</dt><dd>1,9 cqw, tebal; diletakkan di atas masing-masing komponen.</dd></div>
           <div><dt>Angka</dt><dd>Jam 1,5 cqw tebal; tanggal biasa 1,2 cqw. Tanggal dengan penanda 0,9 cqw dan tebal.</dd></div>
           <div><dt>Tab</dt><dd>Label 1,55 cqw normal, orientasi vertikal, hitam; outline hitam tipis dengan sisi yang menyentuh kertas terbuka.</dd></div>
@@ -1797,7 +1802,7 @@
       button.setAttribute('aria-checked', String(button.getAttribute('aria-checked') !== 'true'));
     }));
     const fontSelect=settingsPanel.querySelector('.font-setting select');
-    const fontNames=['Just Another Hand','Patrick Hand','Kalam'];
+    const fontNames=['Just Another Hand','Patrick Hand','Kalam','Indie Flower','Architects Daughter','Handlee','Shadows Into Light','Schoolbell'];
     function applyLauncherFont(name) {
       if (!fontNames.includes(name)) name=fontNames[0];
       fontSelect.value=name;
