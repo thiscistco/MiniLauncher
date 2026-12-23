@@ -185,6 +185,14 @@ final class BinderView extends View {
         c.drawText(value, x, midY - (ink.top + ink.bottom)/2f, paint);
         paint.setFakeBoldText(false); paint.setTextAlign(Paint.Align.LEFT);
     }
+    // Just Another Hand ships one weight; a small stroke approximates semibold.
+    private void panelTitle(Canvas c,String value,float x,float midY) {
+        paint.setStyle(Paint.Style.FILL_AND_STROKE);paint.setStrokeWidth(.18f);paint.setColor(INK);
+        paint.setTypeface(hand);paint.setFakeBoldText(false);paint.setTextSize(18);paint.setTextAlign(Paint.Align.LEFT);
+        Rect bounds=new Rect();paint.getTextBounds(value,0,value.length(),bounds);
+        c.drawText(value,x,midY-(bounds.top+bounds.bottom)/2f,paint);
+        paint.setStyle(Paint.Style.FILL);
+    }
     private void grid(Canvas c, float left) {
         for (int i=0; i<=36; i++) line(c, left+i*CX, GY, left+i*CX, GY+45*CY,
                 0x40808080, i==0 || i==36 ? 1f : .5f);
@@ -209,7 +217,7 @@ final class BinderView extends View {
         float firstRule=y+CY-1.5f, secondRule=y+2*CY+3f;
         float firstY=(y+firstRule)/2, secondY=(firstRule+secondRule)/2;
         fill(c,x,y,x+CX,y+2*CY+3f,INK);
-        text(c,"Waktu",x+1.5f*CX,firstY-1f,11,INK,false,Paint.Align.LEFT);
+        text(c,"Waktu",x+1.5f*CX,firstY-2.5f,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
         text(c,new SimpleDateFormat("HH.mm",ID).format(now.getTime()),x+7*CX,firstY,13,INK,true,Paint.Align.LEFT);
         line(c,x+CX,y+CY-1.5f,x+22*CX,y+CY-1.5f,INK,.8f);
@@ -390,7 +398,7 @@ final class BinderView extends View {
         fill(c,x,y-2*CY,x+w,y+h,PAPER);
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
         raised(c,x,y-2*CY,x+w,y+h);line(c,x,y,x+w,y,INK,1);
-        text(c,"Jam",x+3,y-CY,18,INK,true,Paint.Align.LEFT);
+        panelTitle(c,"JAM",x+3,y-CY);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
         String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","","",""};
         for(int i=0;i<7;i++) text(c,v[i],x+(i*3+1.5f)*CX,y+CY,15,INK,true,Paint.Align.CENTER);
@@ -445,7 +453,7 @@ final class BinderView extends View {
         fill(c,x,head,x+w,y+7*row,PAPER);
         fill(c,x,head,x+w,y,0xffe4e4e4);
         raised(c,x,head,x+w,y+7*row);line(c,x,y,x+w,y,INK,1);
-        text(c,"Kalender",x+3,head+CY,18,INK,true,Paint.Align.LEFT);
+        panelTitle(c,"KALENDER",x+3,head+CY);
         text(c,"‹",x+6*CX,head+CY,20,INK,true,Paint.Align.CENTER);
         text(c,"•",x+8*CX,head+CY,14,INK,true,Paint.Align.CENTER);
         text(c,"›",x+10*CX,head+CY,20,INK,true,Paint.Align.CENTER);
@@ -502,7 +510,7 @@ final class BinderView extends View {
         fill(c,x,y-2*CY,x+w,end,PAPER);
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
         raised(c,x,y-2*CY,x+w,end);line(c,x,y,x+w,y,INK,1);
-        text(c,"Cuaca",x+3,y-CY,18,INK,true,Paint.Align.LEFT);
+        panelTitle(c,"CUACA",x+3,y-CY);
         line(c,x,y+main,x+w,y+main,INK,1);
         text(c,"↻",x+w-CX,y+CY,15,INK,false,Paint.Align.CENTER);
         WeatherClient.Snapshot data=weatherData;
