@@ -1456,7 +1456,7 @@
       border: 0; background: transparent; color: inherit; text-align: left; font: 1.5cqw/1 "Just Another Hand", cursive; cursor: pointer; }
     .settings-actions button + button { background: linear-gradient(var(--sheet-ink), var(--sheet-ink)) top / 100% 1px no-repeat; }
     .settings-actions [role="switch"] { justify-content: space-between; }
-    .settings-switch-icon { display: block; flex: none; width: calc(3.2 * var(--grid-cell));
+    .settings-switch-icon { display: block; flex: none; width: calc(2.6 * var(--grid-cell));
       height: calc(1.37 * var(--grid-cell)); margin-right: .5cqw; overflow: visible; }
     .settings-switch-icon .switch-track { fill: var(--sheet); stroke: none; }
     .settings-switch-icon .switch-outline { fill: none; stroke: var(--sheet-ink); stroke-width: 1.2; }
@@ -1467,6 +1467,16 @@
     .settings-simulation-note { position: absolute; width: 1px; height: 1px; overflow: hidden;
       clip-path: inset(50%); white-space: nowrap; }
     .settings-actions button:focus-visible, .settings-close:focus-visible { outline: 1px dashed var(--sheet-ink); outline-offset: -2px; }
+    /* The label alone sits slightly higher; its colon remains aligned. */
+    .header-lines--datetime > div:first-child .field-label { transform: translateY(calc(var(--ink-shift, 0px) - 1px)); }
+    .header-lines--datetime > div:first-child .field-label::after { transform: translateY(1px); }
+    /* A light hatched cell replaces the previous ring around today's date. */
+    .calendar td[aria-current="date"] { background: repeating-linear-gradient(135deg, #eeeeee 0, #eeeeee 2px, #d5d5d5 2px, #d5d5d5 2.5px); }
+    .calendar-today { border: 0; border-radius: 0; background: transparent; }
+    .insert-panel { position: absolute; z-index: 7; left: calc(6 * 2.157 * var(--grid-cell)); top: 100%; width: calc(23 * var(--grid-cell)); color: var(--sheet-ink); }
+    .insert-panel[hidden] { display: none; }
+    .insert-panel .settings-heading { transform: none; padding-left: .5cqw; }
+    .insert-panel .settings-actions { grid-template-rows: repeat(6, var(--grid-row)); }
     /* Mirroring both axes reverses the left label's rotation by 180 degrees. */
     .tab--home .tab-label, .tab--turned .tab-label {
       transform: translate(calc(-50% + var(--tab-ink-x, 0px)), calc(-50% + var(--tab-ink-y, 0px))) rotate(-90deg);
@@ -1554,10 +1564,16 @@
                 <button type="button" data-ink-tool="marker" aria-label="Marker" title="Marker" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M7.1 14 13.4 7.2 Q14.1 6.5 14.8 7.2 L17.2 9.4 Q17.9 10.1 17.2 10.8 L10.4 17 Q9.7 17.6 9 17 L7.1 15.2 Z M7.1 14 4.4 16.3 4 18.1 6 18.5 8.6 16.4 M12.1 8.6 15.5 12"/><path d="M10.2 11.8 10.4 12.1 M11.9 13.1 12.1 13.4 M10.8 13.3 11.3 13.8 11.8 13.6" stroke-width=".8"/></svg></button>
                 <button type="button" data-ink-tool="eraser" aria-label="Penghapus" title="Penghapus" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M4 13 12 5 Q13.1 4 14.1 4.9 L18.2 9 Q19 10 18 11 L10 18.4 Q9 19.2 8 18.5 L4 14.7 Q3.2 13.9 4 13 Z M7.2 9.8 13.5 16.1"/><path d="M7.4 13.9 7.6 14.2 M9.1 15.2 9.3 15.5 M8 15.4 8.5 15.9 9 15.7" stroke-width=".8"/></svg></button>
                 <button type="button" data-ink-tool="ruler" aria-label="Penggaris" title="Penggaris" aria-pressed="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M3.5 9 16.3 5.5 18.6 13.1 5.7 16.6 3.5 9 M6.8 8.1 7.5 10.4 M9.6 7.3 10.1 8.8 M12.4 6.6 13.1 8.8 M15.1 5.9 15.6 7.4"/><path d="M10.7 11.7 10.9 12 M12.4 13 12.6 13.3 M11.3 13.2 11.8 13.7 12.3 13.5" stroke-width=".8"/></svg></button>
-                <button type="button" data-ink-tool="insert" aria-label="Sisipkan objek" title="Sisipkan objek" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5.2 Q5 4 6.2 4 L14 4 18 8 18 17 Q18 18 17 18 L6.2 18 Q5 18 5 16.8 Z M14 4 14 8 18 8 M9 12.4 15 12.4 M12 9.5 12 15.3 M7 6.5 7.4 7.2 M8.4 6.4 8.8 7.1"/></svg></button>
+                <button type="button" data-ink-tool="insert" aria-label="Sisipkan objek" title="Sisipkan objek" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 5.2 Q5 4 6.2 4 L14 4 18 8 18 17 Q18 18 17 18 L6.2 18 Q5 18 5 16.8 Z M14 4 14 8 18 8 M9 12.4 15 12.4 M12 9.5 12 15.3 M7 6.5 7.4 7.2 M8.4 6.4 8.8 7.1"/></svg></button>
                 <button type="button" data-ink-tool="color" aria-label="Pilih warna tinta" title="Pilih warna tinta" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><circle class="ink-color-current" cx="11" cy="11" r="5.2"/></svg></button>
               </div>
               <div class="ink-color-palette" role="dialog" aria-label="Pilih warna tinta" hidden></div>
+              <section class="insert-panel" role="dialog" aria-labelledby="insert-panel-title" hidden>
+                <div class="settings-heading"><span id="insert-panel-title">Sisipkan</span><button type="button" class="settings-close" aria-label="Tutup sisipkan">×</button></div>
+                <div class="settings-panel-box"><div class="settings-actions">
+                  <button type="button">Ubah seluruh tulisan menjadi teks</button><button type="button">Tabel</button><button type="button">Grafik koordinat Kartesius</button><button type="button">Gambar</button><button type="button">Halaman PDF</button><button type="button">Hapus objek terakhir</button>
+                </div></div>
+              </section>
               <div class="header-box"><span>STATUS</span><div class="header-box-inner status" aria-label="Contoh indikator: Wi-Fi, notifikasi, baterai 85 persen">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M9 16a4 4 0 0 1 6 0M12 20h.01"/></svg>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-2 7-2 9h16c0-2-2-2-2-9M10 20h4"/></svg>
@@ -1635,7 +1651,7 @@
           <div><dt>Cuaca</dt><dd>Panel berkotak di kanan jam dan kalender, lebar 12 × tinggi 9 kotak grid. Lokasi sementara Rembang, Jawa Tengah, menggunakan data Open-Meteo; enam kolom di bawahnya menampilkan prakiraan enam jam berikutnya dalam WIB. Tiga baris berikutnya menampilkan perkiraan cuaca dan suhu minimum–maksimum hari ini, besok, dan lusa. Tombol tersedia untuk memperbarui.</dd></div>
           <div><dt>Jam digital</dt><dd>Tabel 7 kolom × 1 baris; tiap kolom 3 × 2 kotak grid. Kolom 1–3 menunjukkan jam, menit, detik; kolom 4 kosong; kolom 5–7 berisi ikon alarm, timer, dan stopwatch.</dd></div>
           <div><dt>Kalender</dt><dd>Senin–Minggu, 7 kolom × 6 baris tanggal; sel 3 × 2 kotak grid (tinggi maksimal 20 px CSS). Tanggal bulan lain tampil lebih transparan.</dd></div>
-          <div><dt>Navigasi</dt><dd>Panah berganti bulan; titik kembali ke bulan berjalan. Tanggal hari ini dilingkari. Waktu mengikuti perangkat yang membuka preview.</dd></div>
+          <div><dt>Navigasi</dt><dd>Panah berganti bulan; titik kembali ke bulan berjalan. Tanggal hari ini ditandai arsiran abu-abu terang. Waktu mengikuti perangkat yang membuka preview.</dd></div>
           <div><dt>Hari libur</dt><dd>Sabtu, Minggu, dan libur yang tersedia ditandai merah. Ketuk tanggal libur untuk melihat keterangan; pop-up menggunakan lebar 4 kolom dan tinggi satu baris kalender per acara.</dd></div>
           <div><dt>Gerak</dt><dd>Bulan terhapus dan ditulis per huruf; tanggal bergeser berurutan. Animasi dilewati jika pengurangan gerakan diaktifkan.</dd></div>
         </dl>
@@ -1660,6 +1676,13 @@
     const inkButtons = [...inkToolbar.querySelectorAll('[data-ink-tool]:not([data-ink-tool="toggle"])')];
     const inkColorButton = inkToolbar.querySelector('[data-ink-tool="color"]');
     const inkPalette = document.querySelector('.ink-color-palette');
+    const insertPanel = document.querySelector('.insert-panel');
+    const insertButton = inkToolbar.querySelector('[data-ink-tool="insert"]');
+    function setInsertPanel(open) { insertPanel.hidden=!open; insertButton.setAttribute('aria-expanded',String(open)); }
+    insertPanel.querySelector('.settings-close').addEventListener('click',()=>{setInsertPanel(false);insertButton.focus();});
+    insertPanel.querySelectorAll('.settings-actions button').forEach(button=>button.addEventListener('click',()=>{
+      setInsertPanel(false);alert('Pratinjau: penyisipan objek tersedia pada prototipe Android.');
+    }));
     let previewInkColor = null, previewInkTool = 'pencil';
     function closeInkPalette() { inkPalette.hidden = true; inkColorButton.setAttribute('aria-expanded', 'false'); }
     function updateInkColor() {
@@ -1689,31 +1712,32 @@
       const expanded = inkToggle.getAttribute('aria-expanded') !== 'true';
       inkToggle.setAttribute('aria-expanded', String(expanded));
       inkButtons.forEach(button => { button.hidden = !expanded; });
-      if (!expanded) closeInkPalette();
+      if (!expanded) { closeInkPalette();setInsertPanel(false); }
     });
     inkButtons.forEach(button => button.addEventListener('click', () => {
       const tool=button.dataset.inkTool;
       if (tool === 'color') {
-        const open=inkPalette.hidden;inkPalette.hidden=!open;button.setAttribute('aria-expanded',String(open));
+        setInsertPanel(false);const open=inkPalette.hidden;inkPalette.hidden=!open;button.setAttribute('aria-expanded',String(open));
       } else if (tool === 'insert') {
-        closeInkPalette();alert('Pratinjau: penyisipan objek tersedia pada prototipe Android.');
+        closeInkPalette();setInsertPanel(insertPanel.hidden);
       } else if (tool === 'ruler') {
-        closeInkPalette();button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
+        closeInkPalette();setInsertPanel(false);button.setAttribute('aria-pressed', String(button.getAttribute('aria-pressed') !== 'true'));
       } else {
-        closeInkPalette();previewInkTool=tool;updateInkColor();
+        closeInkPalette();setInsertPanel(false);previewInkTool=tool;updateInkColor();
         inkButtons.filter(item => !['ruler','insert','color'].includes(item.dataset.inkTool)).forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       }
     }));
     document.addEventListener('pointerdown', event=>{
       if(!inkPalette.hidden && !inkPalette.contains(event.target) && !inkColorButton.contains(event.target))closeInkPalette();
+      if(!insertPanel.hidden && !insertPanel.contains(event.target) && !insertButton.contains(event.target))setInsertPanel(false);
     });
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!inkPalette.hidden){closeInkPalette();inkColorButton.focus();}});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!insertPanel.hidden){setInsertPanel(false);insertButton.focus();}else if(!inkPalette.hidden){closeInkPalette();inkColorButton.focus();}}});
     const settingsPanel = document.querySelector('.launcher-settings-panel');
     const settingsTrigger = document.querySelector('.settings-launcher-button');
     function setSettingsPanel(open) {
       settingsPanel.hidden = !open;
       settingsTrigger.setAttribute('aria-expanded', String(open));
-      if (open) alignPreview();
+      if (open) { setInsertPanel(false);closeInkPalette();alignPreview(); }
     }
     settingsTrigger.setAttribute('aria-expanded', 'false');
     settingsTrigger.addEventListener('click', () => setSettingsPanel(settingsPanel.hidden));
@@ -2479,7 +2503,7 @@
     function setSelectedTab(selected) {
       const isHome = selected === null;
       setSettingsPanel(false);
-      closeInkPalette();
+      closeInkPalette();setInsertPanel(false);
       inkToolbar.hidden = !isHome;
       const page = document.querySelector('.page--left');
       if (!isHome) closeHolidayPopup();

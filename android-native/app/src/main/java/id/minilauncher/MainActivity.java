@@ -33,6 +33,7 @@ public final class MainActivity extends Activity {
     private Button inkColorButton;
     private android.widget.PopupWindow inkPalettePopup;
     private final Button[] settingsPanelButtons=new Button[4];
+    private final Button[] insertPanelButtons=new Button[7];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
     private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state) {
@@ -95,6 +96,14 @@ public final class MainActivity extends Activity {
         inkColorButton.setBackgroundColor(Color.TRANSPARENT);inkColorButton.setContentDescription("Pilih warna tinta");
         inkColorButton.setOnClickListener(v->showInkColorPicker());inkColorButton.setVisibility(View.INVISIBLE);
         root.addView(inkColorButton,new FrameLayout.LayoutParams(1,1));
+        String[] insertLabels={"Ubah seluruh tulisan menjadi teks","Tabel","Grafik koordinat Kartesius","Gambar","Halaman PDF","Hapus objek terakhir","Tutup sisipkan"};
+        for(int i=0;i<insertPanelButtons.length;i++) {
+            final int action=i;Button button=new Button(this);button.setText("");button.setPadding(0,0,0,0);
+            button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(0);button.setMinimumHeight(0);
+            button.setBackgroundColor(Color.TRANSPARENT);button.setContentDescription(insertLabels[i]);
+            button.setOnClickListener(v->binder.performInsertAction(action));button.setVisibility(View.INVISIBLE);
+            insertPanelButtons[i]=button;root.addView(button,new FrameLayout.LayoutParams(1,1));
+        }
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
         setContentView(root);
@@ -104,6 +113,7 @@ public final class MainActivity extends Activity {
         if(!visible && inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
     }
     void showInkColorPicker() {
+        if(binder.isInsertPanelOpen())binder.setInsertPanelOpen(false);
         if(inkColorButton==null || inkColorButton.getVisibility()!=View.VISIBLE || inkColorButton.getWindowToken()==null)return;
         if(inkPalettePopup!=null && inkPalettePopup.isShowing()){inkPalettePopup.dismiss();inkPalettePopup=null;return;}
         int cellWidth=Math.max(1,Math.round(10.2f*root.getWidth()/960f));
@@ -216,6 +226,9 @@ public final class MainActivity extends Activity {
     void showLauncherSettings() {
         refreshSettingsSwitches();binder.setSettingsPanelOpen(!binder.isSettingsPanelOpen());
     }
+    void setInsertPanelButtonsVisible(boolean visible) {
+        for(Button button:insertPanelButtons)if(button!=null)button.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
+    }
     void setSettingsPanelButtonsVisible(boolean visible) {
         for(Button button:settingsPanelButtons)if(button!=null)button.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
     }
@@ -233,6 +246,7 @@ public final class MainActivity extends Activity {
                 .setPositiveButton("Tutup",null).show();
     }
     @Override public void onBackPressed() {
+        if(binder!=null && binder.isInsertPanelOpen()){binder.setInsertPanelOpen(false);return;}
         if(binder!=null && binder.isSettingsPanelOpen()){binder.setSettingsPanelOpen(false);return;}
         super.onBackPressed();
     }
@@ -325,6 +339,17 @@ public final class MainActivity extends Activity {
                 row.leftMargin=Math.round((panelX+31*10.2f)*sx);row.topMargin=Math.round((panelY-2*9.5f)*sy);
             }
             settingsPanelButtons[i].setLayoutParams(row);
+        }
+        for(int i=0;i<insertPanelButtons.length;i++) {
+            FrameLayout.LayoutParams row;
+            if(i<6) {
+                row=new FrameLayout.LayoutParams(Math.round(BinderView.INSERT_WIDTH*sx),Math.round(BinderView.INSERT_ROW*sy));
+                row.leftMargin=Math.round(BinderView.INSERT_X*sx);row.topMargin=Math.round((BinderView.INSERT_Y+(i+1)*BinderView.INSERT_ROW)*sy);
+            } else {
+                row=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round(BinderView.INSERT_ROW*sy));
+                row.leftMargin=Math.round((BinderView.INSERT_X+BinderView.INSERT_WIDTH-2*10.2f)*sx);row.topMargin=Math.round(BinderView.INSERT_Y*sy);
+            }
+            insertPanelButtons[i].setLayoutParams(row);
         }
     }
     void setSearchVisible(boolean visible) {

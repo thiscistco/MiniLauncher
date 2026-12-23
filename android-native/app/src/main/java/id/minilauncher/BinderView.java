@@ -64,7 +64,7 @@ final class BinderView extends View {
     private final List<PageInkStore.Stroke> pageInk=new ArrayList<>();
     private PageInkStore.Stroke currentInk;
     private boolean pageInkLoaded=true, toolsOpen, writingInk;
-    private boolean settingsPanelOpen,settingsPanelGesture;
+    private boolean settingsPanelOpen,settingsPanelGesture,insertPanelOpen,insertPanelGesture;
     private boolean launcherDefault,notificationAccess;
     static final float SETTINGS_X=RIGHT_GRID+CX, SETTINGS_Y=GY+3*CY;
     static final float SETTINGS_WIDTH=33*CX, SETTINGS_ROW_HEIGHT=2*CY;
@@ -76,6 +76,8 @@ final class BinderView extends View {
     private Integer selectedInkColor;
     private static final String INK_COLOR_KEY="selected_ink_color_v1";
     private static final float TOOL_X=506.1f, TOOL_Y=71.925f, TOOL_SIZE=22f;
+    static final float INSERT_X=TOOL_X+6*TOOL_SIZE, INSERT_Y=TOOL_Y+TOOL_SIZE;
+    static final float INSERT_WIDTH=23*CX, INSERT_ROW=2*CY;
 
     private String popupText;
     private RectF popupBounds;
@@ -122,7 +124,14 @@ final class BinderView extends View {
     }
     void setSettingsPanelOpen(boolean open){
         settingsPanelOpen=open;
+        if(open && insertPanelOpen)setInsertPanelOpen(false);
         ((MainActivity)getContext()).setSettingsPanelButtonsVisible(open);
+        invalidate();
+    }
+    boolean isInsertPanelOpen(){return insertPanelOpen;}
+    void setInsertPanelOpen(boolean open){
+        insertPanelOpen=open;
+        ((MainActivity)getContext()).setInsertPanelButtonsVisible(open);
         invalidate();
     }
     private void saveState() { stateStore.save(tabLabels,INITIAL_TABS.length,selectedTab,customTabSequence); }
@@ -200,7 +209,7 @@ final class BinderView extends View {
         float firstRule=y+CY-1.5f, secondRule=y+2*CY+3f;
         float firstY=(y+firstRule)/2, secondY=(firstRule+secondRule)/2;
         fill(c,x,y,x+CX,y+2*CY+3f,INK);
-        text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
+        text(c,"Waktu",x+1.5f*CX,firstY-1f,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
         text(c,new SimpleDateFormat("HH.mm",ID).format(now.getTime()),x+7*CX,firstY,13,INK,true,Paint.Align.LEFT);
         line(c,x+CX,y+CY-1.5f,x+22*CX,y+CY-1.5f,INK,.8f);
@@ -448,14 +457,11 @@ final class BinderView extends View {
             boolean outside=d.get(Calendar.MONTH)!=shown.get(Calendar.MONTH), isHoliday=holiday(d)!=null;
             int color=outside?0x661b1b1b:(col>=5 || isHoliday ? RED : INK);
             boolean today=now.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&now.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR);
+            if(today)drawTodayHatch(c,lx,ty,3*CX,row);
             if(isHoliday) {
                 text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+.5f*CX,ty+.5f*CY,9,color,true,Paint.Align.CENTER);
                 text(c,"✝",lx+1.5f*CX,ty+CY,15,color,true,Paint.Align.CENTER);
             } else text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+1.5f*CX,ty+CY,12,color,false,Paint.Align.CENTER);
-            if(today) {
-                paint.setStyle(Paint.Style.STROKE);paint.setColor(color);paint.setStrokeWidth(.6f);
-                c.drawCircle(lx+(isHoliday?.5f:1.5f)*CX,ty+(isHoliday?.5f:1f)*CY,8,paint);
-            }
             d.add(Calendar.DAY_OF_MONTH,1);
         }
         float sy=GY+42*CY; raised(c,x,sy,x+w,sy+2*CY);
@@ -556,10 +562,35 @@ final class BinderView extends View {
         Calendar now=Calendar.getInstance(); header(canvas,now);
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
         if(settingsPanelOpen)drawSettingsPanel(canvas);
+        if(insertPanelOpen && selectedTab<0)drawInsertPanel(canvas);
         text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
         text(canvas,"02",RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
         canvas.restore();
         if(showRings)rings(canvas);
+    }
+    private void drawTodayHatch(Canvas c,float left,float top,float width,float height) {
+        c.save();c.clipRect(left+.6f,top+.6f,left+width-.6f,top+height-.6f);
+        fill(c,left,top,left+width,top+height,0xffeeeeee);
+        for(float x=left-height;x<left+width;x+=2.5f)line(c,x,top+height,x+height,top,0xffd5d5d5,.5f);
+        c.restore();
+    }
+    private void drawInsertPanel(Canvas c) {
+        float right=INSERT_X+INSERT_WIDTH, rowsTop=INSERT_Y+INSERT_ROW, bottom=rowsTop+6*INSERT_ROW;
+        fill(c,INSERT_X,INSERT_Y,right,rowsTop,PAPER);
+        text(c,"Sisipkan",INSERT_X+3,INSERT_Y+INSERT_ROW/2,18,INK,true,Paint.Align.LEFT);
+        text(c,"×",right-CX,INSERT_Y+INSERT_ROW/2,17,INK,false,Paint.Align.CENTER);
+        fill(c,INSERT_X,rowsTop,right,bottom,PAPER);raised(c,INSERT_X,rowsTop,right,bottom);
+        String[] options={"Ubah seluruh tulisan menjadi teks","Tabel","Grafik koordinat Kartesius","Gambar","Halaman PDF","Hapus objek terakhir"};
+        for(int i=0;i<options.length;i++) {
+            if(i>0)line(c,INSERT_X,rowsTop+i*INSERT_ROW,right,rowsTop+i*INSERT_ROW,INK,1);
+            text(c,options[i],INSERT_X+5,rowsTop+(i+.5f)*INSERT_ROW,14,INK,false,Paint.Align.LEFT);
+        }
+    }
+    private int insertPanelHit(float x,float y) {
+        if(!insertPanelOpen || x<INSERT_X || x>INSERT_X+INSERT_WIDTH)return -1;
+        if(y>=INSERT_Y && y<INSERT_Y+INSERT_ROW && x>=INSERT_X+INSERT_WIDTH-2*CX)return 6;
+        if(y>=INSERT_Y+INSERT_ROW && y<INSERT_Y+7*INSERT_ROW)return (int)((y-INSERT_Y-INSERT_ROW)/INSERT_ROW);
+        return -1;
     }
     private void drawSettingsPanel(Canvas c) {
         float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+3*SETTINGS_ROW_HEIGHT;
@@ -571,7 +602,7 @@ final class BinderView extends View {
             if(i>0)line(c,left,top+i*SETTINGS_ROW_HEIGHT,right,top+i*SETTINGS_ROW_HEIGHT,INK,1);
             float mid=top+(i+.5f)*SETTINGS_ROW_HEIGHT;
             text(c,labels[i],left+5,mid,14,INK,false,Paint.Align.LEFT);
-            if(i<2)drawSettingsSwitch(c,right-4*CX,mid-6.5f,3.2f*CX,13f,i==0?launcherDefault:notificationAccess);
+            if(i<2)drawSettingsSwitch(c,right-3.4f*CX,mid-6.5f,2.6f*CX,13f,i==0?launcherDefault:notificationAccess);
         }
     }
     private void drawSettingsSwitch(Canvas c,float left,float top,float width,float height,boolean checked) {
@@ -640,20 +671,22 @@ final class BinderView extends View {
     }
     private void showInsertMenu() {
         if(!pageObjectsLoaded){android.widget.Toast.makeText(getContext(),"Data objek halaman tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return;}
-        String[] options={"Ubah seluruh tulisan menjadi teks", "Tabel", "Grafik koordinat Kartesius", "Gambar", "Halaman PDF", "Hapus objek terakhir"};
-        new AlertDialog.Builder(getContext()).setTitle("Sisipkan ke halaman")
-                .setItems(options,(dialog,which)->{
-                    if(which==0)recognizePageInk();
-                    else if(which==1)showTableSize();
-                    else if(which==2)insertObject(PageObjectStore.GRAPH,4,4);
-                    else if(which==3 || which==4) {
-                        if(pageObjects.size()>=PageObjectStore.MAX_OBJECTS)android.widget.Toast.makeText(getContext(),"Dua tempat objek sudah terisi.",android.widget.Toast.LENGTH_LONG).show();
-                        else ((MainActivity)getContext()).pickPageMedia(which==4);
-                    } else if(!pageObjects.isEmpty())new AlertDialog.Builder(getContext())
-                            .setMessage("Hapus objek terakhir? Goresan pada halaman tidak akan dihapus.")
-                            .setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->removeLastObject()).show();
-                    else android.widget.Toast.makeText(getContext(),"Tidak ada objek untuk dihapus.",android.widget.Toast.LENGTH_SHORT).show();
-                }).setNegativeButton("Batal",null).show();
+        if(settingsPanelOpen)setSettingsPanelOpen(false);
+        setInsertPanelOpen(!insertPanelOpen);
+    }
+    void performInsertAction(int which) {
+        setInsertPanelOpen(false);
+        if(which==6)return;
+        if(which==0)recognizePageInk();
+        else if(which==1)showTableSize();
+        else if(which==2)insertObject(PageObjectStore.GRAPH,4,4);
+        else if(which==3 || which==4) {
+            if(pageObjects.size()>=PageObjectStore.MAX_OBJECTS)android.widget.Toast.makeText(getContext(),"Dua tempat objek sudah terisi.",android.widget.Toast.LENGTH_LONG).show();
+            else ((MainActivity)getContext()).pickPageMedia(which==4);
+        } else if(which==5 && !pageObjects.isEmpty())new AlertDialog.Builder(getContext())
+                .setMessage("Hapus objek terakhir? Goresan pada halaman tidak akan dihapus.")
+                .setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->removeLastObject()).show();
+        else if(which==5)android.widget.Toast.makeText(getContext(),"Tidak ada objek untuk dihapus.",android.widget.Toast.LENGTH_SHORT).show();
     }
     private void showTableSize() {
         String[] sizes={"3 × 3", "4 × 4", "5 × 5"};
@@ -930,6 +963,7 @@ final class BinderView extends View {
     private void beginTurn(int index,float x,float y) {
         if(turning || index<0 || index>=tabLabels.size())return;
         if(settingsPanelOpen)setSettingsPanelOpen(false);
+        if(insertPanelOpen)setInsertPanelOpen(false);
         ((MainActivity)getContext()).setInkColorButtonVisible(false);
         turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
         turnDestination=turnPlan.destination;
@@ -1041,6 +1075,8 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            if(insertPanelHit(x,y)>=0){insertPanelGesture=true;return true;}
+            if(insertPanelOpen && !(x>=INSERT_X && x<INSERT_X+TOOL_SIZE && y>=TOOL_Y && y<INSERT_Y))setInsertPanelOpen(false);
             if(settingsPanelHit(x,y)>=0){settingsPanelGesture=true;return true;}
             if(selectedTab<0 && rulerVisible && event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER && ruler().hit(x,y,12)) {
                 rulerTouch=true;rulerMoving=false;return true;
@@ -1055,6 +1091,11 @@ final class BinderView extends View {
             layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            return true;
+        }
+        if(insertPanelGesture) {
+            if(action==MotionEvent.ACTION_UP){insertPanelGesture=false;int hit=insertPanelHit(x,y);if(hit>=0)performInsertAction(hit);performClick();}
+            else if(action==MotionEvent.ACTION_CANCEL)insertPanelGesture=false;
             return true;
         }
         if(settingsPanelGesture) {
@@ -1103,7 +1144,7 @@ final class BinderView extends View {
         }
         if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?7:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             int item=(int)((x-TOOL_X)/TOOL_SIZE);
-            if(item==0){toolsOpen=!toolsOpen;((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen);}else if(item==5)rulerVisible=!rulerVisible;else if(item==6)showInsertMenu();else drawingTool=item-1;
+            if(item==0){toolsOpen=!toolsOpen;if(!toolsOpen && insertPanelOpen)setInsertPanelOpen(false);((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen);}else if(item==5)rulerVisible=!rulerVisible;else if(item==6)showInsertMenu();else drawingTool=item-1;
             String[] labels={toolsOpen?"Alat tulis dibuka":"Alat tulis ditutup","Pensil dipilih","Pulpen dipilih","Marker dipilih","Penghapus dipilih",rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan","Sisipkan objek"};
             announceForAccessibility(labels[item]);
             if(!pageInkLoaded)android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan agar data tidak tertimpa.",android.widget.Toast.LENGTH_LONG).show();
