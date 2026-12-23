@@ -29,9 +29,9 @@ final class HandwritingDialog {
         layout.setPadding(pad,pad,pad,pad);
         android.widget.RadioGroup choices=new android.widget.RadioGroup(context);
         if(agendaAccepted!=null) {
-            choices.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-            android.widget.RadioButton agenda=new android.widget.RadioButton(context);agenda.setText("Agenda");agenda.setTextColor(Color.BLACK);agenda.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));agenda.setId(View.generateViewId());choices.addView(agenda);
-            android.widget.RadioButton todo=new android.widget.RadioButton(context);todo.setText("To Do List");todo.setTextColor(Color.BLACK);todo.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));todo.setId(View.generateViewId());choices.addView(todo);
+            choices.setOrientation(android.widget.RadioGroup.VERTICAL);
+            android.widget.RadioButton agenda=new android.widget.RadioButton(context);agenda.setText("Agenda");agenda.setTextColor(Color.BLACK);agenda.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));agenda.setId(View.generateViewId());styleAgendaChoice(context,agenda);choices.addView(agenda);
+            android.widget.RadioButton todo=new android.widget.RadioButton(context);todo.setText("To Do List");todo.setTextColor(Color.BLACK);todo.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));todo.setId(View.generateViewId());styleAgendaChoice(context,todo);choices.addView(todo);
             choices.check(selectedCategory==1?todo.getId():agenda.getId());layout.addView(choices);
         }
         TextView status=new TextView(context);status.setTextColor(Color.BLACK);status.setText("Memeriksa model bahasa Indonesia…");layout.addView(status);
@@ -44,11 +44,38 @@ final class HandwritingDialog {
         Button clear=new Button(context);clear.setText("Hapus");controls.addView(clear);
         Button convert=new Button(context);convert.setText("Ubah ke teks");controls.addView(convert);
         final boolean[] ready={false},busy={false},closed={false};
-        AlertDialog dialog=new AlertDialog.Builder(context).setTitle(title).setView(layout)
-                .setNegativeButton("Batal",null).setPositiveButton("Gunakan",null).create();
+        final Button panelUse;
+        AlertDialog dialog;
+        if(agendaAccepted==null) {
+            panelUse=null;
+            dialog=new AlertDialog.Builder(context).setTitle(title).setView(layout)
+                    .setNegativeButton("Batal",null).setPositiveButton("Gunakan",null).create();
+        } else {
+            float density=context.getResources().getDisplayMetrics().density;
+            int row=(int)(32*density), inset=(int)(4*density);
+            LinearLayout panel=new LinearLayout(context);panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setPadding(0,0,inset,inset);panel.setBackground(new AgendaPanelBackground(context.getResources(),32));
+            LinearLayout heading=new LinearLayout(context);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            TextView label=new TextView(context);label.setText(title.startsWith("Edit")?"EDIT AGENDA":"TAMBAH AGENDA");label.setTextColor(0xff1b1b1b);
+            label.setTypeface(LauncherFonts.load(context));label.setTextSize(22);label.setPadding(inset,0,0,0);
+            heading.addView(label,new LinearLayout.LayoutParams(0,row,1));
+            Button close=new Button(context);stylePanelButton(context,close,"×");heading.addView(close,new LinearLayout.LayoutParams(row,row));
+            panel.addView(heading,new LinearLayout.LayoutParams(-1,row));
+            android.widget.ScrollView scroll=new android.widget.ScrollView(context);scroll.setFillViewport(false);
+            status.setTypeface(LauncherFonts.load(context));result.setTypeface(LauncherFonts.load(context));
+            layout.setPadding(inset,inset,inset,inset);scroll.addView(layout);panel.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+            LinearLayout actions=new LinearLayout(context);actions.setOrientation(LinearLayout.HORIZONTAL);
+            Button cancel=new Button(context);stylePanelButton(context,cancel,"Batal");actions.addView(cancel,new LinearLayout.LayoutParams(0,row,1));
+            panelUse=new Button(context);stylePanelButton(context,panelUse,"Gunakan");actions.addView(panelUse,new LinearLayout.LayoutParams(0,row,1));
+            panel.addView(actions,new LinearLayout.LayoutParams(-1,row));
+            ink.setBackground(new AgendaPanelBackground(context.getResources(),0));
+            for(Button button:new Button[]{download,undo,clear,convert})stylePanelButton(context,button,button.getText().toString());
+            dialog=new AlertDialog.Builder(context).setView(panel,0,0,0,0).create();
+            close.setOnClickListener(v->dialog.dismiss());cancel.setOnClickListener(v->dialog.dismiss());
+        }
         dialog.setOnDismissListener(d->{closed[0]=true;engine.close();});
         dialog.setOnShowListener(d->{
-            Button use=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+            Button use=panelUse!=null?panelUse:dialog.getButton(AlertDialog.BUTTON_POSITIVE);
             use.setOnClickListener(v->{if(busy[0])return;if(ink.hasInk()){status.setText("Ubah tulisan ke teks atau hapus goresan sebelum menggunakan hasil.");return;}String value=result.getText().toString().trim();if(agendaAccepted!=null && value.isEmpty()){status.setText("Judul belum diisi.");return;}if(agendaAccepted!=null)agendaAccepted.accept(choices.indexOfChild(choices.findViewById(choices.getCheckedRadioButtonId())),value);else accepted.accept(value);dialog.dismiss();});
         });
         Runnable check=()->engine.isDownloaded().addOnSuccessListener(available->{if(closed[0])return;ready[0]=available;download.setVisibility(available?View.GONE:View.VISIBLE);status.setText(available?"Tulis dengan M-Pen, lalu pilih Ubah ke teks.":"Unduh model bahasa Indonesia sekali (sekitar 20 MB). Pengenalan selanjutnya offline.");})
@@ -70,11 +97,25 @@ final class HandwritingDialog {
         dialog.show();
         if(agendaAccepted!=null && dialog.getWindow()!=null) {
             android.view.Window window=dialog.getWindow();
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             window.setGravity(android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
             android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();
-            window.setLayout((int)(metrics.widthPixels*.42f),android.view.WindowManager.LayoutParams.WRAP_CONTENT);
-            android.view.WindowManager.LayoutParams params=window.getAttributes();params.x=(int)(metrics.widthPixels*.055f);window.setAttributes(params);
+            window.setLayout((int)(metrics.widthPixels*.35f),(int)(metrics.heightPixels*.65f));
+            android.view.WindowManager.LayoutParams params=window.getAttributes();params.x=(int)(metrics.widthPixels*.11f);window.setAttributes(params);
         }
         check.run();
+    }
+    private static void stylePanelButton(Context context,Button button,String label) {
+        button.setText(label);button.setAllCaps(false);button.setTextColor(0xff1b1b1b);button.setTypeface(LauncherFonts.load(context));
+        button.setTextSize(16);button.setPadding(3,0,3,0);button.setMinWidth(0);button.setMinimumWidth(0);button.setMinHeight(0);button.setMinimumHeight(0);
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();shape.setColor(Color.TRANSPARENT);shape.setStroke(Math.max(1,(int)context.getResources().getDisplayMetrics().density),0xff1b1b1b);button.setBackground(shape);
+    }
+    private static void styleAgendaChoice(Context context,android.widget.RadioButton choice) {
+        choice.setTextColor(0xff1b1b1b);choice.setTypeface(LauncherFonts.load(context));choice.setTextSize(17);
+        choice.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);choice.setTextDirection(View.TEXT_DIRECTION_LTR);
+        choice.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.LEFT);
+        choice.setMinHeight((int)(32*context.getResources().getDisplayMetrics().density));
+        android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();shape.setColor(Color.TRANSPARENT);shape.setStroke(Math.max(1,(int)context.getResources().getDisplayMetrics().density),0xff1b1b1b);choice.setBackground(shape);
     }
 }

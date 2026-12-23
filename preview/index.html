@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="id">
 <head>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
@@ -1582,13 +1583,27 @@
     .agenda-list { height:calc(6 * var(--grid-cell));overflow-y:auto;margin:0;padding:0;list-style:none;scrollbar-width:thin; }
     .agenda-list li { height:var(--grid-row);display:flex;align-items:center;min-width:0;font:1.05cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
     .agenda-list .agenda-edit { padding-left:.3cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;text-align:left; }.agenda-list .agenda-delete { flex:0 0 1.4cqw; }
-    .agenda-popup input[type=radio] { appearance:none;vertical-align:middle;width:1.2em;height:1.2em;border:1.5px solid #1b1b1b;border-radius:50%;background:#f2f2f2;margin:.2em .35em .2em 0;cursor:pointer; }
-    .agenda-popup input[type=radio]:checked { background:radial-gradient(circle,#777 0 20%,#f2f2f2 22% 33%,#333 35% 43%,#bbb 45% 61%,#f2f2f2 63%); }
-    .agenda-popup input[type=radio]:focus-visible { outline:2px solid #555;outline-offset:2px; }
     .page--left.is-tab-page .agenda-panel { visibility:hidden;pointer-events:none; }
-    .agenda-popup { position:absolute;z-index:12;left:calc(50% - var(--grid-half-width) + var(--grid-cell) / 2);top:calc(7% + 3 * var(--grid-cell));width:calc(33 * var(--grid-cell));padding:1cqw;box-sizing:border-box;border:1px solid var(--sheet-ink);background:var(--sheet);box-shadow:2px 2px 0 #555;font:1.3cqw var(--launcher-font,"Just Another Hand"),cursive; }
-    .agenda-popup[hidden] { display:none; }.agenda-popup h2 { margin:0 0 .5cqw;font-size:1.8cqw; }.agenda-popup canvas { display:block;width:100%;height:8cqw;background:white;border:1px solid #555;touch-action:none; }
-    .agenda-popup input[type=text] { width:100%;box-sizing:border-box;font:inherit; }.agenda-popup button { font:inherit; }
+    .agenda-popup { position:absolute;z-index:12;left:calc(50% - var(--grid-half-width) - var(--grid-cell) / 2 + var(--grid-cell));
+      top:calc(7% + var(--grid-cell));width:calc(33 * var(--grid-cell));color:var(--sheet-ink);
+      transform:translate(var(--settings-x, 0px),var(--settings-y, 0px));font:1.3cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
+    .agenda-popup[hidden] { display:none; }
+    .agenda-popup .settings-heading, .agenda-popup .settings-panel-box {
+      background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px);
+      background-size:var(--grid-cell) var(--grid-cell); }
+    .agenda-popup .settings-heading { box-sizing:border-box;border:1px solid var(--sheet-ink);border-bottom:0;background-color:#e4e4e4;
+      transform:none;font-weight:600;font-synthesis:none;-webkit-text-stroke:.18px currentColor;margin:0; }
+    .agenda-popup .settings-panel-box::before { top:calc(-1 * var(--grid-row)); }
+    .agenda-choice { box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;height:var(--grid-row);padding:0 .5cqw;border-bottom:1px solid var(--sheet-ink);cursor:pointer;font-size:1.5cqw; }
+    .agenda-popup input[type=radio] { appearance:none;flex:none;width:calc(1.1 * var(--grid-cell));height:calc(1.1 * var(--grid-cell));border:1px solid var(--sheet-ink);border-radius:50%;background:var(--sheet);margin:0 .65cqw;cursor:pointer; }
+    .agenda-popup input[type=radio]:checked { background:radial-gradient(circle,var(--sheet-ink) 0 19%,var(--sheet) 20% 39%,var(--sheet-ink) 41% 48%,var(--sheet) 50%); }
+    .agenda-popup input[type=radio]:focus-visible { outline:1px dashed var(--sheet-ink);outline-offset:2px; }
+    .agenda-entry { padding:.5cqw; }.agenda-entry p { margin:0 0 .5cqw; }
+    .agenda-popup canvas { display:block;width:100%;height:8cqw;box-sizing:border-box;background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px);background-size:var(--grid-cell) var(--grid-cell);background-color:var(--sheet);border:1px solid var(--sheet-ink);touch-action:none; }
+    .agenda-popup input[type=text] { width:100%;box-sizing:border-box;font:inherit;background:transparent;border:1px solid var(--sheet-ink); }.agenda-popup button { font:inherit;cursor:pointer; }
+    .agenda-popup .agenda-actions { display:flex;border-top:1px solid var(--sheet-ink);height:var(--grid-row); }
+    .agenda-popup .agenda-actions button { flex:1;border:0;border-right:1px solid var(--sheet-ink);background:transparent;color:inherit; }
+    .agenda-popup .agenda-actions button:last-child { border-right:0; }
 
     /* Three hourly rows sit inside the right side of the current-weather area. */
     .weather h2 { position:relative; }
@@ -1710,7 +1725,15 @@
             <span class="page-number">01</span>
           </section>
           <section class="page page--right" aria-label="Halaman kanan dengan indikator status">
-            <form class="agenda-popup" hidden><h2>Tambah agenda / to do list</h2><label><input type="radio" name="agenda-kind" value="0" checked> Agenda</label> <label><input type="radio" name="agenda-kind" value="1"> To Do List</label><p>Preview: tulis di area ini; konversi tulisan tersedia pada Android.</p><canvas width="600" height="160" aria-label="Area tulisan tangan"></canvas><label>Simulasi hasil teks <input type="text" maxlength="200" aria-label="Simulasi hasil teks"></label><div><button type="button" class="agenda-clear">Hapus goresan</button> <button type="button" class="agenda-cancel">Batal</button> <button type="submit">Simpan</button></div></form>
+            <form class="agenda-popup" aria-label="Tambah atau edit agenda" hidden>
+              <h2 class="settings-heading"><span>TAMBAH AGENDA</span><button type="button" class="settings-close agenda-cancel" aria-label="Tutup">×</button></h2>
+              <div class="settings-panel-box">
+                <label class="agenda-choice">Agenda<input type="radio" name="agenda-kind" value="0" checked></label>
+                <label class="agenda-choice">To Do List<input type="radio" name="agenda-kind" value="1"></label>
+                <div class="agenda-entry"><p>Preview: tulis di area ini; konversi tulisan tersedia pada Android.</p><canvas width="600" height="160" aria-label="Area tulisan tangan"></canvas><label>Simulasi hasil teks <input type="text" maxlength="200" aria-label="Simulasi hasil teks"></label></div>
+                <div class="agenda-actions"><button type="button" class="agenda-clear">Hapus goresan</button><button type="submit">Simpan</button></div>
+              </div>
+            </form>
             <div class="notebook-header">
               <div class="ink-toolbar" aria-label="Alat tulis halaman dua">
                 <button type="button" data-ink-tool="toggle" aria-label="Alat tulis" title="Alat tulis" aria-expanded="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M10.4 4.5 5.3 4.6 Q4.1 4.6 4.2 5.8 L4.3 16.6 Q4.3 17.8 5.5 17.9 L16.7 17.8 Q17.9 17.8 17.8 16.6 L17.8 12.3 M7.2 15.7 7.2 13.1 Q7.2 12.5 7.7 12 L14.1 5.5 Q15 4.5 16 5.5 L17 6.5 Q18 7.5 17 8.5 L10.5 15.2 Q10 15.8 9.4 15.8 Z M13.1 6.7 16 9.6"/></svg></button>
@@ -1891,6 +1914,7 @@
     const settingsPanel = document.querySelector('.launcher-settings-panel');
     const settingsTrigger = document.querySelector('.settings-launcher-button');
     function setSettingsPanel(open) {
+      if(open) { const agendaPopup=document.querySelector('.agenda-popup');if(agendaPopup)agendaPopup.hidden=true; }
       settingsPanel.hidden = !open;
       settingsTrigger.setAttribute('aria-expanded', String(open));
       if (open) { setInsertPanel(false);closeInkPalette();alignPreview(); }
@@ -2379,7 +2403,7 @@
       const panel=document.querySelector('.agenda-panel'),popup=document.querySelector('.agenda-popup'),canvas=popup.querySelector('canvas'),ctx=canvas.getContext('2d'),input=popup.querySelector('input[type=text]');
       let lists=[[],[]];try{const saved=JSON.parse(localStorage.getItem('minilauncher-agenda-v1')||'null');if(Array.isArray(saved)&&saved.length===2&&saved.every(a=>Array.isArray(a)&&a.every(v=>typeof v==='string')))lists=saved;}catch(e){}
       let editing=null;
-      function open(category,index){editing=index==null?null:{category,index};popup.querySelector('h2').textContent=editing?'Edit judul':'Tambah agenda / to do list';popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;input.value=editing?lists[category][index]:'';ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;}
+      function open(category,index){setSettingsPanel(false);editing=index==null?null:{category,index};popup.querySelector('h2 span').textContent=editing?'EDIT AGENDA':'TAMBAH AGENDA';popup.style.setProperty('--settings-x',settingsPanel.style.getPropertyValue('--settings-x'));popup.style.setProperty('--settings-y',settingsPanel.style.getPropertyValue('--settings-y'));popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;input.value=editing?lists[category][index]:'';ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;}
       function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((title,i)=>{const li=document.createElement('li'),edit=document.createElement('button'),del=document.createElement('button');edit.textContent=title;edit.title=title;edit.type='button';edit.className='agenda-edit';edit.setAttribute('aria-label','Edit '+title);edit.addEventListener('click',()=>open(k,i));del.textContent='×';del.type='button';del.className='agenda-delete';del.setAttribute('aria-label','Hapus '+title);del.addEventListener('click',()=>{if(confirm('Hapus judul ini?')){lists[k].splice(i,1);save();render()}});li.append(edit,del);ul.append(li)})})}
       function save(){try{localStorage.setItem('minilauncher-agenda-v1',JSON.stringify(lists))}catch(e){alert('Penyimpanan preview tidak tersedia.')}}
       panel.querySelector('.agenda-add').onclick=()=>open(0,null);
@@ -2387,6 +2411,8 @@
       popup.onsubmit=e=>{e.preventDefault();let title=input.value.trim();if(!title)return;let k=Number(popup.querySelector('input[name=agenda-kind]:checked').value);if(editing && editing.category===k)lists[k][editing.index]=title;else {if(editing)lists[editing.category].splice(editing.index,1);lists[k].push(title)}save();render();popup.hidden=true;let ul=panel.querySelectorAll('.agenda-list')[k];ul.scrollTop=ul.scrollHeight};
       let drawing=false;function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]}
       canvas.onpointerdown=e=>{drawing=true;canvas.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...point(e));};canvas.onpointermove=e=>{if(drawing){ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(...point(e));ctx.stroke()}};canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
+      new MutationObserver(()=>{if(document.querySelector('.page--left').classList.contains('is-tab-page'))popup.hidden=true}).observe(document.querySelector('.page--left'),{attributes:true,attributeFilter:['class']});
+      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden){popup.hidden=true;panel.querySelector('.agenda-add').focus();}});
       render();
     })();
 

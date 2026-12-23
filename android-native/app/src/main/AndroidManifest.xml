@@ -11,7 +11,7 @@
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
-    <application android:allowBackup="false" android:label="MiniLauncher" android:theme="@style/AppTheme">
+    <application android:allowBackup="false" android:label="MiniLauncher" android:icon="@drawable/ic_minilauncher" android:roundIcon="@drawable/ic_minilauncher" android:theme="@style/AppTheme">
         <service android:name=".NotificationStatusService"
             android:label="MiniLauncher"
             android:exported="true"

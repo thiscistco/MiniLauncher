@@ -1,0 +1,34 @@
+package id.minilauncher;
+
+import android.content.res.Resources;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
+
+/** Square paper panel with a grid, gray heading and right/bottom pencil hatching. */
+final class AgendaPanelBackground extends Drawable {
+    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float density, heading;
+    AgendaPanelBackground(Resources resources,float headingDp){density=resources.getDisplayMetrics().density;heading=headingDp*density;}
+    @Override public void draw(Canvas c){
+        Rect b=getBounds();float left=b.left,top=b.top,right=b.right-2*density,bottom=b.bottom-2*density;
+        p.setStyle(Paint.Style.FILL);p.setColor(0xfff2f2f2);c.drawRect(left,top,right,bottom,p);
+        p.setColor(0xffe4e4e4);c.drawRect(left,top,right,Math.min(bottom,top+heading),p);
+        c.save();c.clipRect(left,top,right,bottom);p.setColor(0x40808080);p.setStrokeWidth(.5f*density);
+        for(float x=left;x<right;x+=8*density)c.drawLine(x,top,x,bottom,p);
+        for(float y=top;y<bottom;y+=8*density)c.drawLine(left,y,right,y,p);c.restore();
+        p.setColor(Color.rgb(27,27,27));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(density);
+        c.drawRect(left+.5f*density,top+.5f*density,right-.5f*density,bottom-.5f*density,p);
+        if(heading>0 && top+heading<bottom)c.drawLine(left,top+heading,right,top+heading,p);
+        p.setStrokeWidth(.5f*density);
+        for(float y=top;y<bottom;y+=2*density)c.drawLine(right,y,right+1.5f*density,Math.min(bottom+1.5f*density,y+1.5f*density),p);
+        for(float x=left;x<right;x+=2*density)c.drawLine(x,bottom,Math.min(right+1.5f*density,x+1.5f*density),bottom+1.5f*density,p);
+        c.drawLine(right+2*density,top+2*density,right+2*density,bottom+2*density,p);c.drawLine(left+2*density,bottom+2*density,right+2*density,bottom+2*density,p);
+    }
+    @Override public void setAlpha(int a){p.setAlpha(a);invalidateSelf();}
+    @Override public void setColorFilter(android.graphics.ColorFilter filter){p.setColorFilter(filter);invalidateSelf();}
+    @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+}
