@@ -30,7 +30,7 @@ public final class HomePanelDesignTest {
             int gray=0;
             for(int y=top+2;y<top+17;y++)for(int x=left+2;x<left+width-2;x++) {
                 int p=bitmap.getPixel(x,y);
-                if(Color.red(p)==228&&Color.green(p)==228&&Color.blue(p)==228)gray++;
+                if(Color.red(p)>=190&&Color.red(p)<=228&&Color.red(p)==Color.green(p)&&Color.green(p)==Color.blue(p))gray++;
             }
             assertTrue(name+" needs a light gray title row",gray>width*7);
             int border=255;

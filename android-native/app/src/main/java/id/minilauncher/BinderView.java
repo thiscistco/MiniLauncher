@@ -215,6 +215,13 @@ final class BinderView extends View {
         for (int i=0; i<=45; i++) line(c, left, GY+i*CY, left+36*CX, GY+i*CY,
                 0x40808080, i==0 || i==45 ? 1f : .5f);
     }
+    // Redraw the same paper grid over the opaque panel fill, clipped to the panel.
+    private void panelGrid(Canvas c,float left,float top,float right,float bottom,float gridOrigin) {
+        c.save();c.clipRect(left,top,right,bottom);
+        for(int i=0;i<=36;i++)line(c,gridOrigin+i*CX,top,gridOrigin+i*CX,bottom,0x40808080,.5f);
+        for(int i=0;i<=45;i++)line(c,left,GY+i*CY,right,GY+i*CY,0x40808080,.5f);
+        c.restore();
+    }
     private void raised(Canvas c, float l, float t, float r, float b) {
         float d=1.5f;
         c.save();
@@ -415,6 +422,7 @@ final class BinderView extends View {
         float labels=4*CX, column=30*CX/12f, row=2*CY;
         fill(c,left,top-2*CY,left+width,top+height,PAPER);
         fill(c,left,top-2*CY,left+width,top,0xffe4e4e4);
+        panelGrid(c,left,top-2*CY,left+width,top+height,GX);
         raised(c,left,top-2*CY,left+width,top+height);
         line(c,left,top,left+width,top,INK,1);
         panelTitle(c,"JADWAL",left+3,top-CY);
@@ -429,6 +437,7 @@ final class BinderView extends View {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
         fill(c,x,y-2*CY,x+w,y+h,PAPER);
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
+        panelGrid(c,x,y-2*CY,x+w,y+h,GX);
         raised(c,x,y-2*CY,x+w,y+h);line(c,x,y,x+w,y,INK,1);
         panelTitle(c,"JAM",x+3,y-CY);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
@@ -484,6 +493,7 @@ final class BinderView extends View {
         float x=GX+CX, head=GY+6*CY, y=GY+8*CY, w=21*CX, row=2*CY;
         fill(c,x,head,x+w,y+7*row,PAPER);
         fill(c,x,head,x+w,y,0xffe4e4e4);
+        panelGrid(c,x,head,x+w,y+7*row,GX);
         raised(c,x,head,x+w,y+7*row);line(c,x,y,x+w,y,INK,1);
         panelTitle(c,"KALENDER",x+3,head+CY);
         text(c,"‹",x+6*CX,head+CY,20,INK,true,Paint.Align.CENTER);
@@ -502,7 +512,7 @@ final class BinderView extends View {
             boolean outside=d.get(Calendar.MONTH)!=shown.get(Calendar.MONTH), isHoliday=holiday(d)!=null;
             int color=outside?0x661b1b1b:(col>=5 || isHoliday ? RED : INK);
             int marker=calendarDayMarker(d,now);
-            if(marker!=0)drawCalendarHatch(c,lx,ty,3*CX,row,marker==1);
+            if(marker!=0){drawCalendarHatch(c,lx,ty,3*CX,row,marker==1);panelGrid(c,lx,ty,lx+3*CX,ty+row,GX);}
             if(isHoliday) {
                 text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+.5f*CX,ty+.5f*CY,9,color,true,Paint.Align.CENTER);
                 text(c,"✝",lx+1.5f*CX,ty+CY,15,color,true,Paint.Align.CENTER);
@@ -537,41 +547,36 @@ final class BinderView extends View {
         paint.setStrokeCap(Paint.Cap.BUTT);c.restore();
     }
     private void weather(Canvas c) {
-        float x=GX+23*CX,y=GY+3*CY,w=12*CX, row=2*CY;
-        float main=9*CY, end=y+main+10*CY;
+        float x=GX+23*CX,y=GY+3*CY,w=12*CX,row=2*CY;
+        float main=9*CY,end=y+main+4*CY;
         fill(c,x,y-2*CY,x+w,end,PAPER);
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
+        panelGrid(c,x,y-2*CY,x+w,end,GX);
         raised(c,x,y-2*CY,x+w,end);line(c,x,y,x+w,y,INK,1);
         panelTitle(c,"CUACA",x+3,y-CY);
-        line(c,x,y+main,x+w,y+main,INK,1);
-        text(c,"↻",x+w-CX,y+CY,15,INK,false,Paint.Align.CENTER);
+        text(c,"↻",x+w-CX,y-CY,15,INK,false,Paint.Align.CENTER);
         WeatherClient.Snapshot data=weatherData;
-        weatherIcon(c,x+w/2,y+1.5f*CY,3.5f*CY,data==null?-1:data.code,false);
+        weatherIcon(c,x+4*CX,y+1.7f*CY,3.2f*CY,data==null?-1:data.code,false);
         String temp=data==null?"—":Math.round(data.temperature)+"°C";
         String condition=weatherLoading?"Memuat…":data==null?"Cuaca tidak tersedia":WeatherClient.describe(data.code);
-        text(c,temp,x+w/2,y+4.6f*CY,22,INK,true,Paint.Align.CENTER);
-        text(c,condition,x+w/2,y+6.3f*CY,12,INK,false,Paint.Align.CENTER);
-        text(c,"Rembang - Jawa Tengah",x+w/2,y+7.5f*CY,12,INK,false,Paint.Align.CENTER);
-        if(weatherError)text(c,"Periksa jaringan",x+w/2,y+8.5f*CY,9,INK,false,Paint.Align.CENTER);
-        List<WeatherClient.Hour> upcoming=new ArrayList<>();
-        if(data!=null)for(WeatherClient.Hour h:data.hours)if(h.seconds*1000L>System.currentTimeMillis()&&upcoming.size()<6)upcoming.add(h);
+        text(c,temp,x+4*CX,y+4*CY,20,INK,true,Paint.Align.CENTER);
+        text(c,condition,x+4*CX,y+5.5f*CY,10,INK,false,Paint.Align.CENTER);
+        if(weatherError)text(c,"Periksa jaringan",x+4*CX,y+6.8f*CY,9,INK,false,Paint.Align.CENTER);
+        text(c,"Rembang - Jawa Tengah",x+w/2,y+8.5f*CY,11,INK,false,Paint.Align.CENTER);
+        List<WeatherClient.Hour> upcoming=data==null?java.util.Collections.emptyList():WeatherClient.nextFourHours(data.hours,System.currentTimeMillis());
         SimpleDateFormat time=new SimpleDateFormat("HH.mm",ID);time.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
-        for(int r=0;r<2;r++) {
-            float yy=y+main+r*row;
-            if(r>0)line(c,x,yy,x+w,yy,INK,1);
-            for(int col=1;col<3;col++)line(c,x+col*4*CX,yy,x+col*4*CX,yy+row,INK,1);
-            for(int col=0;col<3;col++) {
-                int index=r*3+col; WeatherClient.Hour h=index<upcoming.size()?upcoming.get(index):null;
-                text(c,h==null?"--.--":time.format(new java.util.Date(h.seconds*1000L)),x+(col*4+1)*CX,yy+CY,11,INK,false,Paint.Align.CENTER);
-                weatherIcon(c,x+(col*4+3)*CX,yy+CY,1.7f*CY,h==null?-1:h.code,h!=null&&h.day==0);
-            }
+        line(c,x+8*CX,y,x+8*CX,y+8*CY,INK,1);
+        for(int r=0;r<4;r++) {
+            float yy=y+r*row;
+            if(r>0)line(c,x+8*CX,yy,x+w,yy,INK,1);
+            WeatherClient.Hour h=r<upcoming.size()?upcoming.get(r):null;
+            text(c,h==null?"--.--":time.format(new java.util.Date(h.seconds*1000L)),x+9*CX,yy+CY,11,INK,false,Paint.Align.CENTER);
+            weatherIcon(c,x+11*CX,yy+CY,1.7f*CY,h==null?-1:h.code,h!=null&&h.day==0);
         }
-        String[] labels={"Hari ini","Besok","Lusa"};
-        SimpleDateFormat dayKey=new SimpleDateFormat("yyyy-MM-dd",Locale.US);dayKey.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
-        for(int r=0;r<3;r++) {
-            float yy=y+main+4*CY+r*row; line(c,x,yy,x+w,yy,INK,1);
-            String key=dayKey.format(new java.util.Date(System.currentTimeMillis()+r*86400000L));
-            WeatherClient.Day found=null;if(data!=null)for(WeatherClient.Day d:data.days)if(d.key.equals(key)){found=d;break;}
+        String[] labels={"Besok","Lusa"};
+        for(int r=0;r<2;r++) {
+            float yy=y+main+r*row;line(c,x,yy,x+w,yy,INK,1);
+            WeatherClient.Day found=data==null?null:WeatherClient.dayAfter(data.days,System.currentTimeMillis(),r+1);
             text(c,labels[r],x+2*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
             weatherIcon(c,x+6*CX,yy+CY,1.7f*CY,found==null?-1:found.code,false);
             String range=found==null||Double.isNaN(found.min)||Double.isNaN(found.max)?"—":Math.round(found.min)+"° - "+Math.round(found.max)+"°C";
@@ -655,9 +660,12 @@ final class BinderView extends View {
     }
     private void drawSettingsPanel(Canvas c) {
         float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+4*SETTINGS_ROW_HEIGHT;
-        text(c,"Pengaturan",left+3,top-CY,18,INK,true,Paint.Align.LEFT);
+        fill(c,left,top-2*CY,right,bottom,PAPER);
+        fill(c,left,top-2*CY,right,top,0xffe4e4e4);
+        panelGrid(c,left,top-2*CY,right,bottom,RIGHT_GRID);
+        raised(c,left,top-2*CY,right,bottom);line(c,left,top,right,top,INK,1);
+        panelTitle(c,"PENGATURAN",left+3,top-CY);
         text(c,"×",right-CX,top-CY,17,INK,false,Paint.Align.CENTER);
-        fill(c,left,top,right,bottom,PAPER);raised(c,left,top,right,bottom);
         String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Font: "+LauncherFonts.name(getContext())};
         for(int i=0;i<labels.length;i++) {
             if(i>0)line(c,left,top+i*SETTINGS_ROW_HEIGHT,right,top+i*SETTINGS_ROW_HEIGHT,INK,1);
@@ -1222,7 +1230,7 @@ final class BinderView extends View {
         if(selectedTab>=INITIAL_TABS.length && x>=GX+23*CX&&x<GX+33*CX&&y>=HEADER_Y&&y<=HEADER_Y+2*CY+3f){editSelectedTab();performClick();return true;}
         if(selectedTab<0) {
             float weatherX=GX+23*CX, weatherY=GY+3*CY;
-            if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY&&y<=weatherY+2*CY){refreshWeather();performClick();return true;}
+            if(x>=weatherX+10*CX&&x<=weatherX+12*CX&&y>=weatherY-2*CY&&y<=weatherY){refreshWeather();performClick();return true;}
             float left=GX+CX, head=GY+6*CY, top=GY+8*CY;
             if(popupBounds!=null && popupText!=null && popupBounds.contains(x,y)) {popupText=null;invalidate();return true;}
             if(y>=head&&y<head+2*CY && x>=left+5*CX&&x<left+11*CX) {

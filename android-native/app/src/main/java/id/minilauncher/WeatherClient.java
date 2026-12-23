@@ -84,6 +84,19 @@ final class WeatherClient {
         }
         return new Snapshot(temp,code,hours,days);
     }
+    static List<Hour> nextFourHours(List<Hour> hours,long nowMillis) {
+        List<Hour> next=new ArrayList<>();
+        for(Hour h:hours)if(h.seconds*1000L>nowMillis && next.size()<4)next.add(h);
+        return next;
+    }
+    static Day dayAfter(List<Day> days,long nowMillis,int offset) {
+        java.util.Calendar day=java.util.Calendar.getInstance(TimeZone.getTimeZone("Asia/Jakarta"),Locale.US);
+        day.setTimeInMillis(nowMillis);day.add(java.util.Calendar.DAY_OF_MONTH,offset);
+        SimpleDateFormat key=new SimpleDateFormat("yyyy-MM-dd",Locale.US);key.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
+        String date=key.format(day.getTime());
+        for(Day entry:days)if(entry.key.equals(date))return entry;
+        return null;
+    }
     static String describe(int code) {
         if(code==0)return "Cerah";
         if(code>=1&&code<=3)return "Berawan";

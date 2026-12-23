@@ -1543,11 +1543,47 @@
         repeating-linear-gradient(225deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
         repeating-linear-gradient(45deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
       clip-path:polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
+    /* Keep the fine paper grid visible inside opaque, readable cards. */
+    .digital-clock, .calendar, .weather, .teaching-schedule {
+      background-image:linear-gradient(to right, #80808040 .5px, transparent .5px),
+        linear-gradient(to bottom, #80808040 .5px, transparent .5px),
+        linear-gradient(to bottom,#e4e4e4 0 var(--grid-row),var(--sheet) var(--grid-row));
+      background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),100% 100%;
+    }
+    .teaching-schedule h2 { background:transparent; }
+    .launcher-settings-panel .settings-heading, .launcher-settings-panel .settings-panel-box {
+      background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px);
+      background-size:var(--grid-cell) var(--grid-cell); }
+    .launcher-settings-panel .settings-heading { box-sizing:border-box; border:1px solid var(--sheet-ink); border-bottom:0;
+      background-color:#e4e4e4; transform:none; font-weight:600; font-synthesis:none; -webkit-text-stroke:.18px currentColor; }
+    .launcher-settings-panel .settings-panel-box::before { top:calc(-1 * var(--grid-row)); }
+    /* Four hourly rows sit inside the right side of the current-weather area. */
+    .weather h2 { position:relative; }
+    .weather h2 .weather-refresh { top:0; right:0; width:calc(2 * var(--grid-cell)); height:var(--grid-row);
+      transform:none; padding:calc(.25 * var(--grid-cell)); }
+    .weather h2 .weather-refresh svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; }
+    .weather-body { padding:0; height:calc(9 * var(--grid-cell)); }
+    .weather-body > .weather-icon { position:absolute; left:calc(2.4 * var(--grid-cell)); top:calc(.1 * var(--grid-cell));
+      width:calc(3.2 * var(--grid-cell)); height:calc(3.2 * var(--grid-cell)); }
+    .weather-body > .weather-temperature, .weather-body > .weather-condition, .weather-body > .weather-status {
+      position:absolute; left:0; width:calc(8 * var(--grid-cell)); margin:0; text-align:center; }
+    .weather-body > .weather-temperature { top:calc(3.1 * var(--grid-cell)); }
+    .weather-body > .weather-condition { top:calc(5 * var(--grid-cell)); font-size:1.05cqw; }
+    .weather-body > .weather-status { top:calc(6.3 * var(--grid-cell)); font-size:.7cqw; }
+    .weather-body > .weather-city { position:absolute; left:0; width:100%; top:calc(8 * var(--grid-cell)); margin:0; }
+    .weather-hours { position:absolute; right:0; top:0; width:calc(4 * var(--grid-cell)); height:calc(8 * var(--grid-cell));
+      display:grid; grid-template-rows:repeat(4,minmax(0,1fr)); border-left:1px solid var(--sheet-ink); box-sizing:border-box; }
+    .weather-hours .weather-column { min-height:0; }
+    .weather-body .weather-hours .forecast-icon { width:calc(1.7 * var(--grid-cell)); height:calc(1.7 * var(--grid-cell)); }
+    .weather-hours .weather-column + .weather-column::before { left:0; right:0; top:0; bottom:auto; width:auto; height:1px; }
+    .weather-extra-rows { grid-template-rows:repeat(2,1fr); height:calc(4 * var(--grid-cell)); }
     /* A light hatched cell replaces the previous ring around today's date. */
     /* Fine graphite strokes, with a subtle grain rather than a solid fill. */
     .calendar td.is-past, .calendar td[aria-current="date"] {
       --pencil-base: #dedede; --pencil-stroke: #a2a2a2;
-      background: repeating-linear-gradient(135deg, transparent 0 1.15px, var(--pencil-stroke) 1.15px 1.55px, transparent 1.55px 1.9px),
+      background: linear-gradient(to right,#80808040 .5px,transparent .5px) 0 0 / var(--grid-cell) var(--grid-cell),
+        linear-gradient(to bottom,#80808040 .5px,transparent .5px) 0 0 / var(--grid-cell) var(--grid-cell),
+        repeating-linear-gradient(135deg, transparent 0 1.15px, var(--pencil-stroke) 1.15px 1.55px, transparent 1.55px 1.9px),
         repeating-linear-gradient(90deg, transparent 0 1px, #00000008 1px 1.3px, transparent 1.3px 3px), var(--pencil-base);
     }
     .calendar td[aria-current="date"] { --pencil-base: #eeeeee; --pencil-stroke: #c4c4c4; }
@@ -1586,19 +1622,17 @@
               <div class="header-box"><span>CATATAN</span><div class="header-box-inner home-note"><button class="settings-launcher-button" type="button" aria-label="Pengaturan MiniLauncher" title="Pengaturan MiniLauncher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5 14 2.6 14.5 5 16.4 5.8 18.4 4.8 21 7.5 19.6 9.3 20.3 11 22.4 11.5 22.2 14.1 20 14.7 19.3 16.4 20.4 18.3 17.9 20.7 16 19.4 14.3 20.1 13.8 22.3 10.5 22.2 9.8 20 8 19.3 6.2 20.4 3.7 17.9 4.9 16 4.2 14.2 2 13.7 2.2 10.4 4.3 9.8 5 8.1 3.9 6.2 6.4 3.8 8.3 5 10 4.3Z"/><circle cx="12.1" cy="12.2" r="3.4"/></svg></button><span>Beranda</span></div></div>
             </div>
             <section class="weather" aria-label="Cuaca Rembang, Jawa Tengah">
-              <h2>CUACA</h2>
+              <h2><span>CUACA</span><button type="button" class="weather-refresh" aria-label="Perbarui cuaca Rembang dari Open-Meteo" title="Perbarui cuaca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9c-1.1-3.4-4.1-5.3-7.5-5.1C7.4 4.1 4.1 7.6 4.2 11.8M5 15.1c1.1 3.2 4 5.1 7.3 5 4.2-.1 7.4-3.6 7.4-7.8M16.6 8.5l2.7.7.7-2.8M7.5 15.5l-2.8-.7-.7 2.7"/></svg></button></h2>
               <div class="weather-surface">
               <div class="weather-body">
                 <svg class="weather-icon" viewBox="0 0 48 48" aria-hidden="true"><path d="M31 16c-1.2-4.4-5.4-7.1-9.7-6.4-4.7.8-7.8 5-7.1 9.4.2 1.6.9 3.2 2 4.4M31 10.7l.2-3.8M38.6 15.2l3.1-2.8M39.6 23l3.7.2M13.2 12.2l-2.8-3M22 8.7l.2-3.8"/><path d="M13 34.1c5.9.2 14.7-.1 21 .1 3.9.1 6-2.4 5.9-5.5-.1-3.2-2.6-5.4-5.8-5.3-1.5 0-2.6.4-3.5 1.2-1.2-3.6-4.1-5.6-7.6-5.3-3.4.2-6.2 2.4-7 5.9-3.9-.5-6.8 1.4-6.8 4.5 0 2.5 1.4 4.4 3.8 4.4Z"/></svg>
                 <strong class="weather-temperature">—</strong>
                 <span class="weather-condition">Memuat…</span>
                 <span class="weather-city">Rembang - Jawa Tengah</span>
-                <small class="weather-status" role="status"></small>
-                <button type="button" class="weather-refresh" aria-label="Perbarui cuaca Rembang dari Open-Meteo" title="Perbarui cuaca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9c-1.1-3.4-4.1-5.3-7.5-5.1C7.4 4.1 4.1 7.6 4.2 11.8M5 15.1c1.1 3.2 4 5.1 7.3 5 4.2-.1 7.4-3.6 7.4-7.8M16.6 8.5l2.7.7.7-2.8M7.5 15.5l-2.8-.7-.7 2.7"/></svg></button>
+                <small class="weather-status" role="status"></small><div class="weather-hours" role="group" aria-label="Prakiraan empat jam berikutnya"><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div></div>
+
               </div>
-              <div class="weather-columns" aria-label="Prakiraan tiga jam pertama di Rembang"><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div></div>
-              <div class="weather-columns" aria-label="Prakiraan tiga jam selanjutnya di Rembang"><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div><div class="weather-column" role="group" aria-label="Prakiraan belum tersedia"><span class="forecast-time">--.--</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span></div></div>
-              <div class="weather-extra-rows" role="group" aria-label="Prakiraan cuaca harian Rembang"><div class="weather-extra-row" role="group" aria-label="Hari ini, prakiraan belum tersedia"><span class="daily-text daily-label">Hari ini</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Besok, prakiraan belum tersedia"><span class="daily-text daily-label">Besok</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Lusa, prakiraan belum tersedia"><span class="daily-text daily-label">Lusa</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div></div>
+              <div class="weather-extra-rows" role="group" aria-label="Prakiraan cuaca harian Rembang"><div class="weather-extra-row" role="group" aria-label="Besok, prakiraan belum tersedia"><span class="daily-text daily-label">Besok</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div><div class="weather-extra-row" role="group" aria-label="Lusa, prakiraan belum tersedia"><span class="daily-text daily-label">Lusa</span><span class="forecast-icon-slot"><span class="forecast-placeholder" aria-hidden="true">—</span><svg class="forecast-icon daily-icon" viewBox="0 0 48 48" aria-hidden="true" hidden></svg></span><span class="daily-text daily-temperature">—</span></div></div>
               </div>
             </section>
             <section class="teaching-schedule" aria-label="Jadwal mengajar kosong, Senin sampai Jumat">
@@ -1664,7 +1698,7 @@
               </div></div>
             </div>
             <section class="launcher-settings-panel" aria-labelledby="launcher-settings-title" hidden>
-              <div class="settings-heading"><span id="launcher-settings-title">Pengaturan</span><button type="button" class="settings-close" aria-label="Tutup pengaturan">×</button></div>
+              <div class="settings-heading"><span id="launcher-settings-title">PENGATURAN</span><button type="button" class="settings-close" aria-label="Tutup pengaturan">×</button></div>
               <div class="settings-panel-box"><div class="settings-actions">
                 <button type="button" data-setting="home" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Aplikasi layar utama</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-home"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-home)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="notifications" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Notifikasi</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-notifications"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-notifications)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
@@ -2144,18 +2178,7 @@
       leftArrow.style.setProperty('--arrow-x', `${(targetX - distance - leftCenter) / scaleX}px`);
       rightArrow.style.setProperty('--arrow-x', `${(targetX + distance - rightCenter) / scaleX + .1}px`);
 
-      // Snap the weather refresh icon using the same rendered grid geometry.
-      const refresh = document.querySelector('.weather-refresh');
-      const refreshIcon = refresh.querySelector('svg');
-      refresh.style.setProperty('--refresh-x', '0px');
-      refresh.style.setProperty('--refresh-y', '0px');
-      const refreshRect = refreshIcon.getBoundingClientRect();
-      const refreshX = refreshRect.left + refreshRect.width / 2;
-      const refreshY = refreshRect.top + refreshRect.height / 2;
-      const snappedX = gridX + Math.round((refreshX - gridX) / stepX) * stepX;
-      const snappedY = gridY + Math.round((refreshY - gridY) / stepY) * stepY;
-      refresh.style.setProperty('--refresh-x', `${(snappedX - refreshX) / scaleX + .4}px`);
-      refresh.style.setProperty('--refresh-y', `${(snappedY - refreshY) / scaleY + .4}px`);
+
     }
     window.addEventListener('resize', () => requestAnimationFrame(alignPreview));
     if (document.fonts) document.fonts.ready.then(() => { inkBoundsCache.clear(); requestAnimationFrame(alignPreview); });
@@ -2205,7 +2228,7 @@
       timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
     });
     function renderHourlyForecast() {
-      const upcoming = hourlyForecast.filter(entry => entry.time * 1000 > Date.now()).slice(0, 6);
+      const upcoming = hourlyForecast.filter(entry => entry.time * 1000 > Date.now()).slice(0, 4);
       document.querySelectorAll('.weather-column').forEach((column, index) => {
         const entry = upcoming[index];
         const label = column.querySelector('.forecast-time');
@@ -2231,7 +2254,7 @@
     function renderDailyForecast() {
       document.querySelectorAll('.weather-extra-row').forEach((row, index) => {
         // WIB has no daylight-saving transitions, so each next local day is 24 hours.
-        const key = rembangDayKey(Date.now() + index * 86400000);
+        const key = rembangDayKey(Date.now() + (index + 1) * 86400000);
         const entry = dailyForecast.find(day => day.date === key);
         const label = row.querySelector('.daily-label').textContent;
         const temperature = row.querySelector('.daily-temperature');
