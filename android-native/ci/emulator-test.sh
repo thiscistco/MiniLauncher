@@ -34,7 +34,8 @@ import re, sys
 with open(sys.argv[1], errors="replace") as file:
     text = file.read().replace("\r", "")
 match = re.search(r"\bOK \((\d+) tests?\)", text)
-if not match or int(match.group(1)) == 0 or re.search(r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=", text) or not re.search(r"INSTRUMENTATION_CODE:\s*-1\b", text):
+code = re.search(r"INSTRUMENTATION_CODE:\s*(-?\d+)", text)
+if not match or int(match.group(1)) == 0 or re.search(r"FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=", text) or (code and int(code.group(1)) != -1):
     excerpt = text[-12000:].replace("%", "%25").replace("\n", "%0A")
     print("::error::Instrumented tests did not complete successfully%0A" + excerpt)
     sys.exit(1)

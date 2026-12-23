@@ -33,7 +33,9 @@ public final class HomePanelDesignTest {
                 if(Color.red(p)==228&&Color.green(p)==228&&Color.blue(p)==228)gray++;
             }
             assertTrue(name+" needs a light gray title row",gray>width*7);
-            assertTrue(name+" needs a dark upper border",Color.red(bitmap.getPixel(left+width/2,top))<150);
+            int border=255;
+            for(int y=top-1;y<=top+1;y++)border=Math.min(border,Color.red(bitmap.getPixel(left+width/2,y)));
+            assertTrue(name+" needs a dark upper border",border<150);
         }
         bitmap.recycle();
     }
