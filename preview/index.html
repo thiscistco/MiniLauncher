@@ -1249,7 +1249,7 @@
     }
     .holiday-icon { transform: translate(calc(-50% + var(--ink-x, 0px)), calc(-50% + var(--ink-shift, 0px))); }
     /* Calendar starts on grid row 7; place search at column 2, row 43. */
-    .app-search-panel { position: absolute; left: 0; top: calc(36 * var(--grid-cell)); width: 100%; }
+    .app-search-panel { position: absolute; left: 0; top: calc(34 * var(--grid-cell)); width: 100%; }
     /* The input shares the calendar's grid-aligned width. */
     .app-search { position: relative; display: grid; grid-template-columns: calc(2 * var(--grid-cell)) 1fr; width: 100%; height: var(--grid-row); }
     .app-search::before { z-index: 2; }
@@ -1482,11 +1482,11 @@
       background: linear-gradient(to bottom, #e4e4e4 0 var(--grid-row), var(--sheet) var(--grid-row));
     }
     .digital-clock { height: calc(2 * var(--grid-row)); }
-    .digital-clock::before, .calendar::before, .weather::before {
+    .digital-clock::before, .calendar::before, .weather::before, .app-search-panel::before {
       content: ""; position: absolute; inset: 0 -1px -1px 0;
       border: 1px solid var(--sheet-ink); pointer-events: none; z-index: 3;
     }
-    .digital-clock::after, .calendar::after, .weather::after {
+    .digital-clock::after, .calendar::after, .weather::after, .app-search-panel::after {
       content: ""; position: absolute; inset: 0 -2.5px -2.5px 0; pointer-events: none; z-index: 3;
       background:
         linear-gradient(var(--sheet-ink), var(--sheet-ink)) right / .5px 100% no-repeat,
@@ -1544,20 +1544,26 @@
         repeating-linear-gradient(45deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
       clip-path:polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
     /* Keep the fine paper grid visible inside opaque, readable cards. */
-    .digital-clock, .calendar, .weather, .teaching-schedule {
+    .digital-clock, .calendar, .weather, .teaching-schedule, .app-search-panel {
       background-image:linear-gradient(to right, #80808040 .5px, transparent .5px),
         linear-gradient(to bottom, #80808040 .5px, transparent .5px),
         linear-gradient(to bottom,#e4e4e4 0 var(--grid-row),var(--sheet) var(--grid-row));
       background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),100% 100%;
     }
     .teaching-schedule h2 { background:transparent; }
+    .app-search-panel h2 { box-sizing:border-box; height:var(--grid-row); margin:0; padding-left:.5cqw;
+      display:flex; align-items:center; font-size:1.9cqw; font-weight:600; font-synthesis:none;
+      -webkit-text-stroke:.18px currentColor; line-height:1; }
+    .app-search-panel h2 span { transform:translateY(var(--ink-shift, 0px)); }
+    .app-search::before { display:none; }
+    .app-search-status { bottom:calc(100% + var(--grid-row) + 1px); }
     .launcher-settings-panel .settings-heading, .launcher-settings-panel .settings-panel-box {
       background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px);
       background-size:var(--grid-cell) var(--grid-cell); }
     .launcher-settings-panel .settings-heading { box-sizing:border-box; border:1px solid var(--sheet-ink); border-bottom:0;
       background-color:#e4e4e4; transform:none; font-weight:600; font-synthesis:none; -webkit-text-stroke:.18px currentColor; }
     .launcher-settings-panel .settings-panel-box::before { top:calc(-1 * var(--grid-row)); }
-    /* Four hourly rows sit inside the right side of the current-weather area. */
+    /* Three hourly rows sit inside the right side of the current-weather area. */
     .weather h2 { position:relative; }
     .weather h2 .weather-refresh { top:0; right:0; width:calc(2 * var(--grid-cell)); height:var(--grid-row);
       transform:none; padding:calc(.25 * var(--grid-cell)); }
@@ -1661,6 +1667,7 @@
                 </tbody>
               </table>
               <section class="app-search-panel" aria-label="Pencarian aplikasi">
+              <h2><span>CARI</span></h2>
               <form class="app-search" role="search" aria-label="Cari aplikasi">
                 <button class="app-search-button" type="submit" aria-label="Cari aplikasi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 4.1c3.5-.2 6.4 2.6 6.4 6.1.1 3.5-2.8 6.3-6.2 6.4-3.6 0-6.4-2.8-6.4-6.2 0-3.4 2.7-6.2 6.2-6.3Z M15 15.1l4.7 4.7"/></svg></button>
                 <span class="app-search-entry"><input class="app-search-input" type="search" aria-label="Cari aplikasi" autocomplete="off"></span>
@@ -2135,7 +2142,7 @@
       alignComponentLines();
       alignTodayDot();
       centerTableLabels(document.querySelectorAll('.header-lines--datetime > div > span, .home-note span'));
-      if (!switchingMonth) centerTableLabels(document.querySelectorAll('.clock-value, .calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .teaching-schedule h2 span, .month-arrow:not(.today-button)'));
+      if (!switchingMonth) centerTableLabels(document.querySelectorAll('.clock-value, .calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .teaching-schedule h2 span, .app-search-panel h2 span, .month-arrow:not(.today-button)'));
       centerIconGraphics();
       centerForecastLabels();
       centerTabLabels();
@@ -2429,7 +2436,7 @@
         }
         tbody.append(row);
       }
-      centerTableLabels(document.querySelectorAll('.calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .teaching-schedule h2 span, .month-arrow:not(.today-button)'));
+      centerTableLabels(document.querySelectorAll('.calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .teaching-schedule h2 span, .app-search-panel h2 span, .month-arrow:not(.today-button)'));
     }
     const calendarElement = document.querySelector('.calendar');
     const holidayPopup = document.querySelector('.holiday-popup');

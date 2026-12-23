@@ -519,7 +519,12 @@ final class BinderView extends View {
             } else text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+1.5f*CX,ty+CY,12,color,false,Paint.Align.CENTER);
             d.add(Calendar.DAY_OF_MONTH,1);
         }
-        float sy=GY+42*CY; raised(c,x,sy,x+w,sy+2*CY);
+        float sy=GY+42*CY;
+        fill(c,x,sy-2*CY,x+w,sy+2*CY,PAPER);
+        fill(c,x,sy-2*CY,x+w,sy,0xffe4e4e4);
+        panelGrid(c,x,sy-2*CY,x+w,sy+2*CY,GX);
+        raised(c,x,sy-2*CY,x+w,sy+2*CY);line(c,x,sy,x+w,sy,INK,1);
+        panelTitle(c,"CARI",x+3,sy-CY);
         paint.setColor(INK);paint.setStrokeWidth(1.2f);paint.setStyle(Paint.Style.STROKE);
         c.drawCircle(x+CX,sy+CY-1,4,paint);c.drawLine(x+CX+3,sy+CY+2,x+CX+6,sy+CY+5,paint);
         if(popupText!=null && popupBounds!=null) {
