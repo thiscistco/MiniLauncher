@@ -20,7 +20,12 @@ public final class TeachingScheduleTest {
         bitmap.eraseColor(Color.WHITE);
         Method m=BinderView.class.getDeclaredMethod("teachingSchedule",Canvas.class);m.setAccessible(true);
         m.invoke(view,new Canvas(bitmap));
-        float left=84f+10.2f,top=97.2f+24*9.5f, col=30*10.2f/12f;
+        float left=84f+10.2f,top=97.2f+25*9.5f, col=30*10.2f/12f;
+        assertEquals("Title background matches the other panels",0xffe4e4e4,bitmap.getPixel(Math.round(left+100),Math.round(top-9.5f)));
+        int titleInk=0;
+        for(int y=Math.round(top-18);y<Math.round(top-1);y++)for(int x=Math.round(left+2);x<Math.round(left+40);x++)
+            if(Color.red(bitmap.getPixel(x,y))<120)titleInk++;
+        assertTrue("Title must be visible in the heading",titleInk>10);
         for(int row=0;row<7;row++) for(int slot=0;slot<12;slot++) {
             int x=Math.round(left+4*10.2f+(slot+.5f)*col),y=Math.round(top+(row+.5f)*19f);
             assertEquals("Each time/day slot starts blank",0xfff2f2f2,bitmap.getPixel(x,y));

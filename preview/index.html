@@ -1522,9 +1522,13 @@
     .binder[data-font]:not([data-font="Just Another Hand"]) .settings-actions button { font-size: 1.15cqw; }
     /* Empty timetable: twelve periods and five weekdays, plus two time rows. */
     .teaching-schedule { position:absolute; left:calc(50% - min(165px, 18.975cqw) - .75px);
-      top:calc(7% + 24 * var(--grid-cell)); width:calc(34 * var(--grid-cell));
+      top:calc(7% + 23 * var(--grid-cell)); width:calc(34 * var(--grid-cell));
       transform:translate(var(--component-x, 0px),var(--component-y, 0px));
       background:var(--sheet); color:var(--sheet-ink); }
+    .teaching-schedule h2 { box-sizing:border-box; height:var(--grid-row); margin:0; padding-left:.5cqw;
+      display:flex; align-items:center; border:1px solid var(--sheet-ink); border-bottom:0; background:#e4e4e4;
+      font-size:1.9cqw; font-weight:600; font-synthesis:none; -webkit-text-stroke:.18px currentColor; line-height:1; }
+    .teaching-schedule h2 span { transform:translateY(var(--ink-shift, 0px)); }
     .teaching-schedule table { width:100%; border-collapse:collapse; table-layout:fixed; border:1px solid var(--sheet-ink); }
     .teaching-schedule col:first-child { width:calc(4 * var(--grid-cell)); }
     .teaching-schedule tr { height:var(--grid-row); }
@@ -1598,6 +1602,7 @@
               </div>
             </section>
             <section class="teaching-schedule" aria-label="Jadwal mengajar kosong, Senin sampai Jumat">
+              <h2><span>JADWAL</span></h2>
               <table aria-label="Jadwal mengajar, 12 slot waktu"><colgroup><col><col span="12"></colgroup><tbody><tr><th scope="row" class="time-label">Waktu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Senin</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Selasa</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Rabu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Kamis</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Jumat</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row" class="time-label">Waktu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
             </section>
             <div class="digital-clock" aria-label="Area jam digital">
@@ -2060,7 +2065,7 @@
       // Inner grid lines are 0.5px wide and end at each grid-cell boundary.
       const originX = pageRect.left + (parseFloat(grid.left) - gridWidth / 2 + leftBorder - .25) * scaleX;
       const originY = pageRect.top + (parseFloat(grid.top) + topBorder - .25) * scaleY;
-      for (const [parentSelector, tableSelector, gridColumn, gridRow] of [['.digital-clock', '.clock-slots', 1, 3], ['.calendar', '.calendar table', 1, 8], ['.weather', '.weather-body', 23, 3], ['.teaching-schedule', '.teaching-schedule table', 1, 24]]) {
+      for (const [parentSelector, tableSelector, gridColumn, gridRow] of [['.digital-clock', '.clock-slots', 1, 3], ['.calendar', '.calendar table', 1, 8], ['.weather', '.weather-body', 23, 3], ['.teaching-schedule', '.teaching-schedule table', 1, 25]]) {
         const parent = document.querySelector(parentSelector);
         parent.style.setProperty('--component-x', '0px');
         parent.style.setProperty('--component-y', '0px');
@@ -2094,7 +2099,7 @@
       alignComponentLines();
       alignTodayDot();
       centerTableLabels(document.querySelectorAll('.header-lines--datetime > div > span, .home-note span'));
-      if (!switchingMonth) centerTableLabels(document.querySelectorAll('.clock-value, .calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .month-arrow:not(.today-button)'));
+      if (!switchingMonth) centerTableLabels(document.querySelectorAll('.clock-value, .calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .teaching-schedule h2 span, .month-arrow:not(.today-button)'));
       centerIconGraphics();
       centerForecastLabels();
       centerTabLabels();
@@ -2399,7 +2404,7 @@
         }
         tbody.append(row);
       }
-      centerTableLabels(document.querySelectorAll('.calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .month-arrow:not(.today-button)'));
+      centerTableLabels(document.querySelectorAll('.calendar th .calendar-label, .calendar td .calendar-label, .holiday-icon, .calendar-title > span, .calendar-heading > strong, .teaching-schedule h2 span, .month-arrow:not(.today-button)'));
     }
     const calendarElement = document.querySelector('.calendar');
     const holidayPopup = document.querySelector('.holiday-popup');

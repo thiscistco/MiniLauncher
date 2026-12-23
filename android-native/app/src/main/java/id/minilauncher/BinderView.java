@@ -411,10 +411,13 @@ final class BinderView extends View {
     }
     // Five teaching days and two distinct rows of 12 empty time slots.
     private void teachingSchedule(Canvas c) {
-        float left=GX+CX, top=GY+24*CY, width=34*CX, height=14*CY;
+        float left=GX+CX, top=GY+25*CY, width=34*CX, height=14*CY;
         float labels=4*CX, column=30*CX/12f, row=2*CY;
-        fill(c,left,top,left+width,top+height,PAPER);
-        raised(c,left,top,left+width,top+height);
+        fill(c,left,top-2*CY,left+width,top+height,PAPER);
+        fill(c,left,top-2*CY,left+width,top,0xffe4e4e4);
+        raised(c,left,top-2*CY,left+width,top+height);
+        line(c,left,top,left+width,top,INK,1);
+        panelTitle(c,"JADWAL",left+3,top-CY);
         for(int i=0;i<12;i++)line(c,left+labels+i*column,top,left+labels+i*column,top+height,INK,1);
         for(int i=1;i<7;i++)line(c,left,top+i*row,left+width,top+i*row,INK,1);
         String[] days={"Senin","Selasa","Rabu","Kamis","Jumat"};
