@@ -1562,15 +1562,17 @@
     .weather h2 .weather-refresh { top:0; right:0; width:calc(2 * var(--grid-cell)); height:var(--grid-row);
       transform:none; padding:calc(.25 * var(--grid-cell)); }
     .weather h2 .weather-refresh svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; }
-    .weather-body { padding:0; height:calc(9 * var(--grid-cell)); }
+    .weather-body { padding:0; height:calc(8 * var(--grid-cell)); }
     .weather-body > .weather-icon { position:absolute; left:calc(2.4 * var(--grid-cell)); top:calc(.1 * var(--grid-cell));
       width:calc(3.2 * var(--grid-cell)); height:calc(3.2 * var(--grid-cell)); }
     .weather-body > .weather-temperature, .weather-body > .weather-condition, .weather-body > .weather-status {
       position:absolute; left:0; width:calc(8 * var(--grid-cell)); margin:0; text-align:center; }
     .weather-body > .weather-temperature { top:calc(3.1 * var(--grid-cell)); }
     .weather-body > .weather-condition { top:calc(5 * var(--grid-cell)); font-size:1.05cqw; }
-    .weather-body > .weather-status { top:calc(6.3 * var(--grid-cell)); font-size:.7cqw; }
-    .weather-body > .weather-city { position:absolute; left:0; width:100%; top:calc(8 * var(--grid-cell)); margin:0; }
+    .weather-body > .weather-status { top:calc(7.05 * var(--grid-cell)); font-size:.7cqw; }
+    .weather-body > .weather-city { position:absolute; left:0; width:calc(8 * var(--grid-cell));
+      top:calc(6 * var(--grid-cell)); margin:0; font-size:.82cqw; }
+    .binder[data-font]:not([data-font="Just Another Hand"]) .weather-body > .weather-city { font-size:.62cqw; }
     .weather-hours { position:absolute; right:0; top:0; width:calc(4 * var(--grid-cell)); height:calc(8 * var(--grid-cell));
       display:grid; grid-template-rows:repeat(4,minmax(0,1fr)); border-left:1px solid var(--sheet-ink); box-sizing:border-box; }
     .weather-hours .weather-column { min-height:0; }

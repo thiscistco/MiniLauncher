@@ -22,7 +22,7 @@ public final class WeatherPanelLayoutTest {
         weather.invoke(view,new Canvas(bitmap));
         float x=84+23*10.2f,y=97.2f+3*9.5f;
         for(int r=1;r<4;r++)assertDarkLine(bitmap,Math.round(x+8.5f*10.2f),Math.round(y+r*19f));
-        for(int r=0;r<2;r++)assertDarkLine(bitmap,Math.round(x+1*10.2f),Math.round(y+9*9.5f+r*19f));
+        for(int r=0;r<2;r++)assertDarkLine(bitmap,Math.round(x+1*10.2f),Math.round(y+8*9.5f+r*19f));
         bitmap.recycle();
     }
     private static void assertDarkLine(Bitmap bitmap,int x,int y) {

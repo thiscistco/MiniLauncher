@@ -548,7 +548,7 @@ final class BinderView extends View {
     }
     private void weather(Canvas c) {
         float x=GX+23*CX,y=GY+3*CY,w=12*CX,row=2*CY;
-        float main=9*CY,end=y+main+4*CY;
+        float main=8*CY,end=y+main+4*CY;
         fill(c,x,y-2*CY,x+w,end,PAPER);
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
         panelGrid(c,x,y-2*CY,x+w,end,GX);
@@ -561,8 +561,8 @@ final class BinderView extends View {
         String condition=weatherLoading?"Memuat…":data==null?"Cuaca tidak tersedia":WeatherClient.describe(data.code);
         text(c,temp,x+4*CX,y+4*CY,20,INK,true,Paint.Align.CENTER);
         text(c,condition,x+4*CX,y+5.5f*CY,10,INK,false,Paint.Align.CENTER);
-        if(weatherError)text(c,"Periksa jaringan",x+4*CX,y+6.8f*CY,9,INK,false,Paint.Align.CENTER);
-        text(c,"Rembang - Jawa Tengah",x+w/2,y+8.5f*CY,11,INK,false,Paint.Align.CENTER);
+        text(c,"Rembang - Jawa Tengah",x+4*CX,y+6.4f*CY,9,INK,false,Paint.Align.CENTER);
+        if(weatherError)text(c,"Periksa jaringan",x+4*CX,y+7.4f*CY,8,INK,false,Paint.Align.CENTER);
         List<WeatherClient.Hour> upcoming=data==null?java.util.Collections.emptyList():WeatherClient.nextFourHours(data.hours,System.currentTimeMillis());
         SimpleDateFormat time=new SimpleDateFormat("HH.mm",ID);time.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
         line(c,x+8*CX,y,x+8*CX,y+8*CY,INK,1);
