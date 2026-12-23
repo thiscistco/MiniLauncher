@@ -82,6 +82,8 @@ final class BinderView extends View {
     static final float INSERT_WIDTH=23*CX, INSERT_ROW=2*CY;
 
     private final AgendaStore agendaStore;
+    private final ScheduleStore scheduleStore;
+    private boolean scheduleEditing,scheduleGesture;
     private final int[] agendaOffset={0,0};
     private boolean agendaGesture;
     private int agendaGestureColumn;
@@ -106,6 +108,7 @@ final class BinderView extends View {
     BinderView(Context context) {
         super(context);
         agendaStore=new AgendaStore(context.getSharedPreferences("agenda_v1",Context.MODE_PRIVATE));
+        scheduleStore=new ScheduleStore(context.getSharedPreferences("teaching_schedule",Context.MODE_PRIVATE));
         defaultHand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
         fontSelection=LauncherFonts.selected(context);
         hand = LauncherFonts.load(context);
@@ -422,7 +425,7 @@ final class BinderView extends View {
                     popupText=null;invalidate();
                 }).show();
     }
-    // Five teaching days and two distinct rows of 12 empty time slots.
+    // Five teaching days and two independent rows of 12 time slots.
     private void teachingSchedule(Canvas c) {
         float left=GX+CX, top=GY+25*CY, width=34*CX, height=14*CY;
         float labels=4*CX, column=30*CX/12f, row=2*CY;
@@ -432,12 +435,20 @@ final class BinderView extends View {
         raised(c,left,top-2*CY,left+width,top+height);
         line(c,left,top,left+width,top,INK,1);
         panelTitle(c,"JADWAL",left+3,top-CY);
+        if(scheduleEditing)fill(c,left+width-2*CX+1,top-2*CY+1,left+width-1,top-1,0xffd8d8d8);
+        c.save();c.translate(left+width-2*CX,top-2*CY);c.scale(2*CX/22f,2*CY/22f);drawToolIcon(c,0,0,0);c.restore();
         for(int i=0;i<12;i++)line(c,left+labels+i*column,top,left+labels+i*column,top+height,INK,1);
         for(int i=1;i<7;i++)line(c,left,top+i*row,left+width,top+i*row,INK,1);
         String[] days={"Senin","Selasa","Rabu","Kamis","Jumat"};
         for(int i=0;i<days.length;i++)text(c,days[i],left+labels/2,top+(i+1.5f)*row,12,INK,false,Paint.Align.CENTER);
         text(c,"Waktu",left+labels/2,top+.5f*row,12,INK,false,Paint.Align.CENTER);
         text(c,"Waktu",left+labels/2,top+6.5f*row,12,INK,false,Paint.Align.CENTER);
+        if(scheduleStore.readable())for(int r=0;r<7;r++)for(int i=0;i<12;i++) {
+            String value=scheduleStore.get(r,i);if(value.isEmpty())continue;
+            float cellLeft=left+labels+i*column,cellTop=top+r*row;
+            c.save();c.clipRect(cellLeft+1,cellTop+1,cellLeft+column-1,cellTop+row-1);
+            text(c,value,cellLeft+column/2,cellTop+row/2,10,INK,false,Paint.Align.CENTER);c.restore();
+        }
     }
     private void clock(Canvas c,Calendar now) {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;
@@ -1174,6 +1185,11 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            float sx=GX+CX,st=GY+25*CY,sw=34*CX;
+            if(selectedTab<0 && ((x>=sx+sw-2*CX && x<sx+sw && y>=st-2*CY && y<st)
+                    || (scheduleEditing && x>=sx+4*CX && x<sx+sw && y>=st && y<st+14*CY))) {
+                scheduleGesture=true;downX=x;downY=y;return true;
+            }
             float ax=GX+23*CX, ay=GY+14*CY;
             if(selectedTab<0 && x>=ax && x<ax+12*CX && y>=ay && y<ay+8*CY) {
                 agendaGesture=true;agendaGestureColumn=x<ax+6*CX?0:1;agendaDownY=y;return true;
@@ -1194,6 +1210,26 @@ final class BinderView extends View {
             layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            return true;
+        }
+        if(scheduleGesture) {
+            if(action==MotionEvent.ACTION_UP) {
+                scheduleGesture=false;
+                float left=GX+CX,top=GY+25*CY,width=34*CX,col=30*CX/12f;
+                if(Math.abs(x-downX)<CX && Math.abs(y-downY)<CY) {
+                    if(x>=left+width-2*CX && x<left+width && y>=top-2*CY && y<top) {
+                        if(!scheduleStore.readable())android.widget.Toast.makeText(getContext(),"Data jadwal tidak dapat dibaca; pengeditan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();
+                        else {scheduleEditing=!scheduleEditing;announceForAccessibility(scheduleEditing?"Edit jadwal aktif":"Edit jadwal selesai");invalidate();}
+                    } else if(scheduleEditing && x>=left+4*CX && x<left+width && y>=top && y<top+14*CY) {
+                        int row=(int)((y-top)/(2*CY)),slot=(int)((x-left-4*CX)/col);
+                        String[] names={"Waktu atas","Senin","Selasa","Rabu","Kamis","Jumat","Waktu bawah"};
+                        HandwritingDialog.showSchedule(getContext(),names[row]+" · slot "+(slot+1),scheduleStore.get(row,slot),value->{
+                            if(!scheduleStore.set(row,slot,value))android.widget.Toast.makeText(getContext(),"Jadwal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();
+                        });
+                    }
+                }
+                performClick();
+            } else if(action==MotionEvent.ACTION_CANCEL)scheduleGesture=false;
             return true;
         }
         if(agendaGesture) {

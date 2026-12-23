@@ -12,15 +12,18 @@ import java.util.function.Consumer;
 /** Explicit model setup and confirmation; never relies on a soft keyboard. */
 final class HandwritingDialog {
     static void show(Context context,String title,String initial,Consumer<String> accepted) {
-        showInternal(context,title,initial,accepted,null,0);
+        showInternal(context,title,initial,accepted,null,0,false);
     }
     static void showAgenda(Context context,java.util.function.BiConsumer<Integer,String> accepted) {
-        showInternal(context,"Tambah agenda / to do list","",null,accepted,0);
+        showInternal(context,"Tambah agenda / to do list","",null,accepted,0,true);
     }
     static void editAgenda(Context context,int category,String initial,java.util.function.BiConsumer<Integer,String> accepted) {
-        showInternal(context,"Edit judul",initial,null,accepted,category);
+        showInternal(context,"Edit judul",initial,null,accepted,category,true);
     }
-    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted,int selectedCategory) {
+    static void showSchedule(Context context,String location,String initial,Consumer<String> accepted) {
+        showInternal(context,location,initial,accepted,null,0,true);
+    }
+    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted,int selectedCategory,boolean panelMode) {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
         catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();return;}
@@ -34,6 +37,7 @@ final class HandwritingDialog {
             android.widget.RadioButton todo=new android.widget.RadioButton(context);todo.setText("To Do List");todo.setTextColor(Color.BLACK);todo.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));todo.setId(View.generateViewId());styleAgendaChoice(context,todo);choices.addView(todo);
             choices.check(selectedCategory==1?todo.getId():agenda.getId());layout.addView(choices);
         }
+        if(panelMode && agendaAccepted==null) {TextView location=new TextView(context);location.setText(title);location.setTextColor(Color.BLACK);location.setTypeface(LauncherFonts.load(context));location.setTextSize(17);layout.addView(location);}
         TextView status=new TextView(context);status.setTextColor(Color.BLACK);status.setText("Memeriksa model bahasa Indonesia…");layout.addView(status);
         TextView result=new TextView(context);result.setTextColor(Color.BLACK);result.setTextSize(20);result.setText(initial);layout.addView(result);
         InkPadView ink=new InkPadView(context);layout.addView(ink,new LinearLayout.LayoutParams(-1,(int)(120*context.getResources().getDisplayMetrics().density)));
@@ -46,7 +50,7 @@ final class HandwritingDialog {
         final boolean[] ready={false},busy={false},closed={false};
         final Button panelUse;
         AlertDialog dialog;
-        if(agendaAccepted==null) {
+        if(!panelMode) {
             panelUse=null;
             dialog=new AlertDialog.Builder(context).setTitle(title).setView(layout)
                     .setNegativeButton("Batal",null).setPositiveButton("Gunakan",null).create();
@@ -56,7 +60,7 @@ final class HandwritingDialog {
             LinearLayout panel=new LinearLayout(context);panel.setOrientation(LinearLayout.VERTICAL);
             panel.setPadding(0,0,inset,inset);panel.setBackground(new AgendaPanelBackground(context.getResources(),32));
             LinearLayout heading=new LinearLayout(context);heading.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView label=new TextView(context);label.setText(title.startsWith("Edit")?"EDIT AGENDA":"TAMBAH AGENDA");label.setTextColor(0xff1b1b1b);
+            TextView label=new TextView(context);label.setText(agendaAccepted==null?"EDIT JADWAL":title.startsWith("Edit")?"EDIT AGENDA":"TAMBAH AGENDA");label.setTextColor(0xff1b1b1b);
             label.setTypeface(LauncherFonts.load(context));label.setTextSize(22);label.setPadding(inset,0,0,0);
             heading.addView(label,new LinearLayout.LayoutParams(0,row,1));
             Button close=new Button(context);stylePanelButton(context,close,"×");heading.addView(close,new LinearLayout.LayoutParams(row,row));
@@ -95,7 +99,7 @@ final class HandwritingDialog {
             }).addOnFailureListener(e->{if(closed[0])return;busy[0]=false;status.setText("Pengenalan gagal; goresan tetap ada. Coba lagi.");});
         });
         dialog.show();
-        if(agendaAccepted!=null && dialog.getWindow()!=null) {
+        if(panelMode && dialog.getWindow()!=null) {
             android.view.Window window=dialog.getWindow();
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
