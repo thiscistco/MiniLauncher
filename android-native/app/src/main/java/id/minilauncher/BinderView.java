@@ -461,8 +461,8 @@ final class BinderView extends View {
             float lx=x+col*3*CX,ty=y+(rowIndex+1)*row;
             boolean outside=d.get(Calendar.MONTH)!=shown.get(Calendar.MONTH), isHoliday=holiday(d)!=null;
             int color=outside?0x661b1b1b:(col>=5 || isHoliday ? RED : INK);
-            boolean today=now.get(Calendar.YEAR)==d.get(Calendar.YEAR)&&now.get(Calendar.DAY_OF_YEAR)==d.get(Calendar.DAY_OF_YEAR);
-            if(today)drawTodayHatch(c,lx,ty,3*CX,row);
+            int marker=calendarDayMarker(d,now);
+            if(marker!=0)drawCalendarHatch(c,lx,ty,3*CX,row,marker==1);
             if(isHoliday) {
                 text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+.5f*CX,ty+.5f*CY,9,color,true,Paint.Align.CENTER);
                 text(c,"✝",lx+1.5f*CX,ty+CY,15,color,true,Paint.Align.CENTER);
@@ -575,10 +575,24 @@ final class BinderView extends View {
         canvas.restore();
         if(showRings)rings(canvas);
     }
-    private void drawTodayHatch(Canvas c,float left,float top,float width,float height) {
+    // Compare local calendar dates, not times of day or elapsed milliseconds.
+    static int calendarDayMarker(Calendar date,Calendar today) {
+        int year=Integer.compare(date.get(Calendar.YEAR),today.get(Calendar.YEAR));
+        int day=year==0?Integer.compare(date.get(Calendar.DAY_OF_YEAR),today.get(Calendar.DAY_OF_YEAR)):year;
+        return day<0?2:day==0?1:0; // past, today, future
+    }
+    private void drawCalendarHatch(Canvas c,float left,float top,float width,float height,boolean today) {
         c.save();c.clipRect(left+.6f,top+.6f,left+width-.6f,top+height-.6f);
-        fill(c,left,top,left+width,top+height,0xffeeeeee);
-        for(float x=left-height;x<left+width;x+=2.5f)line(c,x,top+height,x+height,top,0xffd5d5d5,.5f);
+        fill(c,left,top,left+width,top+height,today?0xffeeeeee:0xffdedede);
+        int graphite=today?0xffc4c4c4:0xffa2a2a2;
+        int grain=today?0xffd9d9d9:0xffc5c5c5;
+        int index=0;
+        for(float x=left-height;x<left+width;x+=1.9f,index++) {
+            line(c,x,top+height,x+height,top,graphite,.4f);
+            // Short, faint second traces make the line read like pencil grain.
+            float start=2f+(index%4)*3.2f, length=2f+(index%3);
+            line(c,x+start+.35f,top+height-start,x+start+length+.35f,top+height-start-length,grain,.35f);
+        }
         c.restore();
     }
     private void drawInsertPanel(Canvas c) {

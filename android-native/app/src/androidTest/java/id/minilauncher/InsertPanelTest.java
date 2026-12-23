@@ -51,9 +51,9 @@ public final class InsertPanelTest {
     @Test public void todayHatchHasLightGrayBackgroundAndNoRing() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         BinderView view=new BinderView(context);
-        Method hatch=BinderView.class.getDeclaredMethod("drawTodayHatch",Canvas.class,float.class,float.class,float.class,float.class);
+        Method hatch=BinderView.class.getDeclaredMethod("drawCalendarHatch",Canvas.class,float.class,float.class,float.class,float.class,boolean.class);
         hatch.setAccessible(true);Bitmap image=Bitmap.createBitmap(40,30,Bitmap.Config.ARGB_8888);
-        image.eraseColor(Color.WHITE);hatch.invoke(view,new Canvas(image),2f,2f,30f,20f);
+        image.eraseColor(Color.WHITE);hatch.invoke(view,new Canvas(image),2f,2f,30f,20f,true);
         int min=255,max=0;for(int y=4;y<20;y++)for(int x=4;x<30;x++) {
             int color=image.getPixel(x,y);assertEquals(Color.red(color),Color.green(color));assertEquals(Color.red(color),Color.blue(color));
             min=Math.min(min,Color.red(color));max=Math.max(max,Color.red(color));

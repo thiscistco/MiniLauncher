@@ -1492,7 +1492,13 @@
     .header-lines--datetime > div:first-child .field-label { transform: translateY(calc(var(--ink-shift, 0px) - 1px)); }
     .header-lines--datetime > div:first-child .field-label::after { transform: translateY(1px); }
     /* A light hatched cell replaces the previous ring around today's date. */
-    .calendar td[aria-current="date"] { background: repeating-linear-gradient(135deg, #eeeeee 0, #eeeeee 2px, #d5d5d5 2px, #d5d5d5 2.5px); }
+    /* Fine graphite strokes, with a subtle grain rather than a solid fill. */
+    .calendar td.is-past, .calendar td[aria-current="date"] {
+      --pencil-base: #dedede; --pencil-stroke: #a2a2a2;
+      background: repeating-linear-gradient(135deg, transparent 0 1.15px, var(--pencil-stroke) 1.15px 1.55px, transparent 1.55px 1.9px),
+        repeating-linear-gradient(90deg, transparent 0 1px, #00000008 1px 1.3px, transparent 1.3px 3px), var(--pencil-base);
+    }
+    .calendar td[aria-current="date"] { --pencil-base: #eeeeee; --pencil-stroke: #c4c4c4; }
     .calendar-today { border: 0; border-radius: 0; background: transparent; }
     .insert-panel { position: absolute; z-index: 7; left: calc(6 * 2.157 * var(--grid-cell)); top: 100%; width: calc(23 * var(--grid-cell)); color: var(--sheet-ink); }
     .insert-panel[hidden] { display: none; }
@@ -2267,6 +2273,7 @@
         '8-17': [{ name: 'Hari Kemerdekaan RI', icon: '⚑' }],
         '12-25': [{ name: 'Hari Raya Natal', icon: '✝' }]
       };
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const start = (new Date(year, month, 1).getDay() + 6) % 7;
       const last = new Date(year, month + 1, 0).getDate();
       requestAnimationFrame(alignPreview);
@@ -2278,18 +2285,24 @@
         for (let column = 0; column < 7; column++) {
           const cell = document.createElement('td');
           const day = week * 7 + column - start + 1;
+          const date = new Date(year, month, day);
+          const isToday = date.getTime() === today.getTime();
+          if (date < today) cell.classList.add('is-past');
           if (day <= 0 || day > last) {
-            const adjacent = new Date(year, month, day);
+            const adjacent = date;
             const number = document.createElement('span');
             number.className = 'calendar-label';
             number.textContent = adjacent.getDate();
-            cell.className = 'adjacent-month';
+            cell.classList.add('adjacent-month');
             cell.setAttribute('aria-label', new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(adjacent));
-            cell.append(number);
+            if (isToday) {
+              const marker = document.createElement('span');marker.className = 'calendar-today';marker.append(number);
+              cell.append(marker);cell.setAttribute('aria-current', 'date');
+            } else cell.append(number);
           } else {
             const holiday = fixedHolidays[`${month + 1}-${day}`];
             if (holiday) {
-              cell.className = 'national-holiday';
+              cell.classList.add('national-holiday');
               cell.dataset.holiday = JSON.stringify(holiday);
               cell.dataset.day = String(day);
               cell.dataset.date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(year, month, day));
@@ -2306,7 +2319,7 @@
             const number = document.createElement('span');
             number.className = 'calendar-label';
             number.textContent = day;
-            if (year === now.getFullYear() && month === now.getMonth() && day === now.getDate()) {
+            if (isToday) {
               const ring = document.createElement('span');
               ring.className = 'calendar-today';
               ring.append(number);
