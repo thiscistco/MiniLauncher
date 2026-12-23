@@ -26,6 +26,14 @@ final class AgendaStore {
         if(!readable || title==null || title.trim().isEmpty())return false;
         lists[category].add(title.trim());save(category);return true;
     }
+    boolean edit(int from,int index,int to,String title) {
+        if(!readable || from<0 || from>1 || to<0 || to>1 || index<0 || index>=lists[from].size() || title==null || title.trim().isEmpty())return false;
+        if(from==to)lists[from].set(index,title.trim());
+        else {lists[from].remove(index);lists[to].add(title.trim());}
+        prefs.edit().putString("agenda_titles_0",new JSONArray(lists[0]).toString())
+                .putString("agenda_titles_1",new JSONArray(lists[1]).toString()).apply();
+        return true;
+    }
     boolean remove(int category,int index) {
         if(!readable || index<0 || index>=lists[category].size())return false;
         lists[category].remove(index);save(category);return true;

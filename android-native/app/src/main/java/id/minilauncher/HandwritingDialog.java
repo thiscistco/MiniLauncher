@@ -12,12 +12,15 @@ import java.util.function.Consumer;
 /** Explicit model setup and confirmation; never relies on a soft keyboard. */
 final class HandwritingDialog {
     static void show(Context context,String title,String initial,Consumer<String> accepted) {
-        showInternal(context,title,initial,accepted,null);
+        showInternal(context,title,initial,accepted,null,0);
     }
     static void showAgenda(Context context,java.util.function.BiConsumer<Integer,String> accepted) {
-        showInternal(context,"Tambah agenda / to do list","",null,accepted);
+        showInternal(context,"Tambah agenda / to do list","",null,accepted,0);
     }
-    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted) {
+    static void editAgenda(Context context,int category,String initial,java.util.function.BiConsumer<Integer,String> accepted) {
+        showInternal(context,"Edit judul",initial,null,accepted,category);
+    }
+    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted,int selectedCategory) {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
         catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();return;}
@@ -27,9 +30,9 @@ final class HandwritingDialog {
         android.widget.RadioGroup choices=new android.widget.RadioGroup(context);
         if(agendaAccepted!=null) {
             choices.setOrientation(android.widget.RadioGroup.HORIZONTAL);
-            android.widget.RadioButton agenda=new android.widget.RadioButton(context);agenda.setText("Agenda");agenda.setId(View.generateViewId());choices.addView(agenda);
-            android.widget.RadioButton todo=new android.widget.RadioButton(context);todo.setText("To Do List");todo.setId(View.generateViewId());choices.addView(todo);
-            choices.check(agenda.getId());layout.addView(choices);
+            android.widget.RadioButton agenda=new android.widget.RadioButton(context);agenda.setText("Agenda");agenda.setTextColor(Color.BLACK);agenda.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));agenda.setId(View.generateViewId());choices.addView(agenda);
+            android.widget.RadioButton todo=new android.widget.RadioButton(context);todo.setText("To Do List");todo.setTextColor(Color.BLACK);todo.setButtonDrawable(new AgendaRadioDrawable(context.getResources()));todo.setId(View.generateViewId());choices.addView(todo);
+            choices.check(selectedCategory==1?todo.getId():agenda.getId());layout.addView(choices);
         }
         TextView status=new TextView(context);status.setTextColor(Color.BLACK);status.setText("Memeriksa model bahasa Indonesia…");layout.addView(status);
         TextView result=new TextView(context);result.setTextColor(Color.BLACK);result.setTextSize(20);result.setText(initial);layout.addView(result);

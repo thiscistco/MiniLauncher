@@ -599,18 +599,15 @@ final class BinderView extends View {
         fill(c,x,top,x+w,top+8*CY,PAPER);fill(c,x,top,x+w,top+row,0xffe4e4e4);
         panelGrid(c,x,top,x+w,top+8*CY,GX);raised(c,x,top,x+w,top+8*CY);
         line(c,x,top+row,x+w,top+row,INK,1);line(c,split,top+row,split,top+8*CY,INK,1);
-        line(c,x,top+2*row,x+w,top+2*row,INK,1);
         panelTitle(c,"AGENDA",x+3,top+CY);text(c,"+",x+w-CX,top+CY,20,INK,false,Paint.Align.CENTER);
-        text(c,"Agenda",x+3,top+3*CY,11,INK,false,Paint.Align.LEFT);
-        text(c,"To Do List",split+3,top+3*CY,11,INK,false,Paint.Align.LEFT);
         for(int col=0;col<2;col++) {
             float left=x+col*6*CX;
             List<String> list=agendaStore.list(col);
-            for(int r=0;r<2;r++) {
+            for(int r=0;r<3;r++) {
                 int index=agendaOffset[col]+r;if(index>=list.size())break;
-                c.save();c.clipRect(left+2,top+(4+r*2)*CY,left+5*CX,top+(6+r*2)*CY);
-                text(c,list.get(index),left+3,top+(5+r*2)*CY,11,INK,false,Paint.Align.LEFT);c.restore();
-                text(c,"×",left+5.5f*CX,top+(5+r*2)*CY,12,INK,false,Paint.Align.CENTER);
+                c.save();c.clipRect(left+2,top+(2+r*2)*CY,left+5*CX,top+(4+r*2)*CY);
+                text(c,list.get(index),left+3,top+(3+r*2)*CY,11,INK,false,Paint.Align.LEFT);c.restore();
+                text(c,"×",left+5.5f*CX,top+(3+r*2)*CY,12,INK,false,Paint.Align.CENTER);
             }
         }
     }
@@ -1203,17 +1200,23 @@ final class BinderView extends View {
             if(action==MotionEvent.ACTION_UP) {
                 agendaGesture=false;float ax=GX+23*CX,ay=GY+14*CY;int col=agendaGestureColumn;
                 if(Math.abs(y-agendaDownY)>CY) {
-                    int max=Math.max(0,agendaStore.list(col).size()-2);
-                    agendaOffset[col]=Math.max(0,Math.min(max,agendaOffset[col]+(y<agendaDownY?2:-2)));invalidate();
+                    int max=Math.max(0,agendaStore.list(col).size()-3);
+                    agendaOffset[col]=Math.max(0,Math.min(max,agendaOffset[col]+(y<agendaDownY?3:-3)));invalidate();
                 } else if(y>=ay && y<ay+2*CY && x>=ax+10*CX && x<ax+12*CX) {
                     if(!agendaStore.readable())android.widget.Toast.makeText(getContext(),"Data agenda tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();
-                    else HandwritingDialog.showAgenda(getContext(),(category,value)->{if(agendaStore.add(category,value)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-2);invalidate();}});
-                } else if(y>=ay+4*CY && y<ay+8*CY && x>=ax+col*6*CX+5*CX && x<ax+(col+1)*6*CX) {
-                    int index=agendaOffset[col]+(int)((y-ay-4*CY)/(2*CY));
-                    if(index<agendaStore.list(col).size())new AlertDialog.Builder(getContext()).setMessage("Hapus judul ini?\n"+agendaStore.list(col).get(index)).setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->{agendaStore.remove(col,index);agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-2));invalidate();}).show();
-                } else if(y>=ay+4*CY && y<ay+8*CY && x>=ax+col*6*CX && x<ax+(col+1)*6*CX) {
-                    int index=agendaOffset[col]+(int)((y-ay-4*CY)/(2*CY));
-                    if(index<agendaStore.list(col).size())new AlertDialog.Builder(getContext()).setTitle(col==0?"Agenda":"To Do List").setMessage(agendaStore.list(col).get(index)).setPositiveButton("Tutup",null).show();
+                    else HandwritingDialog.showAgenda(getContext(),(category,value)->{if(agendaStore.add(category,value)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-3);invalidate();}});
+                } else if(y>=ay+2*CY && y<ay+8*CY && x>=ax+col*6*CX+5*CX && x<ax+(col+1)*6*CX) {
+                    int index=agendaOffset[col]+(int)((y-ay-2*CY)/(2*CY));
+                    if(index<agendaStore.list(col).size())new AlertDialog.Builder(getContext()).setMessage("Hapus judul ini?\n"+agendaStore.list(col).get(index)).setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->{agendaStore.remove(col,index);agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));invalidate();}).show();
+                } else if(y>=ay+2*CY && y<ay+8*CY && x>=ax+col*6*CX && x<ax+(col+1)*6*CX) {
+                    int index=agendaOffset[col]+(int)((y-ay-2*CY)/(2*CY));
+                    if(index<agendaStore.list(col).size() && agendaStore.readable())HandwritingDialog.editAgenda(getContext(),col,agendaStore.list(col).get(index),(target,value)->{
+                        if(agendaStore.edit(col,index,target,value)) {
+                            agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));
+                            if(target!=col)agendaOffset[target]=Math.max(0,agendaStore.list(target).size()-3);
+                            invalidate();
+                        }
+                    });
                 }
                 performClick();
             } else if(action==MotionEvent.ACTION_CANCEL)agendaGesture=false;
