@@ -29,6 +29,7 @@ jobs:
         with:
           gradle-version: '9.9.4'
       - name: Run unit tests and build unsigned release
+        id: build_apk
         shell: bash
         run: |
           set -o pipefail
@@ -42,6 +43,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Test native interactions on Android emulator
+        id: emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 30
@@ -51,7 +53,11 @@ jobs:
           working-directory: android-native
           script: bash ci/emulator-test.sh
       - name: Sign test APK with a temporary key
+        id: sign_apk
+        if: ${{ !cancelled() && steps.build_apk.outcome == 'success' }}
         shell: bash
+        env:
+          EMULATOR_OUTCOME: ${{ steps.emulator.outcome }}
         run: |
           set -euo pipefail
           export TEST_KEY_PASSWORD="$(openssl rand -hex 24)"
@@ -63,14 +69,18 @@ jobs:
             -dname 'CN=MiniLauncher Test, O=MiniLauncher, C=ID' -noprompt
           BUILD_TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           mkdir -p output
+          printf 'Android emulator test outcome: %s\nThis is a WIP test APK, not an official release.\n' "$EMULATOR_OUTCOME" > output/TEST-STATUS.txt
           "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias minilauncher-test \
             --ks-pass env:TEST_KEY_PASSWORD --key-pass env:TEST_KEY_PASSWORD \
             --out output/MiniLauncher-native-WIP-test.apk app/build/outputs/apk/release/app-release-unsigned.apk
           "$BUILD_TOOLS/apksigner" verify --verbose output/MiniLauncher-native-WIP-test.apk
           rm -f "$KEYSTORE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && steps.sign_apk.outcome == 'success' }}
         with:
           name: MiniLauncher-native-WIP-test
-          path: android-native/output/MiniLauncher-native-WIP-test.apk
+          path: |
+            android-native/output/MiniLauncher-native-WIP-test.apk
+            android-native/output/TEST-STATUS.txt
           if-no-files-found: error
           retention-days: 14
