@@ -84,9 +84,9 @@ final class WeatherClient {
         }
         return new Snapshot(temp,code,hours,days);
     }
-    static List<Hour> nextFourHours(List<Hour> hours,long nowMillis) {
+    static List<Hour> nextThreeHours(List<Hour> hours,long nowMillis) {
         List<Hour> next=new ArrayList<>();
-        for(Hour h:hours)if(h.seconds*1000L>nowMillis && next.size()<4)next.add(h);
+        for(Hour h:hours)if(h.seconds*1000L>nowMillis && next.size()<3)next.add(h);
         return next;
     }
     static Day dayAfter(List<Day> days,long nowMillis,int offset) {

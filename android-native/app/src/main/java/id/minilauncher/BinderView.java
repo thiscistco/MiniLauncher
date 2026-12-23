@@ -548,7 +548,7 @@ final class BinderView extends View {
     }
     private void weather(Canvas c) {
         float x=GX+23*CX,y=GY+3*CY,w=12*CX,row=2*CY;
-        float main=8*CY,end=y+main+4*CY;
+        float main=6*CY,end=y+main+4*CY;
         fill(c,x,y-2*CY,x+w,end,PAPER);
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
         panelGrid(c,x,y-2*CY,x+w,end,GX);
@@ -556,17 +556,17 @@ final class BinderView extends View {
         panelTitle(c,"CUACA",x+3,y-CY);
         text(c,"↻",x+w-CX,y-CY,15,INK,false,Paint.Align.CENTER);
         WeatherClient.Snapshot data=weatherData;
-        weatherIcon(c,x+4*CX,y+1.7f*CY,3.2f*CY,data==null?-1:data.code,false);
+        weatherIcon(c,x+4*CX,y+1.2f*CY,2.4f*CY,data==null?-1:data.code,false);
         String temp=data==null?"—":Math.round(data.temperature)+"°C";
         String condition=weatherLoading?"Memuat…":data==null?"Cuaca tidak tersedia":WeatherClient.describe(data.code);
-        text(c,temp,x+4*CX,y+4*CY,20,INK,true,Paint.Align.CENTER);
-        text(c,condition,x+4*CX,y+5.5f*CY,10,INK,false,Paint.Align.CENTER);
-        text(c,"Rembang - Jawa Tengah",x+4*CX,y+6.4f*CY,9,INK,false,Paint.Align.CENTER);
-        if(weatherError)text(c,"Periksa jaringan",x+4*CX,y+7.4f*CY,8,INK,false,Paint.Align.CENTER);
-        List<WeatherClient.Hour> upcoming=data==null?java.util.Collections.emptyList():WeatherClient.nextFourHours(data.hours,System.currentTimeMillis());
+        text(c,temp,x+4*CX,y+2.6f*CY,15,INK,true,Paint.Align.CENTER);
+        text(c,condition,x+4*CX,y+3.7f*CY,9,INK,false,Paint.Align.CENTER);
+        text(c,"Rembang - Jawa Tengah",x+4*CX,y+5*CY,9,INK,false,Paint.Align.CENTER);
+        if(weatherError)text(c,"Periksa jaringan",x+4*CX,y+5.8f*CY,7,INK,false,Paint.Align.CENTER);
+        List<WeatherClient.Hour> upcoming=data==null?java.util.Collections.emptyList():WeatherClient.nextThreeHours(data.hours,System.currentTimeMillis());
         SimpleDateFormat time=new SimpleDateFormat("HH.mm",ID);time.setTimeZone(TimeZone.getTimeZone("Asia/Jakarta"));
-        line(c,x+8*CX,y,x+8*CX,y+8*CY,INK,1);
-        for(int r=0;r<4;r++) {
+        line(c,x+8*CX,y,x+8*CX,y+6*CY,INK,1);
+        for(int r=0;r<3;r++) {
             float yy=y+r*row;
             if(r>0)line(c,x+8*CX,yy,x+w,yy,INK,1);
             WeatherClient.Hour h=r<upcoming.size()?upcoming.get(r):null;

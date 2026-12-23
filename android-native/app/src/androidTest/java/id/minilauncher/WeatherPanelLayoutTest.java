@@ -13,7 +13,7 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public final class WeatherPanelLayoutTest {
-    @Test public void fourHourlyRowsAndTwoDailyRowsHaveDividers() throws Exception {
+    @Test public void threeHourlyRowsAndTwoDailyRowsHaveDividers() throws Exception {
         Context context=ApplicationProvider.getApplicationContext();
         BinderView view=new BinderView(context);
         Bitmap bitmap=Bitmap.createBitmap(960,600,Bitmap.Config.ARGB_8888);
@@ -21,8 +21,8 @@ public final class WeatherPanelLayoutTest {
         Method weather=BinderView.class.getDeclaredMethod("weather",Canvas.class);weather.setAccessible(true);
         weather.invoke(view,new Canvas(bitmap));
         float x=84+23*10.2f,y=97.2f+3*9.5f;
-        for(int r=1;r<4;r++)assertDarkLine(bitmap,Math.round(x+8.5f*10.2f),Math.round(y+r*19f));
-        for(int r=0;r<2;r++)assertDarkLine(bitmap,Math.round(x+1*10.2f),Math.round(y+8*9.5f+r*19f));
+        for(int r=1;r<3;r++)assertDarkLine(bitmap,Math.round(x+8.5f*10.2f),Math.round(y+r*19f));
+        for(int r=0;r<2;r++)assertDarkLine(bitmap,Math.round(x+1*10.2f),Math.round(y+6*9.5f+r*19f));
         bitmap.recycle();
     }
     private static void assertDarkLine(Bitmap bitmap,int x,int y) {

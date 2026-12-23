@@ -29,8 +29,8 @@ public final class WeatherClientTest {
         long now=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm XXX",java.util.Locale.US).parse("2025-12-31 23:30 +07:00").getTime();
         java.util.List<WeatherClient.Hour> hours=new java.util.ArrayList<>();
         for(int i=-1;i<=6;i++)hours.add(new WeatherClient.Hour(now/1000+i*3600,i,1));
-        java.util.List<WeatherClient.Hour> next=WeatherClient.nextFourHours(hours,now);
-        assertEquals(4,next.size());assertEquals(1,next.get(0).code);assertEquals(4,next.get(3).code);
+        java.util.List<WeatherClient.Hour> next=WeatherClient.nextThreeHours(hours,now);
+        assertEquals(3,next.size());assertEquals(1,next.get(0).code);assertEquals(3,next.get(2).code);
         java.util.List<WeatherClient.Day> days=java.util.Arrays.asList(
             new WeatherClient.Day("2025-12-31",0,20,30),new WeatherClient.Day("2026-01-01",1,21,31),new WeatherClient.Day("2026-01-02",61,22,32));
         assertEquals("2026-01-01",WeatherClient.dayAfter(days,now,1).key);
