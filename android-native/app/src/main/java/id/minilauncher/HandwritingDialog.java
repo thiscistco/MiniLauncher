@@ -12,16 +12,30 @@ import java.util.function.Consumer;
 /** Explicit model setup and confirmation; never relies on a soft keyboard. */
 final class HandwritingDialog {
     static void show(Context context,String title,String initial,Consumer<String> accepted) {
+        showInternal(context,title,initial,accepted,null);
+    }
+    static void showAgenda(Context context,java.util.function.BiConsumer<Integer,String> accepted) {
+        showInternal(context,"Tambah agenda / to do list","",null,accepted);
+    }
+    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted) {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
         catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();return;}
         LinearLayout layout=new LinearLayout(context);layout.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(12*context.getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);
+        android.widget.RadioGroup choices=new android.widget.RadioGroup(context);
+        if(agendaAccepted!=null) {
+            choices.setOrientation(android.widget.RadioGroup.HORIZONTAL);
+            android.widget.RadioButton agenda=new android.widget.RadioButton(context);agenda.setText("Agenda");agenda.setId(View.generateViewId());choices.addView(agenda);
+            android.widget.RadioButton todo=new android.widget.RadioButton(context);todo.setText("To Do List");todo.setId(View.generateViewId());choices.addView(todo);
+            choices.check(agenda.getId());layout.addView(choices);
+        }
         TextView status=new TextView(context);status.setTextColor(Color.BLACK);status.setText("Memeriksa model bahasa Indonesia…");layout.addView(status);
         TextView result=new TextView(context);result.setTextColor(Color.BLACK);result.setTextSize(20);result.setText(initial);layout.addView(result);
         InkPadView ink=new InkPadView(context);layout.addView(ink,new LinearLayout.LayoutParams(-1,(int)(120*context.getResources().getDisplayMetrics().density)));
-        LinearLayout controls=new LinearLayout(context);layout.addView(controls);
+        android.widget.HorizontalScrollView controlsScroll=new android.widget.HorizontalScrollView(context);layout.addView(controlsScroll);
+        LinearLayout controls=new LinearLayout(context);controlsScroll.addView(controls);
         Button download=new Button(context);download.setText("Unduh model");controls.addView(download);
         Button undo=new Button(context);undo.setText("Urungkan");controls.addView(undo);
         Button clear=new Button(context);clear.setText("Hapus");controls.addView(clear);
@@ -32,7 +46,7 @@ final class HandwritingDialog {
         dialog.setOnDismissListener(d->{closed[0]=true;engine.close();});
         dialog.setOnShowListener(d->{
             Button use=dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            use.setOnClickListener(v->{if(busy[0])return;if(ink.hasInk()){status.setText("Ubah tulisan ke teks atau hapus goresan sebelum menggunakan hasil.");return;}accepted.accept(result.getText().toString());dialog.dismiss();});
+            use.setOnClickListener(v->{if(busy[0])return;if(ink.hasInk()){status.setText("Ubah tulisan ke teks atau hapus goresan sebelum menggunakan hasil.");return;}String value=result.getText().toString().trim();if(agendaAccepted!=null && value.isEmpty()){status.setText("Judul belum diisi.");return;}if(agendaAccepted!=null)agendaAccepted.accept(choices.indexOfChild(choices.findViewById(choices.getCheckedRadioButtonId())),value);else accepted.accept(value);dialog.dismiss();});
         });
         Runnable check=()->engine.isDownloaded().addOnSuccessListener(available->{if(closed[0])return;ready[0]=available;download.setVisibility(available?View.GONE:View.VISIBLE);status.setText(available?"Tulis dengan M-Pen, lalu pilih Ubah ke teks.":"Unduh model bahasa Indonesia sekali (sekitar 20 MB). Pengenalan selanjutnya offline.");})
                 .addOnFailureListener(e->{if(!closed[0])status.setText("Status model tidak tersedia. Coba unduh kembali.");});
@@ -50,6 +64,14 @@ final class HandwritingDialog {
                 result.setText(recognition.getCandidates().get(0).getText());ink.clearInk();status.setText("Periksa hasil. Tulis ulang jika perlu, lalu pilih Gunakan.");
             }).addOnFailureListener(e->{if(closed[0])return;busy[0]=false;status.setText("Pengenalan gagal; goresan tetap ada. Coba lagi.");});
         });
-        dialog.show();check.run();
+        dialog.show();
+        if(agendaAccepted!=null && dialog.getWindow()!=null) {
+            android.view.Window window=dialog.getWindow();
+            window.setGravity(android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL);
+            android.util.DisplayMetrics metrics=context.getResources().getDisplayMetrics();
+            window.setLayout((int)(metrics.widthPixels*.42f),android.view.WindowManager.LayoutParams.WRAP_CONTENT);
+            android.view.WindowManager.LayoutParams params=window.getAttributes();params.x=(int)(metrics.widthPixels*.055f);window.setAttributes(params);
+        }
+        check.run();
     }
 }

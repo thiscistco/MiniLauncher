@@ -81,6 +81,11 @@ final class BinderView extends View {
     static final float INSERT_X=TOOL_X+6*TOOL_SIZE, INSERT_Y=TOOL_Y+TOOL_SIZE;
     static final float INSERT_WIDTH=23*CX, INSERT_ROW=2*CY;
 
+    private final AgendaStore agendaStore;
+    private final int[] agendaOffset={0,0};
+    private boolean agendaGesture;
+    private int agendaGestureColumn;
+    private float agendaDownY;
     private String popupText;
     private RectF popupBounds;
     private WeatherClient.Snapshot weatherData;
@@ -100,6 +105,7 @@ final class BinderView extends View {
 
     BinderView(Context context) {
         super(context);
+        agendaStore=new AgendaStore(context.getSharedPreferences("agenda_v1",Context.MODE_PRIVATE));
         defaultHand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
         fontSelection=LauncherFonts.selected(context);
         hand = LauncherFonts.load(context);
@@ -249,7 +255,7 @@ final class BinderView extends View {
         text(c,new SimpleDateFormat("EEEE, d MMMM",ID).format(now.getTime()),x+7*CX,secondY,13,INK,true,Paint.Align.LEFT);
         line(c,x+CX,y+2*CY+3f,x+22*CX,y+2*CY+3f,INK,.8f);
         float box=x+23*CX;
-        text(c,"CATATAN",box,y-3,8,INK,false,Paint.Align.LEFT);
+        text(c,"HALAMAN",box,y-3,8,INK,false,Paint.Align.LEFT);
         border(c,box,y+CY*.15f,x+35*CX,y+2*CY+3f,INK,1f);
         float noteCenterY=(y+CY*.15f+secondRule)/2;
         drawSettingsIcon(c,x+34*CX,noteCenterY);
@@ -588,6 +594,26 @@ final class BinderView extends View {
             text(c,range,x+10*CX,yy+CY,12,INK,false,Paint.Align.CENTER);
         }
     }
+    private void agenda(Canvas c) {
+        float x=GX+23*CX, top=GY+14*CY, w=12*CX, split=x+6*CX, row=2*CY;
+        fill(c,x,top,x+w,top+8*CY,PAPER);fill(c,x,top,x+w,top+row,0xffe4e4e4);
+        panelGrid(c,x,top,x+w,top+8*CY,GX);raised(c,x,top,x+w,top+8*CY);
+        line(c,x,top+row,x+w,top+row,INK,1);line(c,split,top+row,split,top+8*CY,INK,1);
+        line(c,x,top+2*row,x+w,top+2*row,INK,1);
+        panelTitle(c,"AGENDA",x+3,top+CY);text(c,"+",x+w-CX,top+CY,20,INK,false,Paint.Align.CENTER);
+        text(c,"Agenda",x+3,top+3*CY,11,INK,false,Paint.Align.LEFT);
+        text(c,"To Do List",split+3,top+3*CY,11,INK,false,Paint.Align.LEFT);
+        for(int col=0;col<2;col++) {
+            float left=x+col*6*CX;
+            List<String> list=agendaStore.list(col);
+            for(int r=0;r<2;r++) {
+                int index=agendaOffset[col]+r;if(index>=list.size())break;
+                c.save();c.clipRect(left+2,top+(4+r*2)*CY,left+5*CX,top+(6+r*2)*CY);
+                text(c,list.get(index),left+3,top+(5+r*2)*CY,11,INK,false,Paint.Align.LEFT);c.restore();
+                text(c,"×",left+5.5f*CX,top+(5+r*2)*CY,12,INK,false,Paint.Align.CENTER);
+            }
+        }
+    }
     private void clipPunches(Canvas canvas) {
         Path holes=new Path();
         for(int i=0;i<14;i++) {
@@ -617,7 +643,7 @@ final class BinderView extends View {
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
-        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);teachingSchedule(canvas);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
+        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);agenda(canvas);teachingSchedule(canvas);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
         if(settingsPanelOpen)drawSettingsPanel(canvas);
         if(insertPanelOpen && selectedTab<0)drawInsertPanel(canvas);
         text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
@@ -1151,6 +1177,10 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            float ax=GX+23*CX, ay=GY+14*CY;
+            if(selectedTab<0 && x>=ax && x<ax+12*CX && y>=ay && y<ay+8*CY) {
+                agendaGesture=true;agendaGestureColumn=x<ax+6*CX?0:1;agendaDownY=y;return true;
+            }
             if(insertPanelHit(x,y)>=0){insertPanelGesture=true;return true;}
             if(insertPanelOpen && !(x>=INSERT_X && x<INSERT_X+TOOL_SIZE && y>=TOOL_Y && y<INSERT_Y))setInsertPanelOpen(false);
             if(settingsPanelHit(x,y)>=0){settingsPanelGesture=true;return true;}
@@ -1167,6 +1197,26 @@ final class BinderView extends View {
             layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            return true;
+        }
+        if(agendaGesture) {
+            if(action==MotionEvent.ACTION_UP) {
+                agendaGesture=false;float ax=GX+23*CX,ay=GY+14*CY;int col=agendaGestureColumn;
+                if(Math.abs(y-agendaDownY)>CY) {
+                    int max=Math.max(0,agendaStore.list(col).size()-2);
+                    agendaOffset[col]=Math.max(0,Math.min(max,agendaOffset[col]+(y<agendaDownY?2:-2)));invalidate();
+                } else if(y>=ay && y<ay+2*CY && x>=ax+10*CX && x<ax+12*CX) {
+                    if(!agendaStore.readable())android.widget.Toast.makeText(getContext(),"Data agenda tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();
+                    else HandwritingDialog.showAgenda(getContext(),(category,value)->{if(agendaStore.add(category,value)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-2);invalidate();}});
+                } else if(y>=ay+4*CY && y<ay+8*CY && x>=ax+col*6*CX+5*CX && x<ax+(col+1)*6*CX) {
+                    int index=agendaOffset[col]+(int)((y-ay-4*CY)/(2*CY));
+                    if(index<agendaStore.list(col).size())new AlertDialog.Builder(getContext()).setMessage("Hapus judul ini?\n"+agendaStore.list(col).get(index)).setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->{agendaStore.remove(col,index);agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-2));invalidate();}).show();
+                } else if(y>=ay+4*CY && y<ay+8*CY && x>=ax+col*6*CX && x<ax+(col+1)*6*CX) {
+                    int index=agendaOffset[col]+(int)((y-ay-4*CY)/(2*CY));
+                    if(index<agendaStore.list(col).size())new AlertDialog.Builder(getContext()).setTitle(col==0?"Agenda":"To Do List").setMessage(agendaStore.list(col).get(index)).setPositiveButton("Tutup",null).show();
+                }
+                performClick();
+            } else if(action==MotionEvent.ACTION_CANCEL)agendaGesture=false;
             return true;
         }
         if(insertPanelGesture) {

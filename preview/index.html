@@ -1563,6 +1563,30 @@
     .launcher-settings-panel .settings-heading { box-sizing:border-box; border:1px solid var(--sheet-ink); border-bottom:0;
       background-color:#e4e4e4; transform:none; font-weight:600; font-synthesis:none; -webkit-text-stroke:.18px currentColor; }
     .launcher-settings-panel .settings-panel-box::before { top:calc(-1 * var(--grid-row)); }
+
+    .agenda-panel { position:absolute; left:calc(50% + 5.5 * var(--grid-cell) - .75px); top:calc(7% + 13 * var(--grid-cell));
+      width:calc(12 * var(--grid-cell)); height:calc(8 * var(--grid-cell)); box-sizing:border-box;
+      transform:translate(var(--component-x, 0px),var(--component-y, 0px)); color:var(--sheet-ink);
+      background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#e4e4e4 0 var(--grid-row),var(--sheet) var(--grid-row));
+      background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),100% 100%; }
+    .agenda-panel::before { content:"";position:absolute;inset:0 -1px -1px 0;border:1px solid var(--sheet-ink);pointer-events:none;z-index:3; }
+    .agenda-panel::after { content:"";position:absolute;inset:0 -2.5px -2.5px 0;pointer-events:none;z-index:3;
+      background:linear-gradient(var(--sheet-ink),var(--sheet-ink)) right / .5px 100% no-repeat,linear-gradient(var(--sheet-ink),var(--sheet-ink)) bottom / 100% .5px no-repeat,repeating-linear-gradient(225deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,repeating-linear-gradient(45deg,var(--sheet-ink) .7071px 1.2071px,transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
+      clip-path:polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
+    .agenda-panel h2 { height:var(--grid-row);box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;margin:0;padding-left:.5cqw;border-bottom:1px solid var(--sheet-ink);font:600 1.9cqw/1 var(--launcher-font,"Just Another Hand"),cursive;font-synthesis:none;-webkit-text-stroke:.18px currentColor; }
+    .agenda-panel button { border:0;background:transparent;color:inherit;cursor:pointer;font:inherit; }
+    .agenda-add { width:calc(2 * var(--grid-cell));height:100%;font-size:2cqw !important; }
+    .agenda-columns { display:grid;grid-template-columns:1fr 1fr;height:calc(6 * var(--grid-cell)); }
+    .agenda-column { min-width:0;overflow:hidden; } .agenda-column+ .agenda-column { border-left:1px solid var(--sheet-ink); }
+    .agenda-column h3 { height:var(--grid-row);box-sizing:border-box;border-bottom:1px solid var(--sheet-ink);display:flex;align-items:center;margin:0;padding-left:.3cqw;font:400 1.05cqw/1 var(--launcher-font,"Just Another Hand"),cursive;white-space:nowrap; }
+    .agenda-list { height:calc(4 * var(--grid-cell));overflow-y:auto;margin:0;padding:0;list-style:none;scrollbar-width:thin; }
+    .agenda-list li { height:var(--grid-row);display:flex;align-items:center;min-width:0;font:1.05cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
+    .agenda-list li span { padding-left:.3cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1; }.agenda-list button { flex:0 0 1.4cqw; }
+    .page--left.is-tab-page .agenda-panel { visibility:hidden;pointer-events:none; }
+    .agenda-popup { position:absolute;z-index:12;left:calc(50% - var(--grid-half-width) + var(--grid-cell) / 2);top:calc(7% + 3 * var(--grid-cell));width:calc(33 * var(--grid-cell));padding:1cqw;box-sizing:border-box;border:1px solid var(--sheet-ink);background:var(--sheet);box-shadow:2px 2px 0 #555;font:1.3cqw var(--launcher-font,"Just Another Hand"),cursive; }
+    .agenda-popup[hidden] { display:none; }.agenda-popup h2 { margin:0 0 .5cqw;font-size:1.8cqw; }.agenda-popup canvas { display:block;width:100%;height:8cqw;background:white;border:1px solid #555;touch-action:none; }
+    .agenda-popup input[type=text] { width:100%;box-sizing:border-box;font:inherit; }.agenda-popup button { font:inherit; }
+
     /* Three hourly rows sit inside the right side of the current-weather area. */
     .weather h2 { position:relative; }
     .weather h2 .weather-refresh { top:0; right:0; width:calc(2 * var(--grid-cell)); height:var(--grid-row);
@@ -1627,7 +1651,7 @@
           <section class="page page--left" aria-label="Halaman kiri homescreen">
             <div class="notebook-header">
               <div class="header-lines header-lines--datetime"><div><span class="field-label">Waktu</span><span id="device-time">09.41</span></div><div><span class="field-label">Hari/Tanggal</span><span id="device-date">Senin, 15 Desember</span></div></div>
-              <div class="header-box"><span>CATATAN</span><div class="header-box-inner home-note"><button class="settings-launcher-button" type="button" aria-label="Pengaturan MiniLauncher" title="Pengaturan MiniLauncher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5 14 2.6 14.5 5 16.4 5.8 18.4 4.8 21 7.5 19.6 9.3 20.3 11 22.4 11.5 22.2 14.1 20 14.7 19.3 16.4 20.4 18.3 17.9 20.7 16 19.4 14.3 20.1 13.8 22.3 10.5 22.2 9.8 20 8 19.3 6.2 20.4 3.7 17.9 4.9 16 4.2 14.2 2 13.7 2.2 10.4 4.3 9.8 5 8.1 3.9 6.2 6.4 3.8 8.3 5 10 4.3Z"/><circle cx="12.1" cy="12.2" r="3.4"/></svg></button><span>Beranda</span></div></div>
+              <div class="header-box"><span>HALAMAN</span><div class="header-box-inner home-note"><button class="settings-launcher-button" type="button" aria-label="Pengaturan MiniLauncher" title="Pengaturan MiniLauncher"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2.5 14 2.6 14.5 5 16.4 5.8 18.4 4.8 21 7.5 19.6 9.3 20.3 11 22.4 11.5 22.2 14.1 20 14.7 19.3 16.4 20.4 18.3 17.9 20.7 16 19.4 14.3 20.1 13.8 22.3 10.5 22.2 9.8 20 8 19.3 6.2 20.4 3.7 17.9 4.9 16 4.2 14.2 2 13.7 2.2 10.4 4.3 9.8 5 8.1 3.9 6.2 6.4 3.8 8.3 5 10 4.3Z"/><circle cx="12.1" cy="12.2" r="3.4"/></svg></button><span>Beranda</span></div></div>
             </div>
             <section class="weather" aria-label="Cuaca Rembang, Jawa Tengah">
               <h2><span>CUACA</span><button type="button" class="weather-refresh" aria-label="Perbarui cuaca Rembang dari Open-Meteo" title="Perbarui cuaca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9c-1.1-3.4-4.1-5.3-7.5-5.1C7.4 4.1 4.1 7.6 4.2 11.8M5 15.1c1.1 3.2 4 5.1 7.3 5 4.2-.1 7.4-3.6 7.4-7.8M16.6 8.5l2.7.7.7-2.8M7.5 15.5l-2.8-.7-.7 2.7"/></svg></button></h2>
@@ -1647,6 +1671,7 @@
               <h2><span>JADWAL</span></h2>
               <table aria-label="Jadwal mengajar, 12 slot waktu"><colgroup><col><col span="12"></colgroup><tbody><tr><th scope="row" class="time-label">Waktu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Senin</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Selasa</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Rabu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Kamis</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row">Jumat</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><th scope="row" class="time-label">Waktu</th><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>
             </section>
+            <section class="agenda-panel" aria-label="Agenda dan daftar tugas"><h2><span>AGENDA</span><button class="agenda-add" type="button" aria-label="Tambah agenda atau tugas">+</button></h2><div class="agenda-columns"><div class="agenda-column"><h3>Agenda</h3><ul class="agenda-list" data-category="0"></ul></div><div class="agenda-column"><h3>To Do List</h3><ul class="agenda-list" data-category="1"></ul></div></div></section>
             <div class="digital-clock" aria-label="Area jam digital">
               <span>JAM</span>
               <table class="clock-slots" aria-label="Jam digital: jam, menit, detik, satu kolom kosong, alarm, timer, dan stopwatch"><tbody><tr><td><span class="clock-value" id="clock-hours">00</span></td><td><span class="clock-value" id="clock-minutes">00</span></td><td><span class="clock-value" id="clock-seconds">00</span></td><td></td>
@@ -1682,6 +1707,7 @@
             <span class="page-number">01</span>
           </section>
           <section class="page page--right" aria-label="Halaman kanan dengan indikator status">
+            <form class="agenda-popup" hidden><h2>Tambah agenda / to do list</h2><label><input type="radio" name="agenda-kind" value="0" checked> Agenda</label> <label><input type="radio" name="agenda-kind" value="1"> To Do List</label><p>Preview: tulis di area ini; konversi tulisan tersedia pada Android.</p><canvas width="600" height="160" aria-label="Area tulisan tangan"></canvas><label>Simulasi hasil teks <input type="text" maxlength="200" aria-label="Simulasi hasil teks"></label><div><button type="button" class="agenda-clear">Hapus goresan</button> <button type="button" class="agenda-cancel">Batal</button> <button type="submit">Simpan</button></div></form>
             <div class="notebook-header">
               <div class="ink-toolbar" aria-label="Alat tulis halaman dua">
                 <button type="button" data-ink-tool="toggle" aria-label="Alat tulis" title="Alat tulis" aria-expanded="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M10.4 4.5 5.3 4.6 Q4.1 4.6 4.2 5.8 L4.3 16.6 Q4.3 17.8 5.5 17.9 L16.7 17.8 Q17.9 17.8 17.8 16.6 L17.8 12.3 M7.2 15.7 7.2 13.1 Q7.2 12.5 7.7 12 L14.1 5.5 Q15 4.5 16 5.5 L17 6.5 Q18 7.5 17 8.5 L10.5 15.2 Q10 15.8 9.4 15.8 Z M13.1 6.7 16 9.6"/></svg></button>
@@ -1737,7 +1763,7 @@
         <dl>
           <div><dt>Orientasi</dt><dd>Tampak depan landscape; proporsi mockup 16:10. Ini bukan render resmi atau ukuran fisik presisi.</dd></div>
           <div><dt>Bingkai &amp; kamera</dt><dd>Frame spruce green, bezel hitam, dan punch-hole 20 × 20 px CSS di sudut kiri atas layar aktif.</dd></div>
-          <div><dt>Tab tambahan</dt><dd>Pilih tab tambahan, lalu ubah teks CATATAN untuk mengganti namanya. Tekan × pada tab untuk menghapusnya. Perubahan hanya berlaku selama preview terbuka.</dd></div>
+          <div><dt>Tab tambahan</dt><dd>Pilih tab tambahan, lalu ubah teks HALAMAN untuk mengganti namanya. Tekan × pada tab untuk menghapusnya. Perubahan hanya berlaku selama preview terbuka.</dd></div>
           <div><dt>Pencarian aplikasi</dt><dd>Kolom pencarian pada kolom grid 2, baris 43 adalah tampilan awal; pencarian aplikasi perangkat belum terhubung pada preview HTML.</dd></div>
           <div><dt>Buku</dt><dd>Dua halaman dengan cover spruce green dan ring besi di tengah kertas. Lembar divider berada di belakang kertas, dengan tab menonjol di sisi luar. Halaman awal memuat jam, kalender, dan cuaca; klik tab kiri pertama untuk kembali ke halaman awal. Tab aplikasi dimulai dari Absen dan halaman tab sementara kosong dengan nama tab pada catatan. Tarik tab untuk membalik halaman dengan lipatan yang mengikuti posisi sentuhan.</dd></div>
           <div><dt>Area kerja</dt><dd>Konten ditempatkan di dalam grid; header, tab, dan nomor halaman berada di luarnya. Nomor ganjil rata kiri dan genap rata kanan.</dd></div>
@@ -2344,6 +2370,21 @@
     }
     weatherButton.addEventListener('click', fetchRembangWeather);
     fetchRembangWeather();
+
+    // Preview simulates recognised text; real recognition is provided by Android.
+    (()=>{
+      const panel=document.querySelector('.agenda-panel'),popup=document.querySelector('.agenda-popup'),canvas=popup.querySelector('canvas'),ctx=canvas.getContext('2d'),input=popup.querySelector('input[type=text]');
+      let lists=[[],[]];try{const saved=JSON.parse(localStorage.getItem('minilauncher-agenda-v1')||'null');if(Array.isArray(saved)&&saved.length===2&&saved.every(a=>Array.isArray(a)&&a.every(v=>typeof v==='string')))lists=saved;}catch(e){}
+      function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((title,i)=>{const li=document.createElement('li'),span=document.createElement('span'),del=document.createElement('button');span.textContent=title;span.title=title;del.textContent='×';del.type='button';del.setAttribute('aria-label','Hapus '+title);del.addEventListener('click',()=>{if(confirm('Hapus judul ini?')){lists[k].splice(i,1);save();render()}});li.append(span,del);ul.append(li)})})}
+      function save(){try{localStorage.setItem('minilauncher-agenda-v1',JSON.stringify(lists))}catch(e){alert('Penyimpanan preview tidak tersedia.')}}
+      panel.querySelector('.agenda-add').onclick=()=>{popup.hidden=false;input.value='';ctx.clearRect(0,0,canvas.width,canvas.height)};
+      popup.querySelector('.agenda-cancel').onclick=()=>{popup.hidden=true};popup.querySelector('.agenda-clear').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
+      popup.onsubmit=e=>{e.preventDefault();let title=input.value.trim();if(!title)return;let k=Number(popup.querySelector('input[name=agenda-kind]:checked').value);lists[k].push(title);save();render();popup.hidden=true;let ul=panel.querySelectorAll('.agenda-list')[k];ul.scrollTop=ul.scrollHeight};
+      let drawing=false;function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]}
+      canvas.onpointerdown=e=>{drawing=true;canvas.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...point(e));};canvas.onpointermove=e=>{if(drawing){ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(...point(e));ctx.stroke()}};canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
+      render();
+    })();
+
 
     function renderClock() {
       const now = new Date();
