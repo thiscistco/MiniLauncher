@@ -70,7 +70,7 @@ final class HandwritingDialog {
             panel.addView(actions,new LinearLayout.LayoutParams(-1,row));
             ink.setBackground(new AgendaPanelBackground(context.getResources(),0));
             for(Button button:new Button[]{download,undo,clear,convert})stylePanelButton(context,button,button.getText().toString());
-            dialog=new AlertDialog.Builder(context).setView(panel,0,0,0,0).create();
+            dialog=new AlertDialog.Builder(context).create();dialog.setView(panel,0,0,0,0);
             close.setOnClickListener(v->dialog.dismiss());cancel.setOnClickListener(v->dialog.dismiss());
         }
         dialog.setOnDismissListener(d->{closed[0]=true;engine.close();});
