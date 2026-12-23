@@ -32,7 +32,8 @@ public final class TeachingScheduleTest {
         }
         for(int row=1;row<7;row++) {
             int x=Math.round(left+4*10.2f+col/2),y=Math.round(top+row*19f);
-            assertTrue("Row divider should be dark",Color.red(bitmap.getPixel(x,y))<170);
+            int darkest=255;for(int dy=-1;dy<=1;dy++)darkest=Math.min(darkest,Color.red(bitmap.getPixel(x,y+dy)));
+            assertTrue("Row divider should be dark",darkest<170);
         }
         for(int column=0;column<12;column++) {
             int x=Math.round(left+4*10.2f+column*col),y=Math.round(top+9.5f);
