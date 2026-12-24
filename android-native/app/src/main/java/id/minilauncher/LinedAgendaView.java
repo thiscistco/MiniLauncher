@@ -23,7 +23,7 @@ final class LinedAgendaView extends View {
     }
     private final List<Row> rows=new ArrayList<>();
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final float cell, rowHeight;
+    private final float cell, columnWidth, rowHeight;
     private Recognizer recognizer;
     private Consumer<String> status=s->{};
     private boolean ready,busy,closed,drawing,failed;
@@ -33,7 +33,7 @@ final class LinedAgendaView extends View {
     private final Runnable runPending=this::recognizeNext;
     LinedAgendaView(Context context,String initial){
         super(context);float sy=context.getResources().getDisplayMetrics().heightPixels/600f;
-        cell=9.5f*sy;rowHeight=2*cell;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+        cell=9.5f*sy;columnWidth=10.2f*context.getResources().getDisplayMetrics().widthPixels/960f;rowHeight=2*cell;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         for(String line:initial.split("\\n",-1)){Row row=new Row();row.text=line;rows.add(row);}
         setContentDescription("Area tulisan agenda bergaris. Tulis pada baris; garis huruf untuk menghapus.");setFocusable(true);
     }
@@ -48,7 +48,7 @@ final class LinedAgendaView extends View {
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);float width=getWidth(),height=getHeight();paint.setStyle(Paint.Style.FILL);paint.setColor(0xfff2f2f2);c.drawRect(0,0,width,height,paint);
         paint.setStrokeWidth(.5f);paint.setColor(0x40808080);
-        for(float x=0;x<width;x+=cell)c.drawLine(x,0,x,height,paint);
+        for(float x=0;x<width;x+=columnWidth)c.drawLine(x,0,x,height,paint);
         for(float y=0;y<height;y+=cell)c.drawLine(0,y,width,y,paint);
         paint.setColor(0xff1b1b1b);paint.setStrokeWidth(Math.max(.5f,cell*.07f));
         for(float y=rowHeight;y<height;y+=rowHeight)c.drawLine(0,y,width,y,paint);
@@ -69,7 +69,7 @@ final class LinedAgendaView extends View {
             stroke.addPoint(Ink.Point.create(startX,startY,SystemClock.uptimeMillis()));removeCallbacks(runPending);invalidate();return true;
         }
         if(!drawing)return false;
-        if(action==MotionEvent.ACTION_MOVE){point(e.getX(),e.getY(),e.getEventTime());return true;}
+        if(action==MotionEvent.ACTION_MOVE){for(int h=0;h<e.getHistorySize();h++)point(e.getHistoricalX(h),e.getHistoricalY(h),e.getHistoricalEventTime(h));point(e.getX(),e.getY(),e.getEventTime());return true;}
         if(action==MotionEvent.ACTION_CANCEL){drawing=false;stroke=null;path=null;invalidate();schedule();return true;}
         if(action==MotionEvent.ACTION_UP){
             point(e.getX(),e.getY(),e.getEventTime());drawing=false;Row r=row(activeRow);
