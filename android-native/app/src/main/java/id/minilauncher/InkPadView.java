@@ -43,12 +43,13 @@ final class InkPadView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN) {
             if(event.getToolType(0)!=MotionEvent.TOOL_TYPE_STYLUS && event.getToolType(0)!=MotionEvent.TOOL_TYPE_ERASER)return false;
+            if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(true);
             pointer=event.getPointerId(0);current=Ink.Stroke.builder();currentPath=new Path();firstPoint=true;
             changed();add(event,0);return true;
         }
         if(pointer==-1)return false;
         int index=event.findPointerIndex(pointer);
-        if(action==MotionEvent.ACTION_CANCEL) {current=null;currentPath=null;pointer=-1;invalidate();changed();return true;}
+        if(action==MotionEvent.ACTION_CANCEL) {if(current!=null){strokes.add(current.build());paths.add(currentPath);}current=null;currentPath=null;pointer=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();changed();return true;}
         if(index<0)return true;
         if(action==MotionEvent.ACTION_MOVE) {
             for(int h=0;h<event.getHistorySize();h++) {
@@ -58,7 +59,7 @@ final class InkPadView extends View {
         }
         if(action==MotionEvent.ACTION_UP || (action==MotionEvent.ACTION_POINTER_UP && event.getActionIndex()==index)) {
             add(event,index);strokes.add(current.build());paths.add(currentPath);
-            current=null;currentPath=null;pointer=-1;invalidate();changed();performClick();return true;
+            current=null;currentPath=null;pointer=-1;if(getParent()!=null)getParent().requestDisallowInterceptTouchEvent(false);invalidate();changed();performClick();return true;
         }
         return true;
     }

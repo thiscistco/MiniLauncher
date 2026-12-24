@@ -1367,6 +1367,7 @@
     .binder.is-turning .rings--metal { z-index: 3; }
     /* Drag gestures belong only to divider tabs, not the paper or specs panel. */
     .tabs .tab { touch-action: none; user-select: none; }
+    .page { touch-action: pan-y; }
     .page-curl-layer { position: absolute; z-index: 4; transform-origin: left top; pointer-events: none; overflow: visible; }
     .page-curl-face { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
     .page-curl-divider { position: absolute; top: 0; left: 0; height: 100%; z-index: 0; background: var(--sheet); border-radius: 0 1.5cqw 1.5cqw 0; box-shadow: 0 1px 2px #0002; overflow: visible; }
@@ -1499,9 +1500,7 @@
       clip-path: polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px));
     }
     .clock-slots::before, .calendar table::before, .weather-surface::after { display: none; }
-    /* The label alone sits slightly higher; its colon remains aligned. */
-    .header-lines--datetime > div:first-child .field-label { transform: translateY(calc(var(--ink-shift, 0px) - 2.5px)); }
-    .header-lines--datetime > div:first-child .field-label::after { transform: translateY(2.5px); }
+    /* Keep the label, colon, and clock on the same visual baseline. */
     /* The bundled handwriting font has one weight: a fine stroke supplies a
        lighter, semibold-like emphasis without the browser's synthetic bold. */
     .digital-clock > span, .calendar-title > span, .weather h2 {
@@ -3043,6 +3042,39 @@
         requestAnimationFrame(frame);
       });
     }
+    // A swipe starting in a sheet margin turns exactly one page. Controls,
+    // the grid itself and pen input keep their existing interactions.
+    let edgeGesture = null;
+    binder.addEventListener('pointerdown', event => {
+      if (turningPage || !event.isPrimary || event.pointerType === 'pen' || event.button !== 0 ||
+          event.target.closest('button,input,textarea,select,canvas,form,.tabs,[contenteditable="true"]')) return;
+      const page = event.target.closest('.page');
+      if (!page) return;
+      const r=page.getBoundingClientRect(),style=getComputedStyle(page),grid=getComputedStyle(page,'::before');
+      const sx=r.width/parseFloat(style.width),sy=r.height/parseFloat(style.height);
+      const gw=parseFloat(grid.width),gh=parseFloat(grid.height);
+      const gx=r.left+(parseFloat(grid.left)-(gw+parseFloat(grid.borderLeftWidth)+parseFloat(grid.borderRightWidth))/2)*sx;
+      const gy=r.top+parseFloat(grid.top)*sy;
+      if(event.clientX>=gx && event.clientX<=gx+gw*sx && event.clientY>=gy && event.clientY<=gy+gh*sy)return;
+      edgeGesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+    });
+    window.addEventListener('pointerup',event=>{
+      const g=edgeGesture;edgeGesture=null;
+      if(!g || event.pointerId!==g.id || turningPage)return;
+      const dx=event.clientX-g.x,dy=event.clientY-g.y;
+      if(Math.abs(dx)<35 || Math.abs(dx)<=Math.abs(dy)*1.2)return;
+      const ordered=[...tabs.querySelectorAll('.tab')];
+      const selected=dx<0?ordered.find(t=>!t.classList.contains('tab--turned')):[...ordered].reverse().find(t=>t.classList.contains('tab--turned'));
+      if(!selected)return;
+      const plan=getTurnPlan(selected);if(!plan.moving.length)return;
+      setSettingsPanel(false);closeInkPalette();turningPage=true;addTab.disabled=true;
+      plan.originalSelection=binder.querySelector('.tab.is-active');
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finishTurn(plan,true);return;}
+      const page=document.querySelector(dx<0?'.page--right':'.page--left').getBoundingClientRect();
+      const curl=createPageCurl(plan,dx<0?page.right:page.left,g.y);
+      settleCurl(curl,curl.start,true).finally(()=>{curl.remove();finishTurn(plan,true)});
+    });
+    window.addEventListener('pointercancel',()=>{edgeGesture=null});
     let tabGesture = null;
     let suppressTabClick = false;
     binder.addEventListener('pointerdown', event => {

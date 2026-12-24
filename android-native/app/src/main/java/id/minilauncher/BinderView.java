@@ -83,7 +83,7 @@ final class BinderView extends View {
 
     private final AgendaStore agendaStore;
     private final ScheduleStore scheduleStore;
-    private boolean scheduleEditing,scheduleGesture;
+    private boolean scheduleEditing,scheduleGesture,edgeSwipe;
     private final int[] agendaOffset={0,0};
     private boolean agendaGesture;
     private int agendaGestureColumn;
@@ -249,7 +249,7 @@ final class BinderView extends View {
         float firstRule=y+CY-1.5f, secondRule=y+2*CY+3f;
         float firstY=(y+firstRule)/2, secondY=(firstRule+secondRule)/2;
         fill(c,x,y,x+CX,y+2*CY+3f,INK);
-        text(c,"Waktu",x+1.5f*CX,firstY-2.5f,11,INK,false,Paint.Align.LEFT);
+        text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
         text(c,new SimpleDateFormat("HH.mm",ID).format(now.getTime()),x+7*CX,firstY,13,INK,true,Paint.Align.LEFT);
         line(c,x+CX,y+CY-1.5f,x+22*CX,y+CY-1.5f,INK,.8f);
@@ -1210,6 +1210,11 @@ final class BinderView extends View {
             layoutTabBounds();
             downX=x;downY=y;dragging=false;
             gestureTab=hitsDelete(x,y)?-1:hitTab(x,y);
+            boolean inPaper=x>=PAPER_LEFT && x<=PAPER_RIGHT && y>=PAPER_TOP && y<=PAPER_BOTTOM;
+            boolean inGridY=y>=GY && y<=GY+45*CY;
+            boolean inGridX=(x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX);
+            edgeSwipe=gestureTab<0 && inPaper && !(inGridX && inGridY)
+                    && event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER;
             return true;
         }
         if(scheduleGesture) {
@@ -1284,6 +1289,22 @@ final class BinderView extends View {
                 if(action==MotionEvent.ACTION_UP){if(currentInk!=null){pageInk.add(currentInk);currentInk=null;}writingInk=false;eraserPositionValid=false;persistPageInk();}
             } else if(action==MotionEvent.ACTION_CANCEL){currentInk=null;writingInk=false;eraserPositionValid=false;if(drawingTool==3)persistPageInk();invalidate();}
             return true;
+        }
+        if(edgeSwipe && action==MotionEvent.ACTION_MOVE && settleAnimator==null){
+            float dx=x-downX;
+            if(!turning && Math.abs(dx)>4 && Math.abs(dx)>Math.abs(y-downY)){
+                int target=dx<0?selectedTab+1:selectedTab;
+                if(target>=0 && target<tabLabels.size()){
+                    float anchor=dx<0?PAPER_RIGHT:PAPER_LEFT;
+                    beginTurn(target,anchor,downY);dragging=true;
+                }
+            }
+            if(turning){pointerLocalX=Math.max(-480,Math.min(480,startLocalX+turnSide*dx));pointerLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));invalidate();}
+            return true;
+        }
+        if(edgeSwipe && (action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL)){
+            edgeSwipe=false;
+            if(turning){if(settleAnimator==null)settleTurn(action==MotionEvent.ACTION_UP && startLocalX-pointerLocalX>=4*CX);return true;}
         }
         if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){
             int side=gestureTab<=selectedTab?-1:1;

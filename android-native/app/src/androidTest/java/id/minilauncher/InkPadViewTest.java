@@ -26,4 +26,13 @@ public final class InkPadViewTest {
         assertTrue(pad.hasInk());assertEquals(1,pad.ink().getStrokes().size());
         pad.undo();assertFalse(pad.hasInk());
     }
+    @Test public void cancelledStrokeIsNotLost() {
+        InkPadView pad=new InkPadView(ApplicationProvider.getApplicationContext());long t=SystemClock.uptimeMillis();
+        MotionEvent down=event(MotionEvent.ACTION_DOWN,MotionEvent.TOOL_TYPE_STYLUS,t,10,10);
+        MotionEvent move=event(MotionEvent.ACTION_MOVE,MotionEvent.TOOL_TYPE_STYLUS,t+15,30,20);
+        MotionEvent cancel=event(MotionEvent.ACTION_CANCEL,MotionEvent.TOOL_TYPE_STYLUS,t+30,30,20);
+        assertTrue(pad.onTouchEvent(down));assertTrue(pad.onTouchEvent(move));assertTrue(pad.onTouchEvent(cancel));
+        assertTrue(pad.hasInk());assertEquals(1,pad.ink().getStrokes().size());
+        down.recycle();move.recycle();cancel.recycle();
+    }
 }
