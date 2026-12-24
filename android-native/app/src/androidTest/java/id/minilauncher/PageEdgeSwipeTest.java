@@ -25,7 +25,7 @@ public final class PageEdgeSwipeTest {
         MotionEvent u=MotionEvent.obtain(t,t+80,MotionEvent.ACTION_UP,(x+dx)*sx,y*sy,0);
         v.dispatchTouchEvent(d);v.dispatchTouchEvent(m);v.dispatchTouchEvent(u);d.recycle();m.recycle();u.recycle();
     }
-    @Test public void marginTurnsOnePageWithoutGridInterference(){
+    @Test public void marginTurnsOnePageWithoutGridInterference() throws Exception {
         Context c=ApplicationProvider.getApplicationContext();c.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
