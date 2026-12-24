@@ -20,6 +20,13 @@ final class InkPadView extends View {
     private Path currentPath;
     private int pointer=-1;
     private boolean firstPoint;
+    private int hiddenPaths,revision;
+    private Runnable inkChanged;
+    void setOnInkChangedListener(Runnable listener){inkChanged=listener;}
+    int revision(){return revision;}
+    boolean isDrawing(){return pointer!=-1;}
+    void hideRecognizedInk(){hiddenPaths=paths.size();invalidate();}
+    private void changed(){revision++;if(inkChanged!=null)inkChanged.run();}
 
     InkPadView(Context context) {
         super(context); setBackgroundColor(Color.WHITE);
@@ -29,7 +36,7 @@ final class InkPadView extends View {
     }
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        for(Path path:paths)canvas.drawPath(path,paint);
+        for(int i=hiddenPaths;i<paths.size();i++)canvas.drawPath(paths.get(i),paint);
         if(currentPath!=null)canvas.drawPath(currentPath,paint);
     }
     @Override public boolean onTouchEvent(MotionEvent event) {
@@ -37,11 +44,11 @@ final class InkPadView extends View {
         if(action==MotionEvent.ACTION_DOWN) {
             if(event.getToolType(0)!=MotionEvent.TOOL_TYPE_STYLUS && event.getToolType(0)!=MotionEvent.TOOL_TYPE_ERASER)return false;
             pointer=event.getPointerId(0);current=Ink.Stroke.builder();currentPath=new Path();firstPoint=true;
-            add(event,0);return true;
+            changed();add(event,0);return true;
         }
         if(pointer==-1)return false;
         int index=event.findPointerIndex(pointer);
-        if(action==MotionEvent.ACTION_CANCEL) {current=null;currentPath=null;pointer=-1;invalidate();return true;}
+        if(action==MotionEvent.ACTION_CANCEL) {current=null;currentPath=null;pointer=-1;invalidate();changed();return true;}
         if(index<0)return true;
         if(action==MotionEvent.ACTION_MOVE) {
             for(int h=0;h<event.getHistorySize();h++) {
@@ -51,7 +58,7 @@ final class InkPadView extends View {
         }
         if(action==MotionEvent.ACTION_UP || (action==MotionEvent.ACTION_POINTER_UP && event.getActionIndex()==index)) {
             add(event,index);strokes.add(current.build());paths.add(currentPath);
-            current=null;currentPath=null;pointer=-1;invalidate();performClick();return true;
+            current=null;currentPath=null;pointer=-1;invalidate();changed();performClick();return true;
         }
         return true;
     }
@@ -64,6 +71,6 @@ final class InkPadView extends View {
     @Override public boolean performClick(){super.performClick();return true;}
     boolean hasInk(){return !strokes.isEmpty();}
     Ink ink() {Ink.Builder b=Ink.builder();for(Ink.Stroke s:strokes)b.addStroke(s);return b.build();}
-    void clearInk(){strokes.clear();paths.clear();current=null;currentPath=null;pointer=-1;invalidate();}
-    void undo(){if(!strokes.isEmpty()){strokes.remove(strokes.size()-1);paths.remove(paths.size()-1);invalidate();}}
+    void clearInk(){strokes.clear();paths.clear();hiddenPaths=0;current=null;currentPath=null;pointer=-1;invalidate();changed();}
+    void undo(){if(!strokes.isEmpty()){strokes.remove(strokes.size()-1);paths.remove(paths.size()-1);hiddenPaths=Math.min(hiddenPaths,paths.size());invalidate();changed();}}
 }

@@ -39,7 +39,7 @@ final class HandwritingDialog {
         }
         if(panelMode && agendaAccepted==null) {TextView location=new TextView(context);location.setText(title);location.setTextColor(Color.BLACK);location.setTypeface(LauncherFonts.load(context));location.setTextSize(17);layout.addView(location);}
         TextView status=new TextView(context);status.setTextColor(Color.BLACK);status.setText("Memeriksa model bahasa Indonesia…");layout.addView(status);
-        TextView result=new TextView(context);result.setTextColor(Color.BLACK);result.setTextSize(20);result.setText(initial);layout.addView(result);
+        TextView result=agendaAccepted!=null?new StrikeTextView(context):new TextView(context);result.setTextColor(Color.BLACK);result.setTextSize(20);result.setText(initial);layout.addView(result);
         InkPadView ink=new InkPadView(context);layout.addView(ink,new LinearLayout.LayoutParams(-1,(int)(120*context.getResources().getDisplayMetrics().density)));
         android.widget.HorizontalScrollView controlsScroll=new android.widget.HorizontalScrollView(context);layout.addView(controlsScroll);
         LinearLayout controls=new LinearLayout(context);controlsScroll.addView(controls);
@@ -48,6 +48,39 @@ final class HandwritingDialog {
         Button clear=new Button(context);clear.setText("Hapus");controls.addView(clear);
         Button convert=new Button(context);convert.setText("Ubah ke teks");controls.addView(convert);
         final boolean[] ready={false},busy={false},closed={false};
+        final String[] base={initial};final int[] recognizedRevision={ink.revision()};
+        final Runnable[] recognizeLive={null},scheduleLive={null};
+        if(agendaAccepted!=null) {
+            convert.setText("Coba lagi");convert.setVisibility(View.GONE);
+            recognizeLive[0]=()->{
+                if(closed[0] || !ready[0] || busy[0] || ink.isDrawing() || !ink.hasInk())return;
+                int requested=ink.revision();busy[0]=true;status.setText("Mengenali tulisan…");
+                engine.recognize(ink.ink()).addOnSuccessListener(recognition->{
+                    if(closed[0])return;busy[0]=false;
+                    if(requested!=ink.revision() || ink.isDrawing()){scheduleLive[0].run();return;}
+                    if(recognition.getCandidates().isEmpty()){convert.setVisibility(View.VISIBLE);status.setText("Tulisan belum dikenali; goresan tetap ada. Coba lagi.");return;}
+                    String next=recognition.getCandidates().get(0).getText().trim();
+                    result.setText(base[0].isEmpty()?next:next.isEmpty()?base[0]:base[0]+" "+next);
+                    base[0]=result.getText().toString();ink.clearInk();recognizedRevision[0]=ink.revision();convert.setVisibility(View.GONE);
+                    status.setText("Lanjutkan menulis, atau garis huruf pada teks untuk menghapus.");
+                }).addOnFailureListener(e->{
+                    if(closed[0])return;busy[0]=false;
+                    if(requested!=ink.revision()){scheduleLive[0].run();return;}
+                    convert.setVisibility(View.VISIBLE);status.setText("Pengenalan gagal; goresan tetap ada. Coba lagi.");
+                });
+            };
+            scheduleLive[0]=()->{
+                ink.removeCallbacks(recognizeLive[0]);
+                if(closed[0])return;
+                if(!ink.isDrawing() && !ink.hasInk()){result.setText(base[0]);recognizedRevision[0]=ink.revision();return;}
+                if(ready[0] && !ink.isDrawing())ink.postDelayed(recognizeLive[0],700);
+            };
+            ink.setOnInkChangedListener(()->scheduleLive[0].run());
+            ((StrikeTextView)result).onStrike(()->!busy[0]&&!ink.isDrawing()&&recognizedRevision[0]==ink.revision(),value->{
+                base[0]=value;result.setText(value);ink.clearInk();recognizedRevision[0]=ink.revision();
+                status.setText("Huruf yang digaris dihapus. Lanjutkan menulis.");
+            });
+        }
         final Button panelUse;
         AlertDialog dialog;
         if(!panelMode) {
@@ -77,19 +110,20 @@ final class HandwritingDialog {
             dialog=new AlertDialog.Builder(context).create();dialog.setView(panel,0,0,0,0);
             close.setOnClickListener(v->dialog.dismiss());cancel.setOnClickListener(v->dialog.dismiss());
         }
-        dialog.setOnDismissListener(d->{closed[0]=true;engine.close();});
+        dialog.setOnDismissListener(d->{closed[0]=true;if(recognizeLive[0]!=null)ink.removeCallbacks(recognizeLive[0]);engine.close();});
         dialog.setOnShowListener(d->{
             Button use=panelUse!=null?panelUse:dialog.getButton(AlertDialog.BUTTON_POSITIVE);
-            use.setOnClickListener(v->{if(busy[0])return;if(ink.hasInk()){status.setText("Ubah tulisan ke teks atau hapus goresan sebelum menggunakan hasil.");return;}String value=result.getText().toString().trim();if(agendaAccepted!=null && value.isEmpty()){status.setText("Judul belum diisi.");return;}if(agendaAccepted!=null)agendaAccepted.accept(choices.indexOfChild(choices.findViewById(choices.getCheckedRadioButtonId())),value);else accepted.accept(value);dialog.dismiss();});
+            use.setOnClickListener(v->{if(busy[0]||ink.isDrawing()){status.setText("Tunggu hingga tulisan selesai dikenali.");return;}if(agendaAccepted!=null && ink.hasInk() && recognizedRevision[0]!=ink.revision()){status.setText("Tulisan belum dikenali; coba lagi atau unduh model.");return;}if(agendaAccepted==null && ink.hasInk()){status.setText("Ubah tulisan ke teks atau hapus goresan sebelum menggunakan hasil.");return;}String value=result.getText().toString().trim();if(agendaAccepted!=null && value.isEmpty()){status.setText("Judul belum diisi.");return;}if(agendaAccepted!=null)agendaAccepted.accept(choices.indexOfChild(choices.findViewById(choices.getCheckedRadioButtonId())),value);else accepted.accept(value);dialog.dismiss();});
         });
-        Runnable check=()->engine.isDownloaded().addOnSuccessListener(available->{if(closed[0])return;ready[0]=available;download.setVisibility(available?View.GONE:View.VISIBLE);status.setText(available?"Tulis dengan M-Pen, lalu pilih Ubah ke teks.":"Unduh model bahasa Indonesia sekali (sekitar 20 MB). Pengenalan selanjutnya offline.");})
+        Runnable check=()->engine.isDownloaded().addOnSuccessListener(available->{if(closed[0])return;ready[0]=available;download.setVisibility(available?View.GONE:View.VISIBLE);status.setText(available?(agendaAccepted!=null?"Tulis dengan M-Pen; teks muncul otomatis.":"Tulis dengan M-Pen, lalu pilih Ubah ke teks."):"Unduh model bahasa Indonesia sekali (sekitar 20 MB). Pengenalan selanjutnya offline.");if(available && agendaAccepted!=null)scheduleLive[0].run();})
                 .addOnFailureListener(e->{if(!closed[0])status.setText("Status model tidak tersedia. Coba unduh kembali.");});
         download.setOnClickListener(v->{if(busy[0])return;busy[0]=true;status.setText("Mengunduh model…");download.setEnabled(false);
             engine.download().addOnSuccessListener(unused->{if(closed[0])return;busy[0]=false;download.setEnabled(true);check.run();})
                     .addOnFailureListener(e->{if(closed[0])return;busy[0]=false;download.setEnabled(true);status.setText("Unduhan gagal. Periksa koneksi atau dukungan perangkat, lalu coba lagi.");});});
         undo.setOnClickListener(v->{if(!busy[0])ink.undo();});
-        clear.setOnClickListener(v->{if(!busy[0]){ink.clearInk();result.setText("");}});
+        clear.setOnClickListener(v->{if(!busy[0]){if(agendaAccepted!=null)base[0]="";ink.clearInk();result.setText("");}});
         convert.setOnClickListener(v->{
+            if(agendaAccepted!=null){if(!busy[0]&&ready[0])recognizeLive[0].run();return;}
             if(busy[0])return;if(!ready[0]){status.setText("Model belum tersedia; unduh dahulu.");return;}
             if(!ink.hasInk()){status.setText("Belum ada tulisan M-Pen.");return;}
             busy[0]=true;status.setText("Mengenali tulisan…");
