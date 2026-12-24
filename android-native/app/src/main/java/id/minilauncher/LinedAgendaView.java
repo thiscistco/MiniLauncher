@@ -29,7 +29,8 @@ final class LinedAgendaView extends View {
     private boolean ready,busy,closed,drawing,failed;
     private int activeRow=-1,requestRow=-1,requestRevision;
     private Ink.Stroke.Builder stroke;private Path path;
-    private float startX,startY,lastX,lastY;
+    private float startX,startY,lastX,lastY,minY,maxY;
+    private int stylusId=-1;
     private final Runnable runPending=this::recognizeNext;
     LinedAgendaView(Context context,String initial){
         super(context);float sy=context.getResources().getDisplayMetrics().heightPixels/600f;
@@ -52,7 +53,7 @@ final class LinedAgendaView extends View {
         for(float y=0;y<height;y+=cell)c.drawLine(0,y,width,y,paint);
         paint.setColor(0xff1b1b1b);paint.setStrokeWidth(Math.max(.5f,cell*.07f));
         for(float y=rowHeight;y<height;y+=rowHeight)c.drawLine(0,y,width,y,paint);
-        paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.7f);paint.setStyle(Paint.Style.FILL);
+        paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.88f);paint.setStyle(Paint.Style.FILL);
         for(int i=0;i<rows.size()&&i*rowHeight<height;i++){
             Row r=rows.get(i);float baseline=(i+1)*rowHeight-rowHeight*.16f;
             c.save();c.clipRect(2,i*rowHeight,width-2,(i+1)*rowHeight);c.drawText(r.text,cell*.35f,baseline,paint);c.restore();
@@ -61,31 +62,42 @@ final class LinedAgendaView extends View {
         if(drawing&&path!=null){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,rowHeight*.09f));paint.setStrokeCap(Paint.Cap.ROUND);c.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);}
     }
     @Override public boolean onTouchEvent(MotionEvent e){
-        int action=e.getActionMasked();
-        if(action==MotionEvent.ACTION_DOWN){
-            if(e.getToolType(0)!=MotionEvent.TOOL_TYPE_STYLUS)return false;
-            activeRow=Math.max(0,(int)(e.getY()/rowHeight));row(activeRow).revision++;
-            drawing=true;startX=lastX=e.getX();startY=lastY=e.getY();stroke=Ink.Stroke.builder();path=new Path();path.moveTo(startX,startY);
-            stroke.addPoint(Ink.Point.create(startX,startY,SystemClock.uptimeMillis()));removeCallbacks(runPending);invalidate();return true;
+        int action=e.getActionMasked(), index=e.getActionIndex();
+        if((action==MotionEvent.ACTION_DOWN || action==MotionEvent.ACTION_POINTER_DOWN) && !drawing){
+            if(e.getToolType(index)!=MotionEvent.TOOL_TYPE_STYLUS && e.getToolType(index)!=MotionEvent.TOOL_TYPE_ERASER)return false;
+            stylusId=e.getPointerId(index);drawing=true;startX=lastX=e.getX(index);startY=lastY=e.getY(index);minY=maxY=startY;
+            stroke=Ink.Stroke.builder();path=new Path();path.moveTo(startX,startY);
+            stroke.addPoint(Ink.Point.create(startX,startY,e.getEventTime()));removeCallbacks(runPending);invalidate();return true;
         }
         if(!drawing)return false;
-        if(action==MotionEvent.ACTION_MOVE){for(int h=0;h<e.getHistorySize();h++)point(e.getHistoricalX(h),e.getHistoricalY(h),e.getHistoricalEventTime(h));point(e.getX(),e.getY(),e.getEventTime());return true;}
-        if(action==MotionEvent.ACTION_CANCEL){drawing=false;stroke=null;path=null;invalidate();schedule();return true;}
-        if(action==MotionEvent.ACTION_UP){
-            point(e.getX(),e.getY(),e.getEventTime());drawing=false;Row r=row(activeRow);
-            float dx=lastX-startX,dy=lastY-startY;
-            if(Math.abs(dx)>=3*getResources().getDisplayMetrics().density && Math.abs(dx)>2*Math.abs(dy) && !r.text.isEmpty()){
-                if((busy&&requestRow==activeRow)||!r.strokes.isEmpty()){status.accept("Tunggu hingga tulisan pada baris selesai dikenali.");stroke=null;path=null;invalidate();schedule();return true;}
-                String changed=removeCrossed(r.text,activeRow,startX,startY,lastX,lastY);
-                if(!changed.equals(r.text)){r.text=changed;stroke=null;path=null;failed=false;invalidate();performClick();schedule();return true;}
-            }
-            r.strokes.add(stroke.build());r.paths.add(path);stroke=null;path=null;failed=false;invalidate();performClick();schedule();return true;
+        int pointer=e.findPointerIndex(stylusId);
+        if(action==MotionEvent.ACTION_MOVE && pointer>=0){
+            for(int h=0;h<e.getHistorySize();h++)point(e.getHistoricalX(pointer,h),e.getHistoricalY(pointer,h),e.getHistoricalEventTime(h));
+            point(e.getX(pointer),e.getY(pointer),e.getEventTime());return true;
+        }
+        if(action==MotionEvent.ACTION_CANCEL || ((action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_POINTER_UP) && e.getPointerId(index)==stylusId)){
+            if(action!=MotionEvent.ACTION_CANCEL)point(e.getX(index),e.getY(index),e.getEventTime());
+            finishStroke();return true;
         }
         return true;
     }
-    private void point(float x,float y,long t){lastX=x;lastY=y;path.lineTo(x,y);stroke.addPoint(Ink.Point.create(x,y,t));invalidate();}
+    private void finishStroke(){
+        drawing=false;stylusId=-1;
+        // A pen often starts on the guide above a line; assign the stroke by its
+        // vertical centre rather than the down event. The last pixel of a guide
+        // belongs to the line above it, so writing on a baseline is stable.
+        activeRow=Math.max(0,(int)(Math.max(0,(minY+maxY)*.5f-.5f)/rowHeight));
+        Row r=row(activeRow);r.revision++;
+        float dx=lastX-startX,dy=lastY-startY;
+        if(Math.abs(dx)>=Math.max(1.5f*columnWidth,3*getResources().getDisplayMetrics().density) && Math.abs(dx)>2*Math.abs(dy) && !r.text.isEmpty() && !(busy&&requestRow==activeRow) && r.strokes.isEmpty()){
+            String changed=removeCrossed(r.text,activeRow,startX,startY,lastX,lastY);
+            if(!changed.equals(r.text)){r.text=changed;stroke=null;path=null;failed=false;invalidate();performClick();schedule();return;}
+        }
+        r.strokes.add(stroke.build());r.paths.add(path);stroke=null;path=null;failed=false;invalidate();performClick();schedule();
+    }
+    private void point(float x,float y,long t){lastX=x;lastY=y;minY=Math.min(minY,y);maxY=Math.max(maxY,y);path.lineTo(x,y);stroke.addPoint(Ink.Point.create(x,y,t));invalidate();}
     private String removeCrossed(String text,int line,float x0,float y0,float x1,float y1){
-        if(x0==x1)return text;paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.7f);
+        if(x0==x1)return text;paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.88f);
         BreakIterator it=BreakIterator.getCharacterInstance(Locale.ROOT);it.setText(text);int from=it.first();StringBuilder out=new StringBuilder();float base=cell*.35f;
         for(int to=it.next();to!=BreakIterator.DONE;from=to,to=it.next()){
             float left=base+paint.measureText(text,0,from),right=base+paint.measureText(text,0,to);
@@ -94,7 +106,7 @@ final class LinedAgendaView extends View {
             if(!hit)out.append(text,from,to);
         }return out.toString();
     }
-    private void schedule(){removeCallbacks(runPending);if(!closed&&ready&&!busy&&!drawing&&!failed)postDelayed(runPending,700);}
+    private void schedule(){removeCallbacks(runPending);if(!closed&&ready&&!busy&&!drawing&&!failed)postDelayed(runPending,1600);}
     private void recognizeNext(){
         if(closed||busy||drawing||!ready||recognizer==null)return;
         int index=-1;for(int i=0;i<rows.size();i++)if(!rows.get(i).strokes.isEmpty()){index=i;break;}if(index<0)return;

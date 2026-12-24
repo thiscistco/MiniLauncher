@@ -39,6 +39,22 @@ public final class LinedAgendaViewTest {
             scenario.onActivity(a->{LinedAgendaView v=ref.get();assertEquals("Satu\n\nTiga",v.text());assertTrue(v.canSave());v.close();});
         }
     }
+    @Test public void cancelledPenStrokeIsRetainedOnItsOwnLine() throws Exception {
+        CountDownLatch done=new CountDownLatch(1);AtomicReference<LinedAgendaView> ref=new AtomicReference<>();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            scenario.onActivity(a->{
+                LinedAgendaView v=new LinedAgendaView(a,"");ref.set(v);
+                FrameLayout root=(FrameLayout)((FrameLayout)a.findViewById(android.R.id.content)).getChildAt(0);
+                root.addView(v,new FrameLayout.LayoutParams(500,400));
+                v.configure((ink,success,failure)->success.accept("123, ya!"),status->{if(v.canSave() && v.text().equals("\n123, ya!"))done.countDown();});v.setModelReady(true);
+                float h=2*9.5f*a.getResources().getDisplayMetrics().heightPixels/600f;
+                send(v,MotionEvent.ACTION_DOWN,10,h+1);send(v,MotionEvent.ACTION_MOVE,14,h*1.7f);
+                send(v,MotionEvent.ACTION_CANCEL,14,h*1.7f);assertFalse(v.canSave());
+            });
+            assertTrue("Cancelled input must not silently discard ink",done.await(8,TimeUnit.SECONDS));
+            scenario.onActivity(a->{assertEquals("\n123, ya!",ref.get().text());ref.get().close();});
+        }
+    }
     @Test public void ruledLinesUseTwoGridCells(){
         android.content.Context c=androidx.test.core.app.ApplicationProvider.getApplicationContext();LinedAgendaView v=new LinedAgendaView(c,"");
         v.layout(0,0,500,300);Bitmap image=Bitmap.createBitmap(500,300,Bitmap.Config.ARGB_8888);v.draw(new Canvas(image));

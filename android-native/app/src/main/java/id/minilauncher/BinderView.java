@@ -434,7 +434,7 @@ final class BinderView extends View {
         panelGrid(c,left,top-2*CY,left+width,top+height,GX);
         raised(c,left,top-2*CY,left+width,top+height);
         line(c,left,top,left+width,top,INK,1);
-        panelTitle(c,"JADWAL",left+3,top-CY);
+        panelTitle(c,"Jadwal",left+3,top-CY);
         if(scheduleEditing)fill(c,left+width-2*CX+1,top-2*CY+1,left+width-1,top-1,0xffd8d8d8);
         c.save();c.translate(left+width-2*CX,top-2*CY);c.scale(2*CX/22f,2*CY/22f);drawToolIcon(c,0,0,0);c.restore();
         for(int i=0;i<12;i++)line(c,left+labels+i*column,top,left+labels+i*column,top+height,INK,1);
@@ -456,7 +456,7 @@ final class BinderView extends View {
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
         panelGrid(c,x,y-2*CY,x+w,y+h,GX);
         raised(c,x,y-2*CY,x+w,y+h);line(c,x,y,x+w,y,INK,1);
-        panelTitle(c,"JAM",x+3,y-CY);
+        panelTitle(c,"Jam",x+3,y-CY);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
         String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","","",""};
         for(int i=0;i<7;i++) text(c,v[i],x+(i*3+1.5f)*CX,y+CY,15,INK,true,Paint.Align.CENTER);
@@ -512,7 +512,7 @@ final class BinderView extends View {
         fill(c,x,head,x+w,y,0xffe4e4e4);
         panelGrid(c,x,head,x+w,y+7*row,GX);
         raised(c,x,head,x+w,y+7*row);line(c,x,y,x+w,y,INK,1);
-        panelTitle(c,"KALENDER",x+3,head+CY);
+        panelTitle(c,"Kalender",x+3,head+CY);
         text(c,"‹",x+6*CX,head+CY,20,INK,true,Paint.Align.CENTER);
         text(c,"•",x+8*CX,head+CY,14,INK,true,Paint.Align.CENTER);
         text(c,"›",x+10*CX,head+CY,20,INK,true,Paint.Align.CENTER);
@@ -541,7 +541,7 @@ final class BinderView extends View {
         fill(c,x,sy-2*CY,x+w,sy,0xffe4e4e4);
         panelGrid(c,x,sy-2*CY,x+w,sy+2*CY,GX);
         raised(c,x,sy-2*CY,x+w,sy+2*CY);line(c,x,sy,x+w,sy,INK,1);
-        panelTitle(c,"CARI",x+3,sy-CY);
+        panelTitle(c,"Cari",x+3,sy-CY);
         paint.setColor(INK);paint.setStrokeWidth(1.2f);paint.setStyle(Paint.Style.STROKE);
         c.drawCircle(x+CX,sy+CY-1,4,paint);c.drawLine(x+CX+3,sy+CY+2,x+CX+6,sy+CY+5,paint);
         if(popupText!=null && popupBounds!=null) {
@@ -575,7 +575,7 @@ final class BinderView extends View {
         fill(c,x,y-2*CY,x+w,y,0xffe4e4e4);
         panelGrid(c,x,y-2*CY,x+w,end,GX);
         raised(c,x,y-2*CY,x+w,end);line(c,x,y,x+w,y,INK,1);
-        panelTitle(c,"CUACA",x+3,y-CY);
+        panelTitle(c,"Cuaca",x+3,y-CY);
         text(c,"↻",x+w-CX,y-CY,15,INK,false,Paint.Align.CENTER);
         WeatherClient.Snapshot data=weatherData;
         weatherIcon(c,x+4*CX,y+1.2f*CY,2.4f*CY,data==null?-1:data.code,false);
@@ -610,7 +610,7 @@ final class BinderView extends View {
         fill(c,x,top,x+w,top+8*CY,PAPER);fill(c,x,top,x+w,top+row,0xffe4e4e4);
         panelGrid(c,x,top,x+w,top+8*CY,GX);raised(c,x,top,x+w,top+8*CY);
         line(c,x,top+row,x+w,top+row,INK,1);line(c,split,top+row,split,top+8*CY,INK,1);
-        panelTitle(c,"AGENDA",x+3,top+CY);text(c,"+",x+w-CX,top+CY,20,INK,false,Paint.Align.CENTER);
+        panelTitle(c,"Agenda",x+3,top+CY);text(c,"+",x+w-CX,top+CY,20,INK,false,Paint.Align.CENTER);
         for(int col=0;col<2;col++) {
             float left=x+col*6*CX;
             List<String> list=agendaStore.list(col);
@@ -703,7 +703,7 @@ final class BinderView extends View {
         fill(c,left,top-2*CY,right,top,0xffe4e4e4);
         panelGrid(c,left,top-2*CY,right,bottom,RIGHT_GRID);
         raised(c,left,top-2*CY,right,bottom);line(c,left,top,right,top,INK,1);
-        panelTitle(c,"PENGATURAN",left+3,top-CY);
+        panelTitle(c,"Pengaturan",left+3,top-CY);
         text(c,"×",right-CX,top-CY,17,INK,false,Paint.Align.CENTER);
         String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Font: "+LauncherFonts.name(getContext())};
         for(int i=0;i<labels.length;i++) {

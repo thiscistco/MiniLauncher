@@ -20,7 +20,7 @@ import java.util.function.BiConsumer;
 final class LinedAgendaDialog {
     static void show(Context context,String title,String initial,int selected,HandwritingRecognizer engine,BiConsumer<Integer,String> accepted){
         DisplayMetrics metrics=context.getResources().getDisplayMetrics();int row=Math.max(1,Math.round(metrics.heightPixels*19f/600f));
-        LinearLayout root=new LinearLayout(context);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(0,0,2,2);
+        LinearLayout root=new LinearLayout(context);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(1,0,3,2);
         root.setBackground(new AgendaPanelBackground(context.getResources(),row/metrics.density));
         LinearLayout heading=new LinearLayout(context);heading.setGravity(Gravity.CENTER_VERTICAL);
         TextView headingText=label(context,title.startsWith("Edit")?"EDIT AGENDA":"TAMBAH AGENDA",row*.8f);
@@ -43,8 +43,8 @@ final class LinedAgendaDialog {
         use.setOnClickListener(v->{if(!editor.canSave()){status.setText("Tunggu pengenalan, atau pilih Coba lagi. Goresan belum disimpan.");return;}String result=editor.text();if(result.trim().isEmpty()){status.setText("Judul belum diisi.");return;}accepted.accept(choices.getCheckedRadioButtonId()==todo.getId()?1:0,result);dialog.dismiss();});
         dialog.setOnDismissListener(d->{closed[0]=true;editor.close();engine.close();});dialog.show();
         Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);window.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
-            window.setLayout(Math.round(metrics.widthPixels*367.2f/960f),Math.round(metrics.heightPixels*427.5f/600f));
-            WindowManager.LayoutParams params=window.getAttributes();params.x=Math.round(metrics.widthPixels*(960f-873.3f)/960f);params.y=Math.round(metrics.heightPixels*10.95f/600f);window.setAttributes(params);}
+            window.setLayout(Math.round(metrics.widthPixels*346.8f/960f),Math.round(metrics.heightPixels*408.5f/600f));
+            WindowManager.LayoutParams params=window.getAttributes();params.x=Math.round(metrics.widthPixels*(960f-873.3f+10.2f)/960f);params.y=Math.round(metrics.heightPixels*10.95f/600f);window.setAttributes(params);}
         check.run();
     }
     private static TextView label(Context context,String text,float px){TextView v=new TextView(context);v.setText(text);v.setTextColor(0xff1b1b1b);v.setTextSize(TypedValue.COMPLEX_UNIT_PX,px);v.setTypeface(LauncherFonts.load(context));v.setSingleLine(true);return v;}
