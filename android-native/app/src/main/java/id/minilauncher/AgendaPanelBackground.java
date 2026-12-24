@@ -11,15 +11,15 @@ import android.graphics.drawable.Drawable;
 /** Square paper panel with a grid, gray heading and right/bottom pencil hatching. */
 final class AgendaPanelBackground extends Drawable {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final float density, heading;
-    AgendaPanelBackground(Resources resources,float headingDp){density=resources.getDisplayMetrics().density;heading=headingDp*density;}
+    private final float density, heading, gridX, gridY;
+    AgendaPanelBackground(Resources resources,float headingDp){density=resources.getDisplayMetrics().density;heading=headingDp*density;gridX=10.2f*resources.getDisplayMetrics().widthPixels/960f;gridY=9.5f*resources.getDisplayMetrics().heightPixels/600f;}
     @Override public void draw(Canvas c){
         Rect b=getBounds();float left=b.left,top=b.top,right=b.right-2*density,bottom=b.bottom-2*density;
         p.setStyle(Paint.Style.FILL);p.setColor(0xfff2f2f2);c.drawRect(left,top,right,bottom,p);
         p.setColor(0xffe4e4e4);c.drawRect(left,top,right,Math.min(bottom,top+heading),p);
         c.save();c.clipRect(left,top,right,bottom);p.setColor(0x40808080);p.setStrokeWidth(.5f*density);
-        for(float x=left;x<right;x+=8*density)c.drawLine(x,top,x,bottom,p);
-        for(float y=top;y<bottom;y+=8*density)c.drawLine(left,y,right,y,p);c.restore();
+        for(float x=left;x<right;x+=gridX)c.drawLine(x,top,x,bottom,p);
+        for(float y=top;y<bottom;y+=gridY)c.drawLine(left,y,right,y,p);c.restore();
         p.setColor(Color.rgb(27,27,27));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(density);
         c.drawRect(left+.5f*density,top+.5f*density,right-.5f*density,bottom-.5f*density,p);
         if(heading>0 && top+heading<bottom)c.drawLine(left,top+heading,right,top+heading,p);

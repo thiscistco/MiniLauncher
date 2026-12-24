@@ -1,0 +1,27 @@
+package id.minilauncher;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.view.View;
+
+/** Small hand-drawn controls with accessible names. */
+final class NoteIconButton extends View {
+    private final String icon;private boolean selected;
+    NoteIconButton(Context c,String icon,String description){super(c);this.icon=icon;setContentDescription(description);setClickable(true);setFocusable(true);}
+    void setSelectedIcon(boolean value){selected=value;invalidate();}
+    @Override protected void onDraw(Canvas canvas){
+        super.onDraw(canvas);float w=getWidth(),h=getHeight(),s=Math.min(w,h)/24f;canvas.save();canvas.translate((w-24*s)/2,(h-24*s)/2);canvas.scale(s,s);
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xff1b1b1b);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+        if(selected){p.setColor(0xffcccccc);p.setStyle(Paint.Style.FILL);canvas.drawRect(1,1,23,23,p);p.setStyle(Paint.Style.STROKE);p.setColor(0xff1b1b1b);}
+        android.graphics.Path path=new android.graphics.Path();
+        switch(icon){
+            case "undo":path.moveTo(8,7);path.lineTo(4,11);path.lineTo(8,15);path.moveTo(4,11);path.lineTo(14,11);path.cubicTo(21,11,21,19,15,19);break;
+            case "trash":path.moveTo(5,7);path.lineTo(19,7);path.moveTo(9,5);path.lineTo(15,5);path.moveTo(7,7);path.lineTo(8,20);path.lineTo(16,20);path.lineTo(17,7);path.moveTo(10,10);path.lineTo(10,17);path.moveTo(14,10);path.lineTo(14,17);break;
+            case "save":path.moveTo(5,4);path.lineTo(17,4);path.lineTo(20,7);path.lineTo(20,20);path.lineTo(5,20);path.close();path.moveTo(8,4);path.lineTo(8,10);path.lineTo(16,10);path.lineTo(16,4);path.moveTo(8,20);path.lineTo(8,14);path.lineTo(17,14);path.lineTo(17,20);break;
+            case "note":path.moveTo(6,3);path.lineTo(18,3);path.lineTo(18,21);path.lineTo(6,21);path.close();path.moveTo(9,8);path.lineTo(15,8);path.moveTo(9,12);path.lineTo(15,12);path.moveTo(9,16);path.lineTo(14,16);break;
+            case "todo":path.moveTo(4,6);path.lineTo(6,8);path.lineTo(9,4);path.moveTo(11,7);path.lineTo(20,7);path.moveTo(4,13);path.lineTo(6,15);path.lineTo(9,11);path.moveTo(11,14);path.lineTo(20,14);path.moveTo(11,19);path.lineTo(20,19);break;
+        }
+        canvas.drawPath(path,p);canvas.restore();
+    }
+}

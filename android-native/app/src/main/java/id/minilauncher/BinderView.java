@@ -247,7 +247,7 @@ final class BinderView extends View {
     private void header(Canvas c, Calendar now) {
         float x=GX, y=HEADER_Y;
         float firstRule=y+CY-1.5f, secondRule=y+2*CY+3f;
-        float firstY=(y+firstRule)/2, secondY=(firstRule+secondRule)/2;
+        float firstY=(y+firstRule)/2-2.5f, secondY=(firstRule+secondRule)/2;
         fill(c,x,y,x+CX,y+2*CY+3f,INK);
         text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
@@ -610,15 +610,14 @@ final class BinderView extends View {
         fill(c,x,top,x+w,top+8*CY,PAPER);fill(c,x,top,x+w,top+row,0xffe4e4e4);
         panelGrid(c,x,top,x+w,top+8*CY,GX);raised(c,x,top,x+w,top+8*CY);
         line(c,x,top+row,x+w,top+row,INK,1);line(c,split,top+row,split,top+8*CY,INK,1);
-        panelTitle(c,"Agenda",x+3,top+CY);text(c,"+",x+w-CX,top+CY,20,INK,false,Paint.Align.CENTER);
+        panelTitle(c,"Catatan",x+3,top+CY);text(c,"+",x+w-CX,top+CY,20,INK,false,Paint.Align.CENTER);
         for(int col=0;col<2;col++) {
             float left=x+col*6*CX;
             List<String> list=agendaStore.list(col);
             for(int r=0;r<3;r++) {
                 int index=agendaOffset[col]+r;if(index>=list.size())break;
-                c.save();c.clipRect(left+2,top+(2+r*2)*CY,left+5*CX,top+(4+r*2)*CY);
+                c.save();c.clipRect(left+2,top+(2+r*2)*CY,left+6*CX-2,top+(4+r*2)*CY);
                 text(c,list.get(index).replace('\n',' '),left+3,top+(3+r*2)*CY,11,INK,false,Paint.Align.LEFT);c.restore();
-                text(c,"×",left+5.5f*CX,top+(3+r*2)*CY,12,INK,false,Paint.Align.CENTER);
             }
         }
     }
@@ -1245,19 +1244,16 @@ final class BinderView extends View {
                     agendaOffset[col]=Math.max(0,Math.min(max,agendaOffset[col]+(y<agendaDownY?3:-3)));invalidate();
                 } else if(y>=ay && y<ay+2*CY && x>=ax+10*CX && x<ax+12*CX) {
                     if(!agendaStore.readable())android.widget.Toast.makeText(getContext(),"Data agenda tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();
-                    else HandwritingDialog.showAgenda(getContext(),(category,value)->{if(agendaStore.add(category,value)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-3);invalidate();}});
-                } else if(y>=ay+2*CY && y<ay+8*CY && x>=ax+col*6*CX+5*CX && x<ax+(col+1)*6*CX) {
-                    int index=agendaOffset[col]+(int)((y-ay-2*CY)/(2*CY));
-                    if(index<agendaStore.list(col).size())new AlertDialog.Builder(getContext()).setMessage("Hapus judul ini?\n"+agendaStore.list(col).get(index)).setNegativeButton("Batal",null).setPositiveButton("Hapus",(d,w)->{agendaStore.remove(col,index);agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));invalidate();}).show();
+                    else HandwritingDialog.showNote(getContext(),"","",0,false,(category,title,body)->{if(agendaStore.add(category,title,body)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-3);invalidate();}},()->{});
                 } else if(y>=ay+2*CY && y<ay+8*CY && x>=ax+col*6*CX && x<ax+(col+1)*6*CX) {
                     int index=agendaOffset[col]+(int)((y-ay-2*CY)/(2*CY));
-                    if(index<agendaStore.list(col).size() && agendaStore.readable())HandwritingDialog.editAgenda(getContext(),col,agendaStore.list(col).get(index),(target,value)->{
-                        if(agendaStore.edit(col,index,target,value)) {
+                    if(index<agendaStore.list(col).size() && agendaStore.readable())HandwritingDialog.showNote(getContext(),agendaStore.list(col).get(index),agendaStore.body(col,index),col,true,(target,title,body)->{
+                        if(agendaStore.edit(col,index,target,title,body)) {
                             agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));
                             if(target!=col)agendaOffset[target]=Math.max(0,agendaStore.list(target).size()-3);
                             invalidate();
                         }
-                    });
+                    },()->{if(agendaStore.remove(col,index)){agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));invalidate();}});
                 }
                 performClick();
             } else if(action==MotionEvent.ACTION_CANCEL)agendaGesture=false;

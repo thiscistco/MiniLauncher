@@ -20,6 +20,10 @@ final class HandwritingDialog {
     static void editAgenda(Context context,int category,String initial,java.util.function.BiConsumer<Integer,String> accepted) {
         showInternal(context,"Edit judul",initial,null,accepted,category,true);
     }
+    static void showNote(Context context,String title,String body,int category,boolean editing,LinedAgendaDialog.Save save,Runnable delete) {
+        try {LinedAgendaDialog.show(context,title,body,category,editing,new HandwritingRecognizer(),save,delete);}
+        catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();}
+    }
     static void showSchedule(Context context,String location,String initial,Consumer<String> accepted) {
         showInternal(context,location,initial,accepted,null,0,true);
     }
@@ -27,7 +31,7 @@ final class HandwritingDialog {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
         catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();return;}
-        if(agendaAccepted!=null){LinedAgendaDialog.show(context,title,initial,selectedCategory,engine,agendaAccepted);return;}
+        if(agendaAccepted!=null){LinedAgendaDialog.show(context,initial,"",selectedCategory,title.startsWith("Edit"),engine,(category,name,body)->agendaAccepted.accept(category,name),()->{});return;}
         LinearLayout layout=new LinearLayout(context);layout.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(12*context.getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);

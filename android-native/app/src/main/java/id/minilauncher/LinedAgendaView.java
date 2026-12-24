@@ -22,22 +22,28 @@ final class LinedAgendaView extends View {
         String text="";final List<Ink.Stroke> strokes=new ArrayList<>();final List<Path> paths=new ArrayList<>();int revision;
     }
     private final List<Row> rows=new ArrayList<>();
+    private final List<List<String>> history=new ArrayList<>();
+    private final boolean titleField;
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float cell, columnWidth, rowHeight;
     private Recognizer recognizer;
     private Consumer<String> status=s->{};
-    private boolean ready,busy,closed,drawing,failed;
+    private boolean ready,busy,closed,drawing,failed,bullets;
     private int activeRow=-1,requestRow=-1,requestRevision;
     private Ink.Stroke.Builder stroke;private Path path;
     private float startX,startY,lastX,lastY,minY,maxY;
     private int stylusId=-1;
     private final Runnable runPending=this::recognizeNext;
     LinedAgendaView(Context context,String initial){
-        super(context);float sy=context.getResources().getDisplayMetrics().heightPixels/600f;
-        cell=9.5f*sy;columnWidth=10.2f*context.getResources().getDisplayMetrics().widthPixels/960f;rowHeight=2*cell;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+        this(context,initial,2);
+    }
+    LinedAgendaView(Context context,String initial,int cells){
+        super(context);titleField=cells==3;float sy=context.getResources().getDisplayMetrics().heightPixels/600f;
+        cell=9.5f*sy;columnWidth=10.2f*context.getResources().getDisplayMetrics().widthPixels/960f;rowHeight=cells*cell;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         for(String line:initial.split("\\n",-1)){Row row=new Row();row.text=line;rows.add(row);}
         setContentDescription("Area tulisan agenda bergaris. Tulis pada baris; garis huruf untuk menghapus.");setFocusable(true);
     }
+    void setBullets(boolean value){bullets=value;invalidate();}
     void configure(Recognizer recognizer,Consumer<String> status){this.recognizer=recognizer;this.status=status;}
     void setModelReady(boolean ready){this.ready=ready;if(ready)schedule();}
     private Row row(int i){while(rows.size()<=i)rows.add(new Row());return rows.get(i);}
@@ -45,7 +51,8 @@ final class LinedAgendaView extends View {
     String text(){int last=rows.size()-1;while(last>=0&&rows.get(last).text.isEmpty())last--;StringBuilder b=new StringBuilder();for(int i=0;i<=last;i++){if(i>0)b.append('\n');b.append(rows.get(i).text);}return b.toString();}
     void close(){closed=true;removeCallbacks(runPending);}
     void retry(){failed=false;schedule();}
-    void undoPending(){if(busy||drawing)return;for(int i=rows.size()-1;i>=0;i--){Row r=rows.get(i);if(!r.strokes.isEmpty()){r.strokes.remove(r.strokes.size()-1);r.paths.remove(r.paths.size()-1);r.revision++;failed=false;invalidate();schedule();return;}}}
+    private void remember(){List<String> snapshot=new ArrayList<>();for(Row r:rows)snapshot.add(r.text);history.add(snapshot);if(history.size()>100)history.remove(0);}
+    void undoPending(){if(busy||drawing)return;for(int i=rows.size()-1;i>=0;i--){Row r=rows.get(i);if(!r.strokes.isEmpty()){r.strokes.remove(r.strokes.size()-1);r.paths.remove(r.paths.size()-1);r.revision++;failed=false;invalidate();schedule();return;}}if(!history.isEmpty()){List<String> previous=history.remove(history.size()-1);for(int i=0;i<rows.size();i++){rows.get(i).text=i<previous.size()?previous.get(i):"";rows.get(i).revision++;}invalidate();}}
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);float width=getWidth(),height=getHeight();paint.setStyle(Paint.Style.FILL);paint.setColor(0xfff2f2f2);c.drawRect(0,0,width,height,paint);
         paint.setStrokeWidth(.5f);paint.setColor(0x40808080);
@@ -54,9 +61,10 @@ final class LinedAgendaView extends View {
         paint.setColor(0xff1b1b1b);paint.setStrokeWidth(Math.max(.5f,cell*.07f));
         for(float y=rowHeight;y<height;y+=rowHeight)c.drawLine(0,y,width,y,paint);
         paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.88f);paint.setStyle(Paint.Style.FILL);
+        if(titleField && text().isEmpty() && canSave()){paint.setColor(0xff888888);c.drawText("Judul catatan",cell*.35f,rowHeight*.7f,paint);paint.setColor(0xff1b1b1b);}
         for(int i=0;i<rows.size()&&i*rowHeight<height;i++){
             Row r=rows.get(i);float baseline=(i+1)*rowHeight-rowHeight*.16f;
-            c.save();c.clipRect(2,i*rowHeight,width-2,(i+1)*rowHeight);c.drawText(r.text,cell*.35f,baseline,paint);c.restore();
+            c.save();c.clipRect(2,i*rowHeight,width-2,(i+1)*rowHeight);if(bullets && !r.text.trim().isEmpty())c.drawText("•",cell*.35f,baseline,paint);c.drawText(r.text,cell*.35f+(bullets?columnWidth*1.5f:0),baseline,paint);c.restore();
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,rowHeight*.09f));paint.setStrokeCap(Paint.Cap.ROUND);for(Path pending:r.paths)c.drawPath(pending,paint);paint.setStyle(Paint.Style.FILL);
         }
         if(drawing&&path!=null){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,rowHeight*.09f));paint.setStrokeCap(Paint.Cap.ROUND);c.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);}
@@ -91,14 +99,14 @@ final class LinedAgendaView extends View {
         float dx=lastX-startX,dy=lastY-startY;
         if(Math.abs(dx)>=Math.max(1.5f*columnWidth,3*getResources().getDisplayMetrics().density) && Math.abs(dx)>2*Math.abs(dy) && !r.text.isEmpty() && !(busy&&requestRow==activeRow) && r.strokes.isEmpty()){
             String changed=removeCrossed(r.text,activeRow,startX,startY,lastX,lastY);
-            if(!changed.equals(r.text)){r.text=changed;stroke=null;path=null;failed=false;invalidate();performClick();schedule();return;}
+            if(!changed.equals(r.text)){remember();r.text=changed;stroke=null;path=null;failed=false;invalidate();performClick();schedule();return;}
         }
         r.strokes.add(stroke.build());r.paths.add(path);stroke=null;path=null;failed=false;invalidate();performClick();schedule();
     }
     private void point(float x,float y,long t){lastX=x;lastY=y;minY=Math.min(minY,y);maxY=Math.max(maxY,y);path.lineTo(x,y);stroke.addPoint(Ink.Point.create(x,y,t));invalidate();}
     private String removeCrossed(String text,int line,float x0,float y0,float x1,float y1){
         if(x0==x1)return text;paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.88f);
-        BreakIterator it=BreakIterator.getCharacterInstance(Locale.ROOT);it.setText(text);int from=it.first();StringBuilder out=new StringBuilder();float base=cell*.35f;
+        BreakIterator it=BreakIterator.getCharacterInstance(Locale.ROOT);it.setText(text);int from=it.first();StringBuilder out=new StringBuilder();float base=cell*.35f+(bullets?columnWidth*1.5f:0);
         for(int to=it.next();to!=BreakIterator.DONE;from=to,to=it.next()){
             float left=base+paint.measureText(text,0,from),right=base+paint.measureText(text,0,to);
             float overlapLeft=Math.max(left,Math.min(x0,x1)),overlapRight=Math.min(right,Math.max(x0,x1));boolean hit=false;
@@ -115,10 +123,10 @@ final class LinedAgendaView extends View {
         recognizer.recognize(builder.build(),value->{
             if(closed)return;busy=false;Row current=rows.get(selected);
             if(revision!=current.revision||drawing){schedule();return;}
-            if(value==null||value.trim().isEmpty()){failed=true;status.accept("Tulisan belum dikenali; goresan tetap ada. Pilih Coba lagi.");return;}
-            String next=value.trim();current.text=current.text.isEmpty()?next:current.text+" "+next;current.strokes.clear();current.paths.clear();failed=false;
+            if(value==null||value.trim().isEmpty()){failed=true;status.accept("Tulisan belum dikenali; goresan tetap ada. Tambahkan goresan atau ketuk undo lalu tulis ulang.");return;}
+            remember();String next=value.trim();current.text=current.text.isEmpty()?next:current.text+" "+next;current.strokes.clear();current.paths.clear();failed=false;
             status.accept("Tulis pada baris, atau garis huruf untuk menghapus.");invalidate();schedule();
-        },error->{if(closed)return;busy=false;if(revision!=rows.get(selected).revision){schedule();return;}failed=true;status.accept("Pengenalan gagal; goresan tetap ada. Pilih Coba lagi.");});
+        },error->{if(closed)return;busy=false;if(revision!=rows.get(selected).revision){schedule();return;}failed=true;status.accept("Pengenalan gagal; goresan tetap ada. Tambahkan goresan atau ketuk undo lalu tulis ulang.");});
     }
     @Override public boolean performClick(){super.performClick();return true;}
 }
