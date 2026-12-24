@@ -83,7 +83,7 @@ final class BinderView extends View {
 
     private final AgendaStore agendaStore;
     private final ScheduleStore scheduleStore;
-    private boolean scheduleEditing,scheduleGesture,edgeSwipe;
+    private boolean scheduleEditing,scheduleGesture,edgeSwipe,clockGesture;
     private final int[] agendaOffset={0,0};
     private boolean agendaGesture;
     private int agendaGestureColumn;
@@ -459,14 +459,17 @@ final class BinderView extends View {
         panelTitle(c,"Jam",x+3,y-CY);
         for(int i=1;i<7;i++) line(c,x+i*3*CX,y,x+i*3*CX,y+h,INK,1);
         String[] v={String.format(ID,"%02d",now.get(Calendar.HOUR_OF_DAY)),String.format(ID,"%02d",now.get(Calendar.MINUTE)),String.format(ID,"%02d",now.get(Calendar.SECOND)),"","","",""};
-        for(int i=0;i<7;i++) text(c,v[i],x+(i*3+1.5f)*CX,y+CY,15,INK,true,Paint.Align.CENTER);
+        for(int i=0;i<3;i++) clockNumber(c,v[i],x+(i*3+1.5f)*CX,y+CY);
         drawClockTool(c,x+13.5f*CX,y+CY,false);
         drawTimer(c,x+16.5f*CX,y+CY);
         drawClockTool(c,x+19.5f*CX,y+CY,true);
     }
+    private void clockNumber(Canvas c,String value,float x,float y){
+        paint.setStyle(Paint.Style.FILL_AND_STROKE);paint.setStrokeWidth(.18f);paint.setColor(INK);paint.setTypeface(hand);paint.setTextSize(15);paint.setFakeBoldText(false);paint.setTextAlign(Paint.Align.CENTER);fitHandwriting(value,15,false);Rect bounds=new Rect();paint.getTextBounds(value,0,value.length(),bounds);c.drawText(value,x,y-(bounds.top+bounds.bottom)/2f,paint);paint.setTextScaleX(1);paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.LEFT);
+    }
     private void drawClockTool(Canvas c,float cx,float cy,boolean stopwatch) {
         c.save();c.translate(cx-8,cy-8);c.scale(16f/24f,16f/24f);
-        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.3f);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.8f);
         paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
         Path p=new Path();
         if(stopwatch) {
@@ -485,7 +488,7 @@ final class BinderView extends View {
     }
     private void drawTimer(Canvas c,float cx,float cy) {
         c.save();c.translate(cx-8,cy-8);c.scale(16f/24f,16f/24f);
-        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2.3f);
+        paint.setColor(INK);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.8f);
         paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeJoin(Paint.Join.ROUND);
         Path p=new Path();p.moveTo(7,3.4f);p.lineTo(17,3.5f);p.moveTo(7,20.6f);p.lineTo(17,20.5f);
         p.moveTo(8,4);p.cubicTo(7.9f,7.7f,8.5f,9.2f,12,11.8f);p.cubicTo(8.5f,14.2f,7.9f,15.9f,8,19.9f);
@@ -1184,6 +1187,8 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            float clockX=GX+CX,clockY=GY+3*CY;
+            if(selectedTab<0 && x>=clockX+12*CX && x<clockX+21*CX && y>=clockY && y<clockY+2*CY){clockGesture=true;downX=x;downY=y;return true;}
             float sx=GX+CX,st=GY+25*CY,sw=34*CX;
             if(selectedTab<0 && ((x>=sx+sw-2*CX && x<sx+sw && y>=st-2*CY && y<st)
                     || (scheduleEditing && x>=sx+4*CX && x<sx+sw && y>=st && y<st+14*CY))) {
@@ -1214,6 +1219,11 @@ final class BinderView extends View {
             boolean inGridX=(x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX);
             edgeSwipe=gestureTab<0 && inPaper && !(inGridX && inGridY)
                     && event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER;
+            return true;
+        }
+        if(clockGesture){
+            if(action==MotionEvent.ACTION_UP){clockGesture=false;float clockX=GX+CX,clockY=GY+3*CY;if(Math.abs(x-downX)<CX && Math.abs(y-downY)<CY && x>=clockX+12*CX && x<clockX+21*CX && y>=clockY && y<clockY+2*CY){int kind=(int)((x-clockX-12*CX)/(3*CX));ClockDialog.show((MainActivity)getContext(),kind);performClick();}}
+            else if(action==MotionEvent.ACTION_CANCEL)clockGesture=false;
             return true;
         }
         if(scheduleGesture) {

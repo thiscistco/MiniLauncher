@@ -904,12 +904,12 @@
     }
 
     .clock-slots td { display: grid; place-items: center; color: var(--sheet-ink); }
-    .clock-value { display: grid; width: 100%; height: 100%; place-items: center; text-align: center; font: 700 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; transform: translateY(.25cqw); }
+    .clock-value { display: grid; width: 100%; height: 100%; place-items: center; text-align: center; font: 600 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; transform: translateY(.25cqw); }
 
     /* Table strokes start at each track edge and are 1px wide. Their centers,
        and hence the centers between them, are half a stroke past the track edge. */
-    .clock-tool { display: grid; place-items: center; width: 1.6cqw; height: 1.6cqw; color: var(--sheet-ink); transform: translate(.5px, .5px); }
-    .clock-tool svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+    .clock-tool { padding:0; border:0; background:transparent; cursor:pointer; display: grid; place-items: center; width: 1.6cqw; height: 1.6cqw; color: var(--sheet-ink); transform: translate(.5px, .5px); }
+    .clock-tool svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
     .calendar td[data-holiday] { cursor: pointer; }
     .calendar td[data-holiday]:focus-visible { outline: 2px solid var(--sheet-ink); outline-offset: -2px; }
@@ -1639,6 +1639,12 @@
     .note-confirm { position:absolute;z-index:30;left:15%;right:15%;top:35%;background:var(--sheet);border:1px solid var(--sheet-ink);box-shadow:2px 2px 0 #333; }
     .note-confirm[hidden] { display:none; }.note-confirm p { padding:.8cqw;margin:0; }.note-confirm .agenda-actions { height:var(--grid-row); }
     .agenda-note .agenda-actions button { display:grid;place-items:center; }.agenda-note .agenda-actions svg { max-width:var(--grid-row); }
+    .clock-popup .clock-status { min-height:calc(2 * var(--grid-row));display:grid;place-items:center;padding:.3cqw;box-sizing:border-box; }
+    .clock-picker { display:flex; }.clock-picker[hidden],.clock-display[hidden] { display:none; }.clock-picker > div { flex:1;text-align:center; }.clock-picker span { display:grid;place-items:center;height:var(--grid-row); }
+    .clock-picker button { width:100%;height:var(--grid-row);background:transparent;border:1px solid var(--sheet-ink);color:inherit; }
+    .clock-popup .clock-display { height:calc(2 * var(--grid-row));display:grid;place-items:center;font-size:1.9cqw; }
+    .clock-popup .agenda-actions button { display:grid;place-items:center; }
+    .clock-value { font-weight:600;font-synthesis:none;-webkit-text-stroke:.18px currentColor; }
     /* Three hourly rows sit inside the right side of the current-weather area. */
     .weather h2 { position:relative; }
     .weather h2 .weather-refresh { top:0; right:0; width:calc(2 * var(--grid-cell)); height:var(--grid-row);
@@ -1727,9 +1733,9 @@
             <div class="digital-clock" aria-label="Area jam digital">
               <span>Jam</span>
               <table class="clock-slots" aria-label="Jam digital: jam, menit, detik, satu kolom kosong, alarm, timer, dan stopwatch"><tbody><tr><td><span class="clock-value" id="clock-hours">00</span></td><td><span class="clock-value" id="clock-minutes">00</span></td><td><span class="clock-value" id="clock-seconds">00</span></td><td></td>
-                <td><span class="clock-tool" role="img" aria-label="Alarm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5c4-.1 7 2.9 7 6.8.1 3.9-3 6.8-6.9 6.9-3.9 0-7-3-7-6.8S8.1 5.5 12 5.5Z M12 8.5l-.1 4 2.9 1.7 M6.9 3.8 4 6.5 M17 3.8l3 2.6 M7.6 18.7 6 21 M16.5 18.8l1.6 2.1"/></svg></span></td>
-                <td><span class="clock-tool" role="img" aria-label="Timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.4 17 3.5 M7 20.6l10-.1 M8 4c-.1 3.7.5 5.2 4 7.8-3.5 2.4-4.1 4.1-4 8.1 M16 4c.2 3.7-.5 5.2-4 7.8 3.5 2.4 4.1 4.1 4 8.1 M10.4 17.5q1.6-.8 3.3 0"/></svg></span></td>
-                <td><span class="clock-tool" role="img" aria-label="Stopwatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c3.9-.1 7 3 7 6.9 0 3.8-3.1 6.9-7 6.9-3.8 0-7-3.1-7-6.9C5 9 8.2 6 12 6Z M10 3.1l4 .1 M12 3.3V6 M17.1 6.5l1.7-1.6 M12 9v4l2.7 1.6"/></svg></span></td></tr></tbody></table>
+                <td><button type="button" class="clock-tool" aria-label="Alarm" title="Alarm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5c4-.1 7 2.9 7 6.8.1 3.9-3 6.8-6.9 6.9-3.9 0-7-3-7-6.8S8.1 5.5 12 5.5Z M12 8.5l-.1 4 2.9 1.7 M6.9 3.8 4 6.5 M17 3.8l3 2.6 M7.6 18.7 6 21 M16.5 18.8l1.6 2.1"/></svg></button></td>
+                <td><button type="button" class="clock-tool" aria-label="Timer" title="Timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.4 17 3.5 M7 20.6l10-.1 M8 4c-.1 3.7.5 5.2 4 7.8-3.5 2.4-4.1 4.1-4 8.1 M16 4c.2 3.7-.5 5.2-4 7.8 3.5 2.4 4.1 4.1 4 8.1 M10.4 17.5q1.6-.8 3.3 0"/></svg></button></td>
+                <td><button type="button" class="clock-tool" aria-label="Stopwatch" title="Stopwatch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c3.9-.1 7 3 7 6.9 0 3.8-3.1 6.9-7 6.9-3.8 0-7-3.1-7-6.9C5 9 8.2 6 12 6Z M10 3.1l4 .1 M12 3.3V6 M17.1 6.5l1.7-1.6 M12 9v4l2.7 1.6"/></svg></button></td></tr></tbody></table>
             </div>
             <section class="calendar" aria-label="Contoh kalender Desember 2025">
               <div class="calendar-heading"><div class="calendar-title"><span>Kalender</span><div class="calendar-controls" role="group" aria-label="Navigasi kalender"><button type="button" class="month-arrow" data-step="-1" aria-label="Bulan sebelumnya">‹</button><button type="button" class="month-arrow today-button" data-today aria-label="Kembali ke hari ini" title="Kembali ke hari ini"><svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="3.7" fill="currentColor"/></svg></button><button type="button" class="month-arrow" data-step="1" aria-label="Bulan berikutnya">›</button></div></div><strong>Desember 2025</strong></div>
@@ -1770,6 +1776,10 @@
                 <div class="note-confirm" role="dialog" aria-modal="true" aria-label="Hapus catatan?" hidden><h2 class="settings-heading">Hapus catatan?</h2><p>Catatan ini akan dihapus.</p><div class="agenda-actions"><button type="button" class="note-confirm-cancel">Batal</button><button type="button" class="note-confirm-delete">Hapus</button></div></div>
               </div>
             </form>
+            <section class="agenda-popup clock-popup" role="dialog" aria-label="Pengaturan jam" hidden>
+              <h2 class="settings-heading"><span>Alarm</span><button type="button" class="settings-close clock-close" aria-label="Tutup">×</button></h2>
+              <div class="settings-panel-box"><div class="clock-status" aria-live="polite"></div><div class="clock-picker"></div><div class="clock-display" hidden></div><div class="agenda-actions"><button type="button" class="clock-primary"></button><button type="button" class="clock-secondary"></button></div></div>
+            </section>
             <form class="agenda-popup schedule-popup" aria-label="Edit sel jadwal" hidden>
               <h2 class="settings-heading"><span>EDIT JADWAL</span><button type="button" class="settings-close schedule-cancel" aria-label="Tutup">×</button></h2>
               <div class="settings-panel-box"><div class="agenda-entry"><p class="schedule-location"></p><p>Preview: tulis di area ini; konversi tulisan tersedia pada Android.</p><canvas width="600" height="160" aria-label="Area tulisan tangan"></canvas><label>Simulasi hasil teks <input type="text" aria-label="Simulasi hasil teks"></label></div>
@@ -1881,7 +1891,7 @@
         <ul>
           <li>Ini prototipe HTML/CSS/JavaScript, bukan launcher atau APK Android.</li>
           <li>Data hari libur hanya mencakup beberapa tanggal tetap; libur yang berubah tiap tahun belum lengkap.</li>
-          <li>Cuaca Rembang memerlukan koneksi internet dan layanan Open-Meteo; pembaruan berikutnya dilakukan secara manual. Ikon alarm, timer, dan stopwatch belum memiliki fungsi.</li>
+          <li>Cuaca Rembang memerlukan koneksi internet dan layanan Open-Meteo; pembaruan berikutnya dilakukan secara manual. Alarm dan timer preview hanya simulasi saat halaman terbuka; versi Android memerlukan izin alarm dan notifikasi.</li>
           <li>Indikator baterai, Wi-Fi, dan notifikasi masih contoh, bukan status perangkat aktual.</li>
           <li>Tab mengganti warna contoh, belum membuka aplikasi. Tab yang ditambahkan lewat + tidak tersimpan setelah refresh.</li>
           <li>Tampilan, ukuran sentuh, akses notifikasi, dan perilaku launcher tetap perlu diuji di HarmonyOS 4.3 melalui kompatibilitas Android.</li>
@@ -2445,7 +2455,7 @@
       try{let saved=localStorage.getItem('minilauncher-schedule-v1');if(saved!==null){let data=JSON.parse(saved);if(!Array.isArray(data)||data.length!==7||!data.every(r=>Array.isArray(r)&&r.length===12&&r.every(x=>typeof x==='string')))throw Error('invalid');values=data}}catch(e){valid=false;}
       const buttons=rows.map((row,r)=>[...row.querySelectorAll('td')].map((cell,c)=>{let b=document.createElement('button');b.type='button';b.className='schedule-cell';b.disabled=true;b.setAttribute('aria-label',names[r]+', slot '+(c+1));b.addEventListener('click',()=>open(r,c));cell.append(b);return b}));
       function render(){buttons.forEach((row,r)=>row.forEach((b,c)=>{b.textContent=values[r][c];b.title=values[r][c];b.disabled=!editing}));toggle.setAttribute('aria-pressed',String(editing));toggle.setAttribute('aria-label',editing?'Selesai edit jadwal':'Edit jadwal')}
-      function open(r,c){current=[r,c];setSettingsPanel(false);document.querySelector('.agenda-popup:not(.schedule-popup)').hidden=true;popup.style.setProperty('--settings-x',settingsPanel.style.getPropertyValue('--settings-x'));popup.style.setProperty('--settings-y',settingsPanel.style.getPropertyValue('--settings-y'));popup.querySelector('.schedule-location').textContent=names[r]+' · slot '+(c+1);input.value=values[r][c];ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;}
+      function open(r,c){current=[r,c];setSettingsPanel(false);document.querySelector('.agenda-note').hidden=true;document.querySelector('.clock-popup').hidden=true;popup.style.setProperty('--settings-x',settingsPanel.style.getPropertyValue('--settings-x'));popup.style.setProperty('--settings-y',settingsPanel.style.getPropertyValue('--settings-y'));popup.querySelector('.schedule-location').textContent=names[r]+' · slot '+(c+1);input.value=values[r][c];ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;}
       toggle.onclick=()=>{if(!valid){alert('Data jadwal tidak dapat dibaca; pengeditan dinonaktifkan.');return}editing=!editing;popup.hidden=true;render()};
       popup.querySelector('.schedule-cancel').onclick=()=>popup.hidden=true;popup.querySelector('.schedule-clear').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
       popup.onsubmit=e=>{e.preventDefault();let [r,c]=current,old=values[r][c];values[r][c]=input.value.trim();try{localStorage.setItem('minilauncher-schedule-v1',JSON.stringify(values))}catch(err){values[r][c]=old;alert('Jadwal gagal disimpan.');return}popup.hidden=true;render();};
@@ -2463,7 +2473,7 @@
       function kind(){return Number(popup.querySelector('input[name=agenda-kind]:checked').value)}
       function renderLines(){lineBox.replaceChildren();for(let i=0;i<Math.max(24,lines.length);i++){let line=document.createElement('div');line.className='note-line'+(i===active?' selected':'')+(kind()===1?' todo':'');line.textContent=lines[i]||'';lineBox.append(line)}label.textContent='Baris '+(active+1);input.value=lines[active]||'';}
       function snapshot(){history.push({title:titleInput.value,lines:[...lines]});if(history.length>100)history.shift()}
-      function open(category,index){if(!valid){alert('Data catatan tidak dapat dibaca; perubahan dinonaktifkan.');return}setSettingsPanel(false);document.querySelector('.schedule-popup').hidden=true;editing=index==null?null:{category,index};popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;const note=editing?lists[category][index]:{title:'',body:''};titleInput.value=note.title;lines=note.body.split('\n');history=[];active=0;confirmBox.hidden=true;ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;renderLines();}
+      function open(category,index){if(!valid){alert('Data catatan tidak dapat dibaca; perubahan dinonaktifkan.');return}setSettingsPanel(false);document.querySelector('.schedule-popup').hidden=true;document.querySelector('.clock-popup').hidden=true;editing=index==null?null:{category,index};popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;const note=editing?lists[category][index]:{title:'',body:''};titleInput.value=note.title;lines=note.body.split('\n');history=[];active=0;confirmBox.hidden=true;ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;renderLines();}
       function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((note,i)=>{const li=document.createElement('li'),edit=document.createElement('button');edit.textContent=note.title.replace(/\n/g,' ');edit.title=note.title;edit.type='button';edit.className='agenda-edit';edit.setAttribute('aria-label','Edit '+note.title);edit.addEventListener('click',()=>open(k,i));li.append(edit);ul.append(li)})})}
       function save(next){try{localStorage.setItem('minilauncher-agenda-v1',JSON.stringify(next));lists=next;return true}catch(e){alert('Penyimpanan preview tidak tersedia.');return false}}
       panel.querySelector('.agenda-add').onclick=()=>open(0,null);popup.querySelector('.agenda-cancel').onclick=()=>popup.hidden=true;
@@ -2482,6 +2492,23 @@
       new MutationObserver(()=>{if(document.querySelector('.page--left').classList.contains('is-tab-page'))popup.hidden=true}).observe(document.querySelector('.page--left'),{attributes:true,attributeFilter:['class']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden){popup.hidden=true;panel.querySelector('.agenda-add').focus()}});render();
     })();
 
+
+    // Browser preview simulates the clock tools; Android schedules actual alerts.
+    (()=>{
+      const popup=document.querySelector('.clock-popup'),heading=popup.querySelector('h2 span'),status=popup.querySelector('.clock-status'),picker=popup.querySelector('.clock-picker'),display=popup.querySelector('.clock-display'),primary=popup.querySelector('.clock-primary'),secondary=popup.querySelector('.clock-secondary');
+      const keys=['minilauncher-preview-alarm','minilauncher-preview-timer'];let kind=0,values=[],ticker=null;
+      function read(k){try{return Number(localStorage.getItem(k))||0}catch(e){return 0}}function put(k,v){try{if(v)localStorage.setItem(k,String(v));else localStorage.removeItem(k);return true}catch(e){status.textContent='Penyimpanan preview tidak tersedia.';return false}}
+      let base=0,start=0;
+      function fmt(ms){let t=Math.floor(ms/100);return String(Math.floor(t/36000)).padStart(2,'0')+':'+String(Math.floor(t/600)%60).padStart(2,'0')+':'+String(Math.floor(t/10)%60).padStart(2,'0')+'.'+t%10}
+      function refresh(){if(kind===2){display.textContent=fmt(base+(start?performance.now()-start:0));status.textContent=start?'Stopwatch berjalan (simulasi preview).':'Stopwatch dijeda (simulasi preview).';primary.textContent=start?'Jeda':'Mulai';return}let when=read(keys[kind]);if(when&&when<=Date.now()){put(keys[kind],0);status.textContent=kind?'Timer selesai (simulasi preview).':'Alarm berbunyi (simulasi preview).';return}if(when && kind===1){let sec=Math.max(0,Math.ceil((when-Date.now())/1000));status.textContent='Sisa '+[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(x=>String(x).padStart(2,'0')).join(':')+' (simulasi preview).'}else status.textContent=when?'Alarm aktif: '+new Date(when).toLocaleString('id-ID'):(kind?'Timer belum berjalan.':'Belum ada alarm aktif.');}
+      function makePicker(){picker.replaceChildren();let names=kind?['Jam','Menit','Detik']:['Jam','Menit'],limits=kind?[24,60,60]:[24,60];names.forEach((name,i)=>{let col=document.createElement('div'),caption=document.createElement('span'),up=document.createElement('button'),value=document.createElement('span'),down=document.createElement('button');caption.textContent=name;up.textContent='+';down.textContent='−';up.type=down.type='button';up.setAttribute('aria-label','Tambah '+name);down.setAttribute('aria-label','Kurangi '+name);function show(){value.textContent=String(values[i]).padStart(2,'0')}up.onclick=()=>{values[i]=(values[i]+1)%limits[i];show()};down.onclick=()=>{values[i]=(values[i]+limits[i]-1)%limits[i];show()};show();col.append(caption,up,value,down);picker.append(col)})}
+      function open(k){kind=k;setSettingsPanel(false);closeInkPalette();document.querySelector('.agenda-note').hidden=true;document.querySelector('.schedule-popup').hidden=true;popup.hidden=false;heading.textContent=['Alarm','Timer','Stopwatch'][kind];display.hidden=kind!==2;picker.hidden=kind===2;let now=new Date(Date.now()+60000);values=kind===0?[now.getHours(),now.getMinutes()]:[0,5,0];if(kind!==2)makePicker();primary.textContent=kind===0?'Setel':kind===1?'Mulai':'Mulai';secondary.textContent=kind===2?'Reset':'Batalkan';refresh();clearInterval(ticker);ticker=setInterval(refresh,200)}
+      document.querySelectorAll('.clock-tool').forEach((button,i)=>button.addEventListener('click',()=>open(i)));
+      popup.querySelector('.clock-close').onclick=()=>{popup.hidden=true;clearInterval(ticker)};
+      primary.onclick=()=>{if(kind===2){if(start){base+=performance.now()-start;start=0}else start=performance.now();refresh();return}let when;if(kind===0){let d=new Date();d.setHours(values[0],values[1],0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);when=d.getTime()}else{let secs=values[0]*3600+values[1]*60+values[2];if(!secs){status.textContent='Pilih durasi lebih dari nol.';return}when=Date.now()+secs*1000}if(put(keys[kind],when))refresh()};
+      secondary.onclick=()=>{if(kind===2){base=0;start=0}else put(keys[kind],0);refresh()};
+      new MutationObserver(()=>{if(document.querySelector('.page--left').classList.contains('is-tab-page')){popup.hidden=true;clearInterval(ticker)}}).observe(document.querySelector('.page--left'),{attributes:true,attributeFilter:['class']});
+    })();
 
     function renderClock() {
       const now = new Date();
