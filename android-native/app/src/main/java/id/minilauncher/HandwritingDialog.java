@@ -27,6 +27,7 @@ final class HandwritingDialog {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
         catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();return;}
+        if(agendaAccepted!=null){LinedAgendaDialog.show(context,title,initial,selectedCategory,engine,agendaAccepted);return;}
         LinearLayout layout=new LinearLayout(context);layout.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(12*context.getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);

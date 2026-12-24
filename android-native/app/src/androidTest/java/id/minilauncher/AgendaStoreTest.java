@@ -18,6 +18,7 @@ public final class AgendaStoreTest {
         assertTrue(reload.edit(0,0,0,"Rapat baru"));assertEquals("Rapat baru",new AgendaStore(p).list(0).get(0));
         assertFalse(reload.edit(0,0,1," "));assertTrue(reload.edit(0,0,1,"Pindah"));
         assertEquals(1,new AgendaStore(p).list(0).size());assertEquals("Pindah",new AgendaStore(p).list(1).get(1));
+        assertTrue(reload.add(0,"\n\nBaris ketiga"));assertEquals("\n\nBaris ketiga",new AgendaStore(p).list(0).get(1));
         assertTrue(reload.remove(1,1));assertEquals(1,new AgendaStore(p).list(1).size());
         p.edit().putString("agenda_titles_0","invalid").commit();AgendaStore bad=new AgendaStore(p);assertFalse(bad.readable());assertFalse(bad.add(0,"lain"));assertEquals("invalid",p.getString("agenda_titles_0",""));p.edit().clear().commit();
     }

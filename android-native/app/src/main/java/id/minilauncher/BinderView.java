@@ -617,7 +617,7 @@ final class BinderView extends View {
             for(int r=0;r<3;r++) {
                 int index=agendaOffset[col]+r;if(index>=list.size())break;
                 c.save();c.clipRect(left+2,top+(2+r*2)*CY,left+5*CX,top+(4+r*2)*CY);
-                text(c,list.get(index),left+3,top+(3+r*2)*CY,11,INK,false,Paint.Align.LEFT);c.restore();
+                text(c,list.get(index).replace('\n',' '),left+3,top+(3+r*2)*CY,11,INK,false,Paint.Align.LEFT);c.restore();
                 text(c,"×",left+5.5f*CX,top+(3+r*2)*CY,12,INK,false,Paint.Align.CENTER);
             }
         }

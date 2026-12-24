@@ -1612,6 +1612,19 @@
     .agenda-popup .agenda-actions button { flex:1;border:0;border-right:1px solid var(--sheet-ink);background:transparent;color:inherit; }
     .agenda-popup .agenda-actions button:last-child { border-right:0; }
 
+    /* Agenda editor occupies the entire page-two work grid. */
+    .agenda-note { left:calc(50% - var(--grid-half-width) - var(--grid-cell)/2);top:calc(7% - var(--grid-cell));width:var(--grid-width);height:var(--grid-height);transform:none;display:flex;flex-direction:column; }
+    .agenda-note[hidden] { display:none; }
+    .agenda-note .settings-panel-box { box-sizing:border-box;display:flex;flex-direction:column;min-height:0;flex:1; }
+    .agenda-options { display:flex;flex:none; }.agenda-options .agenda-choice { width:50%; }.agenda-options .agenda-choice + .agenda-choice { border-left:1px solid var(--sheet-ink); }
+    .note-status { height:var(--grid-row);display:flex;align-items:center;padding:0 .4cqw;flex:none; }
+    .note-surface { position:relative;flex:1;min-height:0;overflow:hidden;background-color:var(--sheet);background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px),linear-gradient(to bottom,transparent calc(100% - .5px),#1b1b1b calc(100% - .5px));background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),100% var(--grid-row); }
+    .agenda-note canvas { position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;touch-action:none; }
+    .note-lines { position:absolute;inset:0;pointer-events:none;overflow:hidden; }
+    .note-line { box-sizing:border-box;height:var(--grid-row);display:flex;align-items:center;padding:0 .35cqw;white-space:pre;overflow:hidden;font:1.25cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
+    .note-line.selected { background:#ddd4; }
+    .note-simulation { height:var(--grid-row);display:flex;align-items:center;gap:.3cqw;padding:0 .4cqw;border-top:1px solid var(--sheet-ink);flex:none; }
+    .note-simulation input { flex:1;min-width:0; }.agenda-note .agenda-actions { flex:none; }
     /* Three hourly rows sit inside the right side of the current-weather area. */
     .weather h2 { position:relative; }
     .weather h2 .weather-refresh { top:0; right:0; width:calc(2 * var(--grid-cell)); height:var(--grid-row);
@@ -1732,12 +1745,13 @@
             <span class="page-number">01</span>
           </section>
           <section class="page page--right" aria-label="Halaman kanan dengan indikator status">
-            <form class="agenda-popup" aria-label="Tambah atau edit agenda" hidden>
+            <form class="agenda-popup agenda-note" aria-label="Tambah atau edit agenda" hidden>
               <h2 class="settings-heading"><span>TAMBAH AGENDA</span><button type="button" class="settings-close agenda-cancel" aria-label="Tutup">×</button></h2>
               <div class="settings-panel-box">
-                <label class="agenda-choice">Agenda<input type="radio" name="agenda-kind" value="0" checked></label>
-                <label class="agenda-choice">To Do List<input type="radio" name="agenda-kind" value="1"></label>
-                <div class="agenda-entry"><p>Preview: ketik simulasi hasil; konversi otomatis tersedia pada Android. Garis huruf pada hasil untuk menghapus.</p><div class="agenda-result" role="textbox" aria-label="Hasil teks: garis huruf untuk menghapus" tabindex="0"></div><canvas width="600" height="160" aria-label="Area tulisan tangan"></canvas><label>Simulasi hasil teks <input type="text" maxlength="200" aria-label="Simulasi hasil teks"></label></div>
+                <div class="agenda-options"><label class="agenda-choice">Agenda<input type="radio" name="agenda-kind" value="0" checked></label><label class="agenda-choice">To Do List<input type="radio" name="agenda-kind" value="1"></label></div>
+                <div class="note-status">Preview: pilih baris dan ketik simulasi hasil.</div>
+                <div class="note-surface"><div class="note-lines" aria-label="Hasil teks per baris"></div><canvas width="600" height="600" aria-label="Pilih baris atau garis huruf untuk menghapus"></canvas></div>
+                <label class="note-simulation"><span>Baris 1</span><input type="text" aria-label="Simulasi teks pada baris terpilih"></label>
                 <div class="agenda-actions"><button type="button" class="agenda-clear">Hapus goresan</button><button type="submit">Simpan</button></div>
               </div>
             </form>
@@ -2426,35 +2440,24 @@
       document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden){popup.hidden=true;toggle.focus();}});render();
     })();
 
-    // Preview simulates recognised text; real recognition is provided by Android.
+    // The browser preview simulates recognition by typing on a selected ruled line.
     (()=>{
-      const panel=document.querySelector('.agenda-panel'),popup=document.querySelector('.agenda-popup'),canvas=popup.querySelector('canvas'),ctx=canvas.getContext('2d'),input=popup.querySelector('input[type=text]'),result=popup.querySelector('.agenda-result');
-      let lists=[[],[]];try{const saved=JSON.parse(localStorage.getItem('minilauncher-agenda-v1')||'null');if(Array.isArray(saved)&&saved.length===2&&saved.every(a=>Array.isArray(a)&&a.every(v=>typeof v==='string')))lists=saved;}catch(e){}
-      let editing=null;
-      function open(category,index){setSettingsPanel(false);document.querySelector('.schedule-popup').hidden=true;editing=index==null?null:{category,index};popup.querySelector('h2 span').textContent=editing?'EDIT AGENDA':'TAMBAH AGENDA';popup.style.setProperty('--settings-x',settingsPanel.style.getPropertyValue('--settings-x'));popup.style.setProperty('--settings-y',settingsPanel.style.getPropertyValue('--settings-y'));popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;input.value=editing?lists[category][index]:'';result.textContent=input.value;ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;}
-      function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((title,i)=>{const li=document.createElement('li'),edit=document.createElement('button'),del=document.createElement('button');edit.textContent=title;edit.title=title;edit.type='button';edit.className='agenda-edit';edit.setAttribute('aria-label','Edit '+title);edit.addEventListener('click',()=>open(k,i));del.textContent='×';del.type='button';del.className='agenda-delete';del.setAttribute('aria-label','Hapus '+title);del.addEventListener('click',()=>{if(confirm('Hapus judul ini?')){lists[k].splice(i,1);save();render()}});li.append(edit,del);ul.append(li)})})}
+      const panel=document.querySelector('.agenda-panel'),popup=document.querySelector('.agenda-note'),canvas=popup.querySelector('canvas'),ctx=canvas.getContext('2d'),input=popup.querySelector('input[type=text]'),surface=popup.querySelector('.note-surface'),lineBox=popup.querySelector('.note-lines'),label=popup.querySelector('.note-simulation span');
+      let lists=[[],[]],editing=null,lines=[''],active=0,drawing=false,start=null;
+      try{const saved=JSON.parse(localStorage.getItem('minilauncher-agenda-v1')||'null');if(Array.isArray(saved)&&saved.length===2&&saved.every(a=>Array.isArray(a)&&a.every(v=>typeof v==='string')))lists=saved;}catch(e){}
+      function renderLines(){lineBox.replaceChildren();for(let i=0;i<Math.max(24,lines.length);i++){let line=document.createElement('div');line.className='note-line'+(i===active?' selected':'');line.textContent=lines[i]||'';lineBox.append(line)}label.textContent='Baris '+(active+1);input.value=lines[active]||'';}
+      function open(category,index){setSettingsPanel(false);document.querySelector('.schedule-popup').hidden=true;editing=index==null?null:{category,index};popup.querySelector('h2 span').textContent=editing?'EDIT AGENDA':'TAMBAH AGENDA';popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;lines=editing?lists[category][index].split('\n'):[''];active=0;ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;renderLines();}
+      function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((title,i)=>{const li=document.createElement('li'),edit=document.createElement('button'),del=document.createElement('button');edit.textContent=title.replace(/\n/g,' ');edit.title=title;edit.type='button';edit.className='agenda-edit';edit.setAttribute('aria-label','Edit '+title);edit.addEventListener('click',()=>open(k,i));del.textContent='×';del.type='button';del.className='agenda-delete';del.setAttribute('aria-label','Hapus '+title);del.addEventListener('click',()=>{if(confirm('Hapus judul ini?')){lists[k].splice(i,1);save();render()}});li.append(edit,del);ul.append(li)})})}
       function save(){try{localStorage.setItem('minilauncher-agenda-v1',JSON.stringify(lists))}catch(e){alert('Penyimpanan preview tidak tersedia.')}}
-      panel.querySelector('.agenda-add').onclick=()=>open(0,null);
-      popup.querySelector('.agenda-cancel').onclick=()=>{popup.hidden=true};popup.querySelector('.agenda-clear').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
-      popup.onsubmit=e=>{e.preventDefault();let title=input.value.trim();if(!title)return;let k=Number(popup.querySelector('input[name=agenda-kind]:checked').value);if(editing && editing.category===k)lists[k][editing.index]=title;else {if(editing)lists[editing.category].splice(editing.index,1);lists[k].push(title)}save();render();popup.hidden=true;let ul=panel.querySelectorAll('.agenda-list')[k];ul.scrollTop=ul.scrollHeight};
-      input.addEventListener('input',()=>{result.textContent=input.value});
-      let strikeStart=null;
-      result.addEventListener('pointerdown',e=>{strikeStart={x:e.clientX,y:e.clientY};result.setPointerCapture(e.pointerId)});
-      result.addEventListener('pointercancel',()=>strikeStart=null);
-      result.addEventListener('pointerup',e=>{
-        if(!strikeStart)return;let x0=strikeStart.x,y0=strikeStart.y,x1=e.clientX,y1=e.clientY;strikeStart=null;
-        if(Math.abs(x1-x0)<3||Math.abs(x1-x0)<=2*Math.abs(y1-y0))return;
-        let node=result.firstChild,text=input.value;if(!node||node.nodeType!==Node.TEXT_NODE)return;
-        let segmenter=typeof Intl.Segmenter==='function'?new Intl.Segmenter('id',{granularity:'grapheme'}):null;
-        let pieces=segmenter?[...segmenter.segment(text)].map(a=>({s:a.index,e:a.index+a.segment.length})):Array.from(text).reduce((a,ch)=>{let s=a.length?a[a.length-1].e:0;a.push({s,e:s+ch.length});return a},[]);
-        let kept='';for(const part of pieces){let range=document.createRange();range.setStart(node,part.s);range.setEnd(node,part.e);let hit=[...range.getClientRects()].some(r=>{let left=Math.max(r.left,Math.min(x0,x1)),right=Math.min(r.right,Math.max(x0,x1));if(right<=left)return false;let x=(left+right)/2,y=y0+(y1-y0)*(x-x0)/(x1-x0);return y>=r.top&&y<r.bottom});if(!hit)kept+=text.slice(part.s,part.e)}
-        input.value=kept;result.textContent=kept;
-      });
-      let drawing=false;function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]}
-      canvas.onpointerdown=e=>{drawing=true;canvas.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...point(e));};canvas.onpointermove=e=>{if(drawing){ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(...point(e));ctx.stroke()}};canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;
-      new MutationObserver(()=>{if(document.querySelector('.page--left').classList.contains('is-tab-page'))popup.hidden=true}).observe(document.querySelector('.page--left'),{attributes:true,attributeFilter:['class']});
-      document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden){popup.hidden=true;panel.querySelector('.agenda-add').focus();}});
-      render();
+      panel.querySelector('.agenda-add').onclick=()=>open(0,null);popup.querySelector('.agenda-cancel').onclick=()=>popup.hidden=true;popup.querySelector('.agenda-clear').onclick=()=>ctx.clearRect(0,0,canvas.width,canvas.height);
+      input.addEventListener('input',()=>{lines[active]=input.value;renderLines();input.focus()});
+      popup.onsubmit=e=>{e.preventDefault();let last=lines.length-1;while(last>=0&&!lines[last])last--;let title=Array.from({length:last+1},(_,i)=>lines[i]||'').join('\n').replace(/^[ \t]+|[ \t]+$/g,'');if(!title.trim())return;let k=Number(popup.querySelector('input[name=agenda-kind]:checked').value);if(editing&&editing.category===k)lists[k][editing.index]=title;else{if(editing)lists[editing.category].splice(editing.index,1);lists[k].push(title)}save();render();popup.hidden=true;let ul=panel.querySelectorAll('.agenda-list')[k];ul.scrollTop=ul.scrollHeight};
+      function point(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]}
+      canvas.onpointerdown=e=>{let r=surface.getBoundingClientRect(),h=lineBox.firstElementChild.getBoundingClientRect().height;active=Math.max(0,Math.floor((e.clientY-r.top)/h));while(lines.length<=active)lines.push('');renderLines();start={x:e.clientX,y:e.clientY};drawing=true;canvas.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(...point(e))};
+      canvas.onpointermove=e=>{if(drawing){ctx.lineWidth=3;ctx.lineCap='round';ctx.lineTo(...point(e));ctx.stroke()}};
+      canvas.onpointerup=e=>{if(!drawing)return;drawing=false;let x0=start.x,y0=start.y,x1=e.clientX,y1=e.clientY,element=lineBox.children[active],node=element.firstChild,text=lines[active]||'';if(Math.abs(x1-x0)>=3&&Math.abs(x1-x0)>2*Math.abs(y1-y0)&&node){let parts=typeof Intl.Segmenter==='function'?[...new Intl.Segmenter('id',{granularity:'grapheme'}).segment(text)].map(x=>({s:x.index,e:x.index+x.segment.length})):Array.from(text).reduce((a,ch)=>{let s=a.length?a[a.length-1].e:0;a.push({s,e:s+ch.length});return a},[]),kept='';for(const part of parts){let range=document.createRange();range.setStart(node,part.s);range.setEnd(node,part.e);let hit=[...range.getClientRects()].some(r=>{let l=Math.max(r.left,Math.min(x0,x1)),rr=Math.min(r.right,Math.max(x0,x1));if(rr<=l)return false;let x=(l+rr)/2,y=y0+(y1-y0)*(x-x0)/(x1-x0);return y>=r.top&&y<r.bottom});if(!hit)kept+=text.slice(part.s,part.e)}lines[active]=kept;renderLines();ctx.clearRect(0,0,canvas.width,canvas.height)}};
+      canvas.onpointercancel=()=>{drawing=false};
+      new MutationObserver(()=>{if(document.querySelector('.page--left').classList.contains('is-tab-page'))popup.hidden=true}).observe(document.querySelector('.page--left'),{attributes:true,attributeFilter:['class']});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!popup.hidden){popup.hidden=true;panel.querySelector('.agenda-add').focus()}});render();
     })();
 
 

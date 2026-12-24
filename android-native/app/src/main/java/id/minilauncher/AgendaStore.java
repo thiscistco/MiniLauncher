@@ -24,12 +24,12 @@ final class AgendaStore {
     List<String> list(int category){return java.util.Collections.unmodifiableList(lists[category]);}
     boolean add(int category,String title) {
         if(!readable || title==null || title.trim().isEmpty())return false;
-        lists[category].add(title.trim());save(category);return true;
+        lists[category].add(clean(title));save(category);return true;
     }
     boolean edit(int from,int index,int to,String title) {
         if(!readable || from<0 || from>1 || to<0 || to>1 || index<0 || index>=lists[from].size() || title==null || title.trim().isEmpty())return false;
-        if(from==to)lists[from].set(index,title.trim());
-        else {lists[from].remove(index);lists[to].add(title.trim());}
+        if(from==to)lists[from].set(index,clean(title));
+        else {lists[from].remove(index);lists[to].add(clean(title));}
         prefs.edit().putString("agenda_titles_0",new JSONArray(lists[0]).toString())
                 .putString("agenda_titles_1",new JSONArray(lists[1]).toString()).apply();
         return true;
@@ -38,5 +38,6 @@ final class AgendaStore {
         if(!readable || index<0 || index>=lists[category].size())return false;
         lists[category].remove(index);save(category);return true;
     }
+    private static String clean(String title){return title.replaceAll("^[\\t ]+|[\\t ]+$","");}
     private void save(int category){prefs.edit().putString("agenda_titles_"+category,new JSONArray(lists[category]).toString()).apply();}
 }

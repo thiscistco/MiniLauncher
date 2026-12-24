@@ -1,0 +1,112 @@
+package id.minilauncher;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.os.SystemClock;
+import android.view.MotionEvent;
+import android.view.View;
+import com.google.mlkit.vision.digitalink.recognition.Ink;
+import java.text.BreakIterator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+/** A ruled writing surface. Strokes are recognized and committed per ruled line. */
+final class LinedAgendaView extends View {
+    interface Recognizer {void recognize(Ink ink,Consumer<String> success,Consumer<Exception> failure);}
+    private static final class Row {
+        String text="";final List<Ink.Stroke> strokes=new ArrayList<>();final List<Path> paths=new ArrayList<>();int revision;
+    }
+    private final List<Row> rows=new ArrayList<>();
+    private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final float cell, rowHeight;
+    private Recognizer recognizer;
+    private Consumer<String> status=s->{};
+    private boolean ready,busy,closed,drawing,failed;
+    private int activeRow=-1,requestRow=-1,requestRevision;
+    private Ink.Stroke.Builder stroke;private Path path;
+    private float startX,startY,lastX,lastY;
+    private final Runnable runPending=this::recognizeNext;
+    LinedAgendaView(Context context,String initial){
+        super(context);float sy=context.getResources().getDisplayMetrics().heightPixels/600f;
+        cell=9.5f*sy;rowHeight=2*cell;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
+        for(String line:initial.split("\\n",-1)){Row row=new Row();row.text=line;rows.add(row);}
+        setContentDescription("Area tulisan agenda bergaris. Tulis pada baris; garis huruf untuk menghapus.");setFocusable(true);
+    }
+    void configure(Recognizer recognizer,Consumer<String> status){this.recognizer=recognizer;this.status=status;}
+    void setModelReady(boolean ready){this.ready=ready;if(ready)schedule();}
+    private Row row(int i){while(rows.size()<=i)rows.add(new Row());return rows.get(i);}
+    boolean canSave(){if(drawing||busy||failed)return false;for(Row r:rows)if(!r.strokes.isEmpty())return false;return true;}
+    String text(){int last=rows.size()-1;while(last>=0&&rows.get(last).text.isEmpty())last--;StringBuilder b=new StringBuilder();for(int i=0;i<=last;i++){if(i>0)b.append('\n');b.append(rows.get(i).text);}return b.toString();}
+    void close(){closed=true;removeCallbacks(runPending);}
+    void retry(){failed=false;schedule();}
+    void undoPending(){if(busy||drawing)return;for(int i=rows.size()-1;i>=0;i--){Row r=rows.get(i);if(!r.strokes.isEmpty()){r.strokes.remove(r.strokes.size()-1);r.paths.remove(r.paths.size()-1);r.revision++;failed=false;invalidate();schedule();return;}}}
+    @Override protected void onDraw(Canvas c){
+        super.onDraw(c);float width=getWidth(),height=getHeight();paint.setStyle(Paint.Style.FILL);paint.setColor(0xfff2f2f2);c.drawRect(0,0,width,height,paint);
+        paint.setStrokeWidth(.5f);paint.setColor(0x40808080);
+        for(float x=0;x<width;x+=cell)c.drawLine(x,0,x,height,paint);
+        for(float y=0;y<height;y+=cell)c.drawLine(0,y,width,y,paint);
+        paint.setColor(0xff1b1b1b);paint.setStrokeWidth(Math.max(.5f,cell*.07f));
+        for(float y=rowHeight;y<height;y+=rowHeight)c.drawLine(0,y,width,y,paint);
+        paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.7f);paint.setStyle(Paint.Style.FILL);
+        for(int i=0;i<rows.size()&&i*rowHeight<height;i++){
+            Row r=rows.get(i);float baseline=(i+1)*rowHeight-rowHeight*.16f;
+            c.save();c.clipRect(2,i*rowHeight,width-2,(i+1)*rowHeight);c.drawText(r.text,cell*.35f,baseline,paint);c.restore();
+            paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,rowHeight*.09f));paint.setStrokeCap(Paint.Cap.ROUND);for(Path pending:r.paths)c.drawPath(pending,paint);paint.setStyle(Paint.Style.FILL);
+        }
+        if(drawing&&path!=null){paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,rowHeight*.09f));paint.setStrokeCap(Paint.Cap.ROUND);c.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);}
+    }
+    @Override public boolean onTouchEvent(MotionEvent e){
+        int action=e.getActionMasked();
+        if(action==MotionEvent.ACTION_DOWN){
+            if(e.getToolType(0)!=MotionEvent.TOOL_TYPE_STYLUS)return false;
+            activeRow=Math.max(0,(int)(e.getY()/rowHeight));row(activeRow).revision++;
+            drawing=true;startX=lastX=e.getX();startY=lastY=e.getY();stroke=Ink.Stroke.builder();path=new Path();path.moveTo(startX,startY);
+            stroke.addPoint(Ink.Point.create(startX,startY,SystemClock.uptimeMillis()));removeCallbacks(runPending);invalidate();return true;
+        }
+        if(!drawing)return false;
+        if(action==MotionEvent.ACTION_MOVE){point(e.getX(),e.getY(),e.getEventTime());return true;}
+        if(action==MotionEvent.ACTION_CANCEL){drawing=false;stroke=null;path=null;invalidate();schedule();return true;}
+        if(action==MotionEvent.ACTION_UP){
+            point(e.getX(),e.getY(),e.getEventTime());drawing=false;Row r=row(activeRow);
+            float dx=lastX-startX,dy=lastY-startY;
+            if(Math.abs(dx)>=3*getResources().getDisplayMetrics().density && Math.abs(dx)>2*Math.abs(dy) && !r.text.isEmpty()){
+                if((busy&&requestRow==activeRow)||!r.strokes.isEmpty()){status.accept("Tunggu hingga tulisan pada baris selesai dikenali.");stroke=null;path=null;invalidate();schedule();return true;}
+                String changed=removeCrossed(r.text,activeRow,startX,startY,lastX,lastY);
+                if(!changed.equals(r.text)){r.text=changed;stroke=null;path=null;failed=false;invalidate();performClick();schedule();return true;}
+            }
+            r.strokes.add(stroke.build());r.paths.add(path);stroke=null;path=null;failed=false;invalidate();performClick();schedule();return true;
+        }
+        return true;
+    }
+    private void point(float x,float y,long t){lastX=x;lastY=y;path.lineTo(x,y);stroke.addPoint(Ink.Point.create(x,y,t));invalidate();}
+    private String removeCrossed(String text,int line,float x0,float y0,float x1,float y1){
+        if(x0==x1)return text;paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.7f);
+        BreakIterator it=BreakIterator.getCharacterInstance(Locale.ROOT);it.setText(text);int from=it.first();StringBuilder out=new StringBuilder();float base=cell*.35f;
+        for(int to=it.next();to!=BreakIterator.DONE;from=to,to=it.next()){
+            float left=base+paint.measureText(text,0,from),right=base+paint.measureText(text,0,to);
+            float overlapLeft=Math.max(left,Math.min(x0,x1)),overlapRight=Math.min(right,Math.max(x0,x1));boolean hit=false;
+            if(overlapRight>overlapLeft){float x=(overlapLeft+overlapRight)/2,y=y0+(y1-y0)*(x-x0)/(x1-x0);hit=y>=line*rowHeight&&y<(line+1)*rowHeight;}
+            if(!hit)out.append(text,from,to);
+        }return out.toString();
+    }
+    private void schedule(){removeCallbacks(runPending);if(!closed&&ready&&!busy&&!drawing&&!failed)postDelayed(runPending,700);}
+    private void recognizeNext(){
+        if(closed||busy||drawing||!ready||recognizer==null)return;
+        int index=-1;for(int i=0;i<rows.size();i++)if(!rows.get(i).strokes.isEmpty()){index=i;break;}if(index<0)return;
+        final int selected=index;Row r=rows.get(selected);Ink.Builder builder=Ink.builder();for(Ink.Stroke s:r.strokes)builder.addStroke(s);
+        busy=true;requestRow=selected;requestRevision=r.revision;final int revision=requestRevision;status.accept("Mengenali baris "+(selected+1)+"…");
+        recognizer.recognize(builder.build(),value->{
+            if(closed)return;busy=false;Row current=rows.get(selected);
+            if(revision!=current.revision||drawing){schedule();return;}
+            if(value==null||value.trim().isEmpty()){failed=true;status.accept("Tulisan belum dikenali; goresan tetap ada. Pilih Coba lagi.");return;}
+            String next=value.trim();current.text=current.text.isEmpty()?next:current.text+" "+next;current.strokes.clear();current.paths.clear();failed=false;
+            status.accept("Tulis pada baris, atau garis huruf untuk menghapus.");invalidate();schedule();
+        },error->{if(closed)return;busy=false;if(revision!=rows.get(selected).revision){schedule();return;}failed=true;status.accept("Pengenalan gagal; goresan tetap ada. Pilih Coba lagi.");});
+    }
+    @Override public boolean performClick(){super.performClick();return true;}
+}
