@@ -44,6 +44,6 @@ final class ClockAlarms {
             edit.apply();return true;
         }catch(SecurityException|IllegalStateException e){return false;}
     }
-    static void cancel(Context c,String kind){((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(intent(c,kind));prefs(c).edit().remove(kind).remove(kind+"_elapsed").remove(kind+"_boot").apply();}
+    static void cancel(Context c,String kind){((AlarmManager)c.getSystemService(Context.ALARM_SERVICE)).cancel(intent(c,kind));SharedPreferences.Editor edit=prefs(c).edit().remove(kind).remove(kind+"_elapsed").remove(kind+"_boot");if(ALARM.equals(kind))edit.remove("alarm_days").remove("alarm_hour").remove("alarm_minute");edit.apply();}
     static void restore(Context c){for(String kind:new String[]{ALARM,TIMER}){long when=prefs(c).getLong(kind,0);if(when>0){if(when<System.currentTimeMillis())when=System.currentTimeMillis()+1500;schedule(c,kind,when);}}}
 }

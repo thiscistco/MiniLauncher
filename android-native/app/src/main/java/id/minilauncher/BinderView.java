@@ -252,6 +252,7 @@ final class BinderView extends View {
         text(c,"Waktu",x+1.5f*CX,firstY,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,firstY,11,INK,true,Paint.Align.CENTER);
         text(c,new SimpleDateFormat("HH.mm",ID).format(now.getTime()),x+7*CX,firstY,13,INK,true,Paint.Align.LEFT);
+        if(selectedTab>=0){String clockStatus=clockHeaderStatus();if(clockStatus!=null){c.save();c.clipRect(x+12*CX,y,x+22*CX,firstRule);text(c,clockStatus,x+12*CX,firstY,10,INK,false,Paint.Align.LEFT);c.restore();}}
         line(c,x+CX,y+CY-1.5f,x+22*CX,y+CY-1.5f,INK,.8f);
         text(c,"Hari/Tanggal",x+1.5f*CX,secondY,11,INK,false,Paint.Align.LEFT);
         text(c,":",x+6*CX,secondY,11,INK,true,Paint.Align.CENTER);
@@ -449,6 +450,15 @@ final class BinderView extends View {
             c.save();c.clipRect(cellLeft+1,cellTop+1,cellLeft+column-1,cellTop+row-1);
             text(c,value,cellLeft+column/2,cellTop+row/2,10,INK,false,Paint.Align.CENTER);c.restore();
         }
+    }
+    private String clockHeaderStatus(){
+        android.content.SharedPreferences p=ClockAlarms.prefs(getContext());java.util.ArrayList<String> items=new java.util.ArrayList<>();long wall=System.currentTimeMillis(),elapsed=android.os.SystemClock.elapsedRealtime();
+        long alarm=p.getLong("alarm",0),timer=p.getLong("timer",0),start=p.getLong("stopwatch_start",0),base=p.getLong("stopwatch_base",0);
+        if(alarm>wall)items.add("Alarm "+new SimpleDateFormat("HH:mm",ID).format(alarm));
+        if(timer>0){long end=p.getLong("timer_elapsed",0),boot=p.getLong("timer_boot",0);long remaining=end>0&&Math.abs((wall-elapsed)-boot)<60000?end-elapsed:timer-wall;long sec=Math.max(0,(remaining+999)/1000);items.add(String.format(ID,"Timer %02d:%02d:%02d",sec/3600,(sec/60)%60,sec%60));}
+        if(start>0 && Math.abs((wall-elapsed)-p.getLong("stopwatch_boot",wall-elapsed))>60000)start=0;
+        if(start>0 || base>0){long sec=ClockTiming.stopwatch(base,start,elapsed)/1000;items.add(String.format(ID,"Stopwatch %02d:%02d:%02d",sec/3600,(sec/60)%60,sec%60));}
+        return items.isEmpty()?null:items.get((int)((elapsed/4000)%items.size()));
     }
     private void clock(Canvas c,Calendar now) {
         float x=GX+CX,y=GY+3*CY,w=21*CX,h=2*CY;

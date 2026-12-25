@@ -22,7 +22,9 @@ public final class ClockAlarmReceiver extends BroadcastReceiver {
             long savedBoot=ClockAlarms.prefs(c).getLong("timer_boot",boot),end=ClockAlarms.prefs(c).getLong("timer_elapsed",0);
             if(end>0 && Math.abs(savedBoot-boot)<60000 && end>now+1000)return;
         } else if(scheduled>System.currentTimeMillis()+1000)return;
+        int days=ClockAlarms.prefs(c).getInt("alarm_days",0),hour=ClockAlarms.prefs(c).getInt("alarm_hour",0),minute=ClockAlarms.prefs(c).getInt("alarm_minute",0);
         ClockAlarms.prefs(c).edit().remove(kind).remove(kind+"_elapsed").remove(kind+"_boot").apply();
+        if(ClockAlarms.ALARM.equals(kind) && days!=0){long next=ClockTiming.nextAlarm(java.util.Calendar.getInstance(),hour,minute,days);ClockAlarms.schedule(c,kind,next);}
         NotificationManager manager=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
         String channel="clock_alert_v1";NotificationChannel ch=new NotificationChannel(channel,"Alarm dan timer",NotificationManager.IMPORTANCE_HIGH);
         Uri sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);if(sound==null)sound=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
