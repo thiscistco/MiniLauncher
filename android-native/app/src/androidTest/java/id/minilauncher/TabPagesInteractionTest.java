@@ -23,6 +23,7 @@ public final class TabPagesInteractionTest {
         v.dispatchTouchEvent(e);e.recycle();
     }
     private static void tap(BinderView v,float x,float y){long t=SystemClock.uptimeMillis();event(v,MotionEvent.ACTION_DOWN,MotionEvent.TOOL_TYPE_FINGER,x,y,t);event(v,MotionEvent.ACTION_UP,MotionEvent.TOOL_TYPE_FINGER,x,y,t+20);}
+    private static void nextSpread(BinderView v){long t=SystemClock.uptimeMillis();event(v,MotionEvent.ACTION_DOWN,MotionEvent.TOOL_TYPE_FINGER,800,60,t);event(v,MotionEvent.ACTION_MOVE,MotionEvent.TOOL_TYPE_FINGER,700,60,t+20);event(v,MotionEvent.ACTION_UP,MotionEvent.TOOL_TYPE_FINGER,700,60,t+40);}
     private static void ink(BinderView v,float x){long t=SystemClock.uptimeMillis();event(v,MotionEvent.ACTION_DOWN,MotionEvent.TOOL_TYPE_STYLUS,x,250,t);event(v,MotionEvent.ACTION_UP,MotionEvent.TOOL_TYPE_STYLUS,x+35,260,t+20);}
     @Test public void tenPagesRemainIndependentAndHomeIsPreserved() throws Exception {
         Context ctx=ApplicationProvider.getApplicationContext();
@@ -35,7 +36,7 @@ public final class TabPagesInteractionTest {
             SystemClock.sleep(700);
             for(int spread=0;spread<5;spread++){
                 scenario.onActivity(a->{BinderView v=binder(a);ink(v,140);ink(v,550);});
-                if(spread<4)scenario.onActivity(a->tap(binder(a),742,531));
+                if(spread<4)scenario.onActivity(a->nextSpread(binder(a)));
             }
             for(int n=1;n<=10;n++)assertEquals("page "+n,1,new PageInkStore(inks,"tab_page_v1:builtin-0:"+n).load().size());
             assertEquals(1,home.load().size());assertEquals(600,home.load().get(0).points.get(0).x,.1f);

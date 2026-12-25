@@ -1,5 +1,6 @@
 // Run against preview/server.py with puppeteer-core and @sparticuz/chromium installed.
 const assert = require('assert');
+const swipe = require('./swipe.cjs');
 const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium').default;
 
@@ -30,11 +31,11 @@ const chromium = require('@sparticuz/chromium').default;
         assert.deepEqual(await counts(), [0, 0]);
         await stroke(0); await stroke(1);
         assert.deepEqual(await counts(), [1, 1]);
-        if (spread < 4) await page.click('.spread-navigation button:last-child');
+        if (spread < 4) await swipe(page, true);
       }
-      assert(await page.$eval('.spread-navigation button:last-child', e => e.disabled));
+      assert.equal(await page.$eval('.page--right .page-number', e => e.textContent), '10');
       for (let spread = 4; spread > 0; spread--) {
-        await page.click('.spread-navigation button:first-child');
+        await swipe(page, false);
         assert.deepEqual(await counts(), [1, 1]);
       }
       await page.reload({ waitUntil: 'domcontentloaded' });

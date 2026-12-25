@@ -693,21 +693,26 @@ final class BinderView extends View {
         }
         canvas.clipOutPath(holes);
     }
-    static int paperBlockDepth(int tab,int spread,boolean left) {
-        if(tab<0)return 4;
-        int position=Math.max(0,Math.min(4,spread));
-        return left?2+position:6-position;
+    // A bounded visual approximation of the remaining leaves in all tabs.
+    static float paperBlockDepth(int tab,int tabCount,int spread,boolean left) {
+        int count=Math.max(1,tabCount);
+        int index=Math.min(tab,count-1);
+        int total=Math.max(1,count*5-(index<0?0:1));
+        int before=index<0?0:index*5+Math.max(0,Math.min(4,spread));
+        float share=Math.max(0f,Math.min(1f,before/(float)total));
+        return 2f+4f*(left?share:1f-share);
     }
-    private void drawPaperBlock(Canvas c,boolean left,int depth) {
+    private void drawPaperBlock(Canvas c,boolean left,float depth) {
         float outside=left?PAPER_LEFT:PAPER_RIGHT;
         paint.setStyle(Paint.Style.FILL);paint.setColor(0x30222c24);
         RectF shadow=left?new RectF(outside-depth-1,PAPER_TOP+2,480,PAPER_BOTTOM+depth+3)
                 :new RectF(480,PAPER_TOP+2,outside+depth+1,PAPER_BOTTOM+depth+3);
         c.drawRoundRect(shadow,14,14,paint);
-        for(int i=depth;i>=1;i--) {
-            paint.setColor((i&1)==0?0xffadada9:0xffefefed);
-            RectF sheet=left?new RectF(outside-i,PAPER_TOP,480,PAPER_BOTTOM+i)
-                    :new RectF(480,PAPER_TOP,outside+i,PAPER_BOTTOM+i);
+        for(int layer=6;layer>=1;layer--) {
+            float offset=depth*layer/6f;
+            paint.setColor((layer&1)==0?0xffadada9:0xffefefed);
+            RectF sheet=left?new RectF(outside-offset,PAPER_TOP,480,PAPER_BOTTOM+offset)
+                    :new RectF(480,PAPER_TOP,outside+offset,PAPER_BOTTOM+offset);
             c.drawRoundRect(sheet,14,14,paint);
         }
     }
@@ -722,8 +727,8 @@ final class BinderView extends View {
         }
         // Individual sheets and a soft undershadow form a shallow paper block.
         // As a tab's spreads advance, more sheets sit on the left than the right.
-        int leftDepth=paperBlockDepth(selectedTab,spreadIndex,true);
-        int rightDepth=paperBlockDepth(selectedTab,spreadIndex,false);
+        float leftDepth=paperBlockDepth(selectedTab,tabLabels.size(),spreadIndex,true);
+        float rightDepth=paperBlockDepth(selectedTab,tabLabels.size(),spreadIndex,false);
         canvas.save();clipPunches(canvas);
         drawPaperBlock(canvas,true,leftDepth);
         drawPaperBlock(canvas,false,rightDepth);
@@ -745,12 +750,6 @@ final class BinderView extends View {
         if(insertPanelOpen)drawInsertPanel(canvas);
         text(canvas,String.format(Locale.US,"%02d",selectedTab<0?1:spreadIndex*2+1),GX,542,9,INK,false,Paint.Align.LEFT);
         text(canvas,String.format(Locale.US,"%02d",selectedTab<0?2:spreadIndex*2+2),RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
-        if(selectedTab>=0){
-            border(canvas,650,521,674,541,INK,1);border(canvas,730,521,754,541,INK,1);
-            text(canvas,"‹",662,531,16,spreadIndex>0?INK:0xffaaaaaa,false,Paint.Align.CENTER);
-            text(canvas,(spreadIndex+1)+" / 5",702,531,12,INK,false,Paint.Align.CENTER);
-            text(canvas,"›",742,531,16,spreadIndex<4?INK:0xffaaaaaa,false,Paint.Align.CENTER);
-        }
         canvas.restore();
         if(showRings)rings(canvas);
     }
@@ -1466,7 +1465,6 @@ final class BinderView extends View {
         if(hitsDelete(x,y)) {
             deleteTab(hitTab(x,y));performClick();return true;
         }
-        if(selectedTab>=0 && y>=521 && y<=541){if(x>=650 && x<=674){changeSpread(spreadIndex-1);performClick();return true;}if(x>=730 && x<=754){changeSpread(spreadIndex+1);performClick();return true;}}
         // A tap chooses which of the two sheets receives inserted objects.
         if(selectedTab>=0 && y>=GY && y<=GY+45*CY && ((x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX))){if((x<480?0:1)==editingSide || retryPendingInk()){activatePage(x<480?0:1);invalidate();}}
         float paletteX=TOOL_X+7*TOOL_SIZE+CX;

@@ -1343,11 +1343,7 @@
     .tab-page-object img, .tab-page-object embed, .tab-page-object svg, .tab-page-object table { width:100%; height:100%; object-fit:contain; }
     .tab-page-object table { border-collapse:collapse; background:#f2f2f2; }
     .tab-page-object td { border:1px solid #222; }
-    .tab-ink-surface.is-editing { outline:1px dotted #999; outline-offset:-1px; }
-    .tab-ink-surface[hidden], .spread-navigation[hidden] { display:none; }
-    .spread-navigation { position:absolute; z-index:8; bottom:0; left:40%; display:flex; gap:.3cqw; align-items:center; font:1.3cqw var(--launcher-font),cursive; }
-    .spread-navigation button { border:1px solid #555; background:#f2f2f2; color:#222; font:inherit; min-width:2.4cqw; cursor:pointer; }
-    .spread-navigation button:disabled { opacity:.35; }
+    .tab-ink-surface[hidden] { display:none; }
     /* Dividers are sheets underneath the paper, with only their tabs exposed. */
     .binder-divider-stack { position: absolute; top: 3%; bottom: 3%; z-index: 0; pointer-events: none; overflow: hidden; }
     .binder-divider-stack--left { left: 2.2%; right: 52.4%; border-radius: 1.5cqw 0 0 1.5cqw; }
@@ -2859,10 +2855,6 @@
       surface.innerHTML='<div class="tab-page-objects"></div><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>';
       page.append(surface); return surface;
     });
-    const spreadNavigation=document.createElement('nav');spreadNavigation.className='spread-navigation';spreadNavigation.hidden=true;
-    spreadNavigation.setAttribute('aria-label','Navigasi halaman tab');
-    spreadNavigation.innerHTML='<button type="button" aria-label="Halaman sebelumnya">‹</button><span></span><button type="button" aria-label="Halaman berikutnya">›</button>';
-    document.querySelector('.page--right').append(spreadNavigation);
     let editingTab=null,spreadIndex=0,tabEditingSide=1,tabPageData=[[],[]],tabPageValid=[true,true],tabObjects=[[],[]],tabObjectsValid=[true,true],activePageStroke=null;
     [...tabs.querySelectorAll('.tab')].forEach((t,i)=>t.dataset.pageId=`builtin-${i}`);
     function tabPageKey(tab,number){return `minilauncher-tab-page-v1:${tab.dataset.pageId}:${number}`;}
@@ -2875,11 +2867,20 @@
         if(stroke.tool==='marker')path.setAttribute('opacity','.4');svg.append(path);
       }
     }
+    // Approximate the leaves in all tabs, not just the currently open tab.
+    // The visible spread is excluded; remaining leaves are split around it.
+    function updateBookThickness(){
+      const all=[...tabs.querySelectorAll('.tab')], index=all.indexOf(editingTab);
+      const total=Math.max(1,all.length*5-(index<0?0:1));
+      const left=index<0?0:index*5+spreadIndex;
+      const share=Math.max(0,Math.min(1,left/total));
+      binder.style.setProperty('--thickness-left',`${.22+.4*share}cqw`);
+      binder.style.setProperty('--thickness-right',`${.22+.4*(1-share)}cqw`);
+      requestAnimationFrame(updateSheetPunches);
+    }
     function loadTabPages(){
       if(!editingTab)return;
-      binder.style.setProperty('--thickness-left',`${.22 + spreadIndex*.08}cqw`);
-      binder.style.setProperty('--thickness-right',`${.62 - spreadIndex*.08}cqw`);
-      requestAnimationFrame(updateSheetPunches);
+      updateBookThickness();
       for(let side=0;side<2;side++){
         try{let raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1));let data=raw===null?[]:JSON.parse(raw);
           if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
@@ -2893,14 +2894,12 @@
       }
       document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
       document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
-      const [prev,next]=spreadNavigation.querySelectorAll('button');prev.disabled=spreadIndex===0;next.disabled=spreadIndex===4;
-      spreadNavigation.querySelector('span').textContent=`${spreadIndex+1} / 5`;
     }
     function selectTabPages(tab){
       if(activePageStroke)activePageStroke=null;
       if(editingTab!==tab){editingTab=tab;spreadIndex=0;}
-      tabPageSurfaces.forEach((surface,side)=>{surface.hidden=!tab;surface.classList.toggle('is-editing',!!tab&&side===tabEditingSide)});spreadNavigation.hidden=!tab;
-      if(tab)loadTabPages();else {binder.style.removeProperty('--thickness-left');binder.style.removeProperty('--thickness-right');requestAnimationFrame(updateSheetPunches);document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');}
+      tabPageSurfaces.forEach(surface=>{surface.hidden=!tab;});
+      if(tab)loadTabPages();else {updateBookThickness();document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');}
     }
     function drawTabObjects(side){
       const root=tabPageSurfaces[side].querySelector('.tab-page-objects');root.replaceChildren();
@@ -2938,13 +2937,10 @@
       try{localStorage.setItem(tabPageKey(editingTab,spreadIndex*2+side+1),JSON.stringify(tabPageData[side]));return true;}
       catch(_){alert('Goresan gagal disimpan. Jangan tutup halaman.');return false;}
     }
-    spreadNavigation.querySelectorAll('button').forEach((button,i)=>button.addEventListener('click',()=>{
-      if(activePageStroke||!editingTab)return;spreadIndex=Math.max(0,Math.min(4,spreadIndex+(i?1:-1)));loadTabPages();
-    }));
     tabPageSurfaces.forEach((surface,side)=>{
       function point(event){const r=surface.getBoundingClientRect();return [Math.max(0,Math.min(1000,(event.clientX-r.left)/r.width*1000)),Math.max(0,Math.min(1000,(event.clientY-r.top)/r.height*1000))];}
       function erase(p){const keep=[];for(const s of tabPageData[side]){let group=[];for(const q of s.points){if(Math.hypot(q[0]-p[0],q[1]-p[1])<20){if(group.length)keep.push({...s,points:group});group=[];}else group.push(q);}if(group.length)keep.push({...s,points:group});}tabPageData[side]=keep;}
-      surface.addEventListener('pointerdown',e=>{if(!editingTab||!tabPageValid[side]||e.button!==0||turningPage)return;tabEditingSide=side;tabPageSurfaces.forEach((s,i)=>s.classList.toggle('is-editing',i===side));e.stopPropagation();surface.setPointerCapture(e.pointerId);
+      surface.addEventListener('pointerdown',e=>{if(!editingTab||!tabPageValid[side]||e.button!==0||turningPage)return;tabEditingSide=side;e.stopPropagation();surface.setPointerCapture(e.pointerId);
         const p=point(e);if(previewInkTool==='eraser'){activePageStroke={side,id:e.pointerId,eraser:true};erase(p);}else{const defaults={pencil:'#515151',pen:'#1b1b1b',marker:'#e9b53d'};const stroke={tool:previewInkTool,color:previewInkColor||defaults[previewInkTool],width:previewInkTool==='marker'?12:previewInkTool==='pencil'?2:3,points:[p]};tabPageData[side].push(stroke);activePageStroke={side,id:e.pointerId,stroke};}drawTabPage(side);});
       surface.addEventListener('pointermove',e=>{if(!activePageStroke||activePageStroke.id!==e.pointerId)return;const p=point(e);if(activePageStroke.eraser)erase(p);else activePageStroke.stroke.points.push(p);drawTabPage(side);});
       function finish(e){if(!activePageStroke||activePageStroke.id!==e.pointerId)return;activePageStroke=null;saveTabPage(side);}
@@ -3414,7 +3410,7 @@
         button.remove();
         savePreviewCustomTabs();
         if (wasActive) setSelectedTab([...tabs.querySelectorAll('.tab.tab--turned')].pop() || null);
-        updateTabStacking();
+        updateTabStacking();updateBookThickness();
         const count = tabs.querySelectorAll('.tab').length;
         tabs.style.setProperty('--right-tab-slots', count);
         addTab.disabled = count >= 9;
@@ -3448,7 +3444,7 @@
         addTab.disabled = true;
         addTab.title = 'Maksimal 9 tab dalam preview';
       }
-      savePreviewCustomTabs();
+      savePreviewCustomTabs();updateBookThickness();
     }
     function savePreviewCustomTabs() {
       if (restoringCustomTabs) return;
@@ -3463,6 +3459,7 @@
       }
     } catch (_) { console.warn('Daftar tab tidak dapat dibaca'); }
     restoringCustomTabs=false;
+    updateBookThickness();
     addTab.addEventListener('click',()=>addPreviewCustomTab());
   </script>
 </body>

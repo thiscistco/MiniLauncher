@@ -1,5 +1,6 @@
 // Run against preview/server.py with puppeteer-core and @sparticuz/chromium installed.
 const assert = require('assert');
+const swipe = require('./swipe.cjs');
 const puppeteer = require('puppeteer-core');
 const chromium = require('@sparticuz/chromium').default;
 
@@ -21,9 +22,9 @@ const chromium = require('@sparticuz/chromium').default;
     await page.evaluate(() => insertPreviewPageObject(2));
     const count = () => page.$$eval('.tab-ink-surface', es => es[1].querySelectorAll('.tab-page-object').length);
     assert.equal(await count(), 2);
-    await page.click('.spread-navigation button:last-child');
+    await swipe(page, true);
     assert.equal(await count(), 0);
-    await page.click('.spread-navigation button:first-child');
+    await swipe(page, false);
     assert.equal(await count(), 2);
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.click('.tab');
