@@ -1327,9 +1327,15 @@
       border-radius: 0 1.5cqw 1.5cqw 0;
       box-shadow: 0 .5cqw 1.5cqw #51433327, inset 2px 0 3px #0000001c, inset -1px 0 #888;
     }
-    /* Fine layered paper edges behind the open sheet; decorative until per-tab pages are implemented. */
-    .binder-paper--left { box-shadow:-1px 1px 0 #dadada,-2px 2px 0 #aaa,-3px 3px 0 #e6e6e6,-4px 4px 0 #aaa,0 .5cqw 1.5cqw #51433327,inset -2px 0 3px #0000001c; }
-    .binder-paper--right { box-shadow:1px 1px 0 #dadada,2px 2px 0 #aaa,3px 3px 0 #e6e6e6,4px 4px 0 #aaa,0 .5cqw 1.5cqw #51433327,inset 2px 0 3px #0000001c,inset -1px 0 #888; }
+    /* The page block sits behind the loose sheet and divider tabs. A fine
+       repeating edge makes the depth readable without changing page geometry. */
+    .book-thickness { position:absolute; top:3%; z-index:0; pointer-events:none;
+      background:repeating-linear-gradient(to bottom,#f0f0ef 0,#f0f0ef .12cqw,#aaa9a5 .12cqw,#aaa9a5 .16cqw);
+      box-shadow:0 .25cqw .45cqw #1e2d234d; border:1px solid #a8a8a4; box-sizing:border-box; }
+    .book-thickness--left { left:calc(2.2% - var(--thickness-left, .42cqw));
+      right:52.4%; bottom:calc(3% - var(--thickness-left, .42cqw)); border-radius:1.5cqw 0 0 1.5cqw; }
+    .book-thickness--right { left:47.6%; right:calc(7% - var(--thickness-right, .42cqw));
+      bottom:calc(3% - var(--thickness-right, .42cqw)); border-radius:0 1.5cqw 1.5cqw 0; }
     .tab-ink-surface { position:absolute; left:0; right:0; top:14%; bottom:5%; z-index:2; overflow:hidden; touch-action:none; }
     .tab-ink-surface > svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
     .tab-page-objects { position:absolute; inset:0; pointer-events:none; }
@@ -1729,6 +1735,8 @@
         <div class="binder" aria-label="Ilustrasi homescreen dua halaman; jam, status dan aplikasi hanya contoh">
           <div class="cover" aria-hidden="true"></div>
           <div class="closed-cover" role="button" tabindex="0" aria-label="Buka buku" title="Geser ke kiri untuk membuka buku"></div>
+          <div class="book-thickness book-thickness--left" aria-hidden="true"></div>
+          <div class="book-thickness book-thickness--right" aria-hidden="true"></div>
           <div class="binder-divider-stack binder-divider-stack--left" aria-hidden="true"></div>
           <div class="binder-divider-stack binder-divider-stack--right" aria-hidden="true"></div>
           <div class="binder-paper binder-paper--left" aria-hidden="true"></div>
@@ -2869,6 +2877,9 @@
     }
     function loadTabPages(){
       if(!editingTab)return;
+      binder.style.setProperty('--thickness-left',`${.22 + spreadIndex*.08}cqw`);
+      binder.style.setProperty('--thickness-right',`${.62 - spreadIndex*.08}cqw`);
+      requestAnimationFrame(updateSheetPunches);
       for(let side=0;side<2;side++){
         try{let raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1));let data=raw===null?[]:JSON.parse(raw);
           if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
@@ -2889,7 +2900,7 @@
       if(activePageStroke)activePageStroke=null;
       if(editingTab!==tab){editingTab=tab;spreadIndex=0;}
       tabPageSurfaces.forEach((surface,side)=>{surface.hidden=!tab;surface.classList.toggle('is-editing',!!tab&&side===tabEditingSide)});spreadNavigation.hidden=!tab;
-      if(tab)loadTabPages();else document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');
+      if(tab)loadTabPages();else {binder.style.removeProperty('--thickness-left');binder.style.removeProperty('--thickness-right');requestAnimationFrame(updateSheetPunches);document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');}
     }
     function drawTabObjects(side){
       const root=tabPageSurfaces[side].querySelector('.tab-page-objects');root.replaceChildren();
@@ -3046,7 +3057,7 @@
       const sx = rect.width / parseFloat(style.width), sy = rect.height / parseFloat(style.height);
       const punches = measurePunches();
       for (const side of ['left', 'right']) {
-        for (const sheet of binder.querySelectorAll(`.binder-paper--${side}, .binder-divider-stack--${side}`)) {
+        for (const sheet of binder.querySelectorAll(`.binder-paper--${side}, .binder-divider-stack--${side}, .book-thickness--${side}`)) {
           const bounds = sheet.getBoundingClientRect();
           const holes = punches.filter(hole => hole.side === side).map(hole => ({
             x: (hole.x - bounds.left) / sx, y: (hole.y - bounds.top) / sy, radius: hole.radius

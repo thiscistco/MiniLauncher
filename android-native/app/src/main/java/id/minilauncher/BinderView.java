@@ -693,6 +693,24 @@ final class BinderView extends View {
         }
         canvas.clipOutPath(holes);
     }
+    static int paperBlockDepth(int tab,int spread,boolean left) {
+        if(tab<0)return 4;
+        int position=Math.max(0,Math.min(4,spread));
+        return left?2+position:6-position;
+    }
+    private void drawPaperBlock(Canvas c,boolean left,int depth) {
+        float outside=left?PAPER_LEFT:PAPER_RIGHT;
+        paint.setStyle(Paint.Style.FILL);paint.setColor(0x30222c24);
+        RectF shadow=left?new RectF(outside-depth-1,PAPER_TOP+2,480,PAPER_BOTTOM+depth+3)
+                :new RectF(480,PAPER_TOP+2,outside+depth+1,PAPER_BOTTOM+depth+3);
+        c.drawRoundRect(shadow,14,14,paint);
+        for(int i=depth;i>=1;i--) {
+            paint.setColor((i&1)==0?0xffadada9:0xffefefed);
+            RectF sheet=left?new RectF(outside-i,PAPER_TOP,480,PAPER_BOTTOM+i)
+                    :new RectF(480,PAPER_TOP,outside+i,PAPER_BOTTOM+i);
+            c.drawRoundRect(sheet,14,14,paint);
+        }
+    }
     private void drawScene(Canvas canvas,boolean showRings) {
         paint.setStyle(Paint.Style.FILL);
         if(tabDrawingMode!=2) {
@@ -702,8 +720,14 @@ final class BinderView extends View {
         paint.setShader(new LinearGradient(27,28,932,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));
         canvas.drawRoundRect(new RectF(27,28,932,572),17,17,paint);paint.setShader(null);
         }
-        // Narrow layered edges sit behind the paper and tabs.
-        for(int i=4;i>=1;i--){paint.setStyle(Paint.Style.FILL);paint.setColor(i%2==0?0xffc2c2c2:0xffe6e6e6);canvas.drawRoundRect(new RectF(PAPER_LEFT-i,PAPER_TOP+i,PAPER_RIGHT+i,PAPER_BOTTOM+i),14,14,paint);}
+        // Individual sheets and a soft undershadow form a shallow paper block.
+        // As a tab's spreads advance, more sheets sit on the left than the right.
+        int leftDepth=paperBlockDepth(selectedTab,spreadIndex,true);
+        int rightDepth=paperBlockDepth(selectedTab,spreadIndex,false);
+        canvas.save();clipPunches(canvas);
+        drawPaperBlock(canvas,true,leftDepth);
+        drawPaperBlock(canvas,false,rightDepth);
+        canvas.restore();
         tabs(canvas);
         // Punched holes belong to each sheet and remain transparent on a turning face.
         canvas.save();clipPunches(canvas);
