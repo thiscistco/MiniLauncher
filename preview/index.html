@@ -338,6 +338,12 @@
     .app { font-size: 1.4cqw; }
     .tab { font-size: 1.4cqw; }
 
+    /* The closed book stays on the right half; its cover reopens by swipe. */
+    .closed-cover { display:none;position:absolute;z-index:30;left:47.6%;right:calc(7% - 3cqh - .6cqw);top:-.6cqw;bottom:-.6cqw;border:1px solid #243a2d;border-radius:0 1.8cqw 1.8cqw 0;background:linear-gradient(135deg,#52705a,#3a5743 55%,#243a2d);box-shadow:0 .5cqw 1cqw #1c302555,inset 0 0 0 2px #ffffff12;touch-action:none; }
+    .closed-cover::before { content:"";position:absolute;left:.7cqw;top:0;bottom:0;width:.3cqw;background:#1c302555; }
+    .binder.is-closed .closed-cover { display:block; }
+    .binder.is-closed > :not(.closed-cover) { visibility:hidden;pointer-events:none; }
+    .cover { touch-action:none; }
     /* Cover peeks out behind the sheets; rings align with the paper's fold. */
     .cover {
       position: absolute;
@@ -1321,6 +1327,21 @@
       border-radius: 0 1.5cqw 1.5cqw 0;
       box-shadow: 0 .5cqw 1.5cqw #51433327, inset 2px 0 3px #0000001c, inset -1px 0 #888;
     }
+    /* Fine layered paper edges behind the open sheet; decorative until per-tab pages are implemented. */
+    .binder-paper--left { box-shadow:-1px 1px 0 #dadada,-2px 2px 0 #aaa,-3px 3px 0 #e6e6e6,-4px 4px 0 #aaa,0 .5cqw 1.5cqw #51433327,inset -2px 0 3px #0000001c; }
+    .binder-paper--right { box-shadow:1px 1px 0 #dadada,2px 2px 0 #aaa,3px 3px 0 #e6e6e6,4px 4px 0 #aaa,0 .5cqw 1.5cqw #51433327,inset 2px 0 3px #0000001c,inset -1px 0 #888; }
+    .tab-ink-surface { position:absolute; left:0; right:0; top:14%; bottom:5%; z-index:2; overflow:hidden; touch-action:none; }
+    .tab-ink-surface > svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
+    .tab-page-objects { position:absolute; inset:0; pointer-events:none; }
+    .tab-page-object { position:absolute; left:8%; width:84%; height:43%; overflow:hidden; box-sizing:border-box; }
+    .tab-page-object img, .tab-page-object embed, .tab-page-object svg, .tab-page-object table { width:100%; height:100%; object-fit:contain; }
+    .tab-page-object table { border-collapse:collapse; background:#f2f2f2; }
+    .tab-page-object td { border:1px solid #222; }
+    .tab-ink-surface.is-editing { outline:1px dotted #999; outline-offset:-1px; }
+    .tab-ink-surface[hidden], .spread-navigation[hidden] { display:none; }
+    .spread-navigation { position:absolute; z-index:8; bottom:0; left:40%; display:flex; gap:.3cqw; align-items:center; font:1.3cqw var(--launcher-font),cursive; }
+    .spread-navigation button { border:1px solid #555; background:#f2f2f2; color:#222; font:inherit; min-width:2.4cqw; cursor:pointer; }
+    .spread-navigation button:disabled { opacity:.35; }
     /* Dividers are sheets underneath the paper, with only their tabs exposed. */
     .binder-divider-stack { position: absolute; top: 3%; bottom: 3%; z-index: 0; pointer-events: none; overflow: hidden; }
     .binder-divider-stack--left { left: 2.2%; right: 52.4%; border-radius: 1.5cqw 0 0 1.5cqw; }
@@ -1707,6 +1728,7 @@
       <div class="screen">
         <div class="binder" aria-label="Ilustrasi homescreen dua halaman; jam, status dan aplikasi hanya contoh">
           <div class="cover" aria-hidden="true"></div>
+          <div class="closed-cover" role="button" tabindex="0" aria-label="Buka buku" title="Geser ke kiri untuk membuka buku"></div>
           <div class="binder-divider-stack binder-divider-stack--left" aria-hidden="true"></div>
           <div class="binder-divider-stack binder-divider-stack--right" aria-hidden="true"></div>
           <div class="binder-paper binder-paper--left" aria-hidden="true"></div>
@@ -1900,7 +1922,7 @@
           <li>Data hari libur hanya mencakup beberapa tanggal tetap; libur yang berubah tiap tahun belum lengkap.</li>
           <li>Cuaca Rembang memerlukan koneksi internet dan layanan Open-Meteo; pembaruan berikutnya dilakukan secara manual. Alarm dan timer preview hanya simulasi saat halaman terbuka; versi Android memerlukan izin alarm dan notifikasi.</li>
           <li>Indikator baterai, Wi-Fi, dan notifikasi masih contoh, bukan status perangkat aktual.</li>
-          <li>Tab mengganti warna contoh, belum membuka aplikasi. Tab yang ditambahkan lewat + tidak tersimpan setelah refresh.</li>
+          <li>Tab preview menyimpan lima spread di browser. Berkas gambar dan PDF preview dibatasi 1 MB; OCR tetap simulasi.</li>
           <li>Tampilan, ukuran sentuh, akses notifikasi, dan perilaku launcher tetap perlu diuji di HarmonyOS 4.3 melalui kompatibilitas Android.</li>
         </ul>
       </article>
@@ -1917,8 +1939,8 @@
     const insertButton = inkToolbar.querySelector('[data-ink-tool="insert"]');
     function setInsertPanel(open) { insertPanel.hidden=!open; insertButton.setAttribute('aria-expanded',String(open)); }
     insertPanel.querySelector('.settings-close').addEventListener('click',()=>{setInsertPanel(false);insertButton.focus();});
-    insertPanel.querySelectorAll('.settings-actions button').forEach(button=>button.addEventListener('click',()=>{
-      setInsertPanel(false);alert('Pratinjau: penyisipan objek tersedia pada prototipe Android.');
+    insertPanel.querySelectorAll('.settings-actions button').forEach((button,index)=>button.addEventListener('click',()=>{
+      setInsertPanel(false);insertPreviewPageObject(index);
     }));
     let previewInkColor = null, previewInkTool = 'pencil';
     function closeInkPalette() { inkPalette.hidden = true; inkColorButton.setAttribute('aria-expanded', 'false'); }
@@ -2822,11 +2844,107 @@
       centerTabLabels();
       positionCustomDeleteButtons();
     }));
+    // Each sheet owns its own versioned storage key. IDs are independent of names and order.
+    const tabPageSurfaces=[...document.querySelectorAll('.page')].map((page,side)=>{
+      const surface=document.createElement('div');surface.className='tab-ink-surface';surface.hidden=true;
+      surface.setAttribute('aria-label',`Area tulisan halaman ${side?'kanan':'kiri'}`);
+      surface.innerHTML='<div class="tab-page-objects"></div><svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"></svg>';
+      page.append(surface); return surface;
+    });
+    const spreadNavigation=document.createElement('nav');spreadNavigation.className='spread-navigation';spreadNavigation.hidden=true;
+    spreadNavigation.setAttribute('aria-label','Navigasi halaman tab');
+    spreadNavigation.innerHTML='<button type="button" aria-label="Halaman sebelumnya">‹</button><span></span><button type="button" aria-label="Halaman berikutnya">›</button>';
+    document.querySelector('.page--right').append(spreadNavigation);
+    let editingTab=null,spreadIndex=0,tabEditingSide=1,tabPageData=[[],[]],tabPageValid=[true,true],tabObjects=[[],[]],tabObjectsValid=[true,true],activePageStroke=null;
+    [...tabs.querySelectorAll('.tab')].forEach((t,i)=>t.dataset.pageId=`builtin-${i}`);
+    function tabPageKey(tab,number){return `minilauncher-tab-page-v1:${tab.dataset.pageId}:${number}`;}
+    function drawTabPage(side){
+      const svg=tabPageSurfaces[side].querySelector(':scope > svg');svg.replaceChildren();
+      for(const stroke of tabPageData[side]){
+        const path=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+        path.setAttribute('points',(stroke.points.length===1?[stroke.points[0],[stroke.points[0][0]+.01,stroke.points[0][1]+.01]]:stroke.points).map(p=>p.join(',')).join(' '));path.setAttribute('fill','none');
+        path.setAttribute('stroke',stroke.color);path.setAttribute('stroke-width',stroke.width);path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');
+        if(stroke.tool==='marker')path.setAttribute('opacity','.4');svg.append(path);
+      }
+    }
+    function loadTabPages(){
+      if(!editingTab)return;
+      for(let side=0;side<2;side++){
+        try{let raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1));let data=raw===null?[]:JSON.parse(raw);
+          if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
+          tabPageData[side]=data;tabPageValid[side]=true;
+        }catch(_){tabPageData[side]=[];tabPageValid[side]=false;alert('Data halaman tidak dapat dibaca. Pengeditan halaman ini dinonaktifkan agar data tidak tertimpa.');}
+        try {const raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1)+':objects');const data=raw===null?[]:JSON.parse(raw);
+          if(!Array.isArray(data)||data.length>2||!data.every(o=>o && ['table','graph','image','pdf'].includes(o.type) && (o.type==='table'?Number.isInteger(o.size)&&o.size>=3&&o.size<=5:o.type==='graph'||typeof o.data==='string'&&/^data:(image\/[a-zA-Z0-9.+-]+|application\/pdf);base64,/.test(o.data))))throw Error('invalid');
+          tabObjects[side]=data;tabObjectsValid[side]=true;
+        }catch(_){tabObjects[side]=[];tabObjectsValid[side]=false;alert('Data objek halaman tidak dapat dibaca; perubahan objek dinonaktifkan.');}
+        drawTabPage(side);drawTabObjects(side);
+      }
+      document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
+      document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
+      const [prev,next]=spreadNavigation.querySelectorAll('button');prev.disabled=spreadIndex===0;next.disabled=spreadIndex===4;
+      spreadNavigation.querySelector('span').textContent=`${spreadIndex+1} / 5`;
+    }
+    function selectTabPages(tab){
+      if(activePageStroke)activePageStroke=null;
+      if(editingTab!==tab){editingTab=tab;spreadIndex=0;}
+      tabPageSurfaces.forEach((surface,side)=>{surface.hidden=!tab;surface.classList.toggle('is-editing',!!tab&&side===tabEditingSide)});spreadNavigation.hidden=!tab;
+      if(tab)loadTabPages();else document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');
+    }
+    function drawTabObjects(side){
+      const root=tabPageSurfaces[side].querySelector('.tab-page-objects');root.replaceChildren();
+      tabObjects[side].forEach((object,i)=>{
+        const box=document.createElement('div');box.className='tab-page-object';box.style.top=(i?52:3)+'%';
+        if(object.type==='table'){const table=document.createElement('table');for(let r=0;r<object.size;r++){const row=table.insertRow();for(let c=0;c<object.size;c++)row.insertCell();}box.append(table);}
+        else if(object.type==='graph'){
+          const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 300 180');svg.setAttribute('preserveAspectRatio','none');
+          for(let n=0;n<=12;n++){const line=document.createElementNS(svg.namespaceURI,'line');line.setAttribute('x1',n*25);line.setAttribute('x2',n*25);line.setAttribute('y1','0');line.setAttribute('y2','180');line.setAttribute('stroke',n===6?'#222':'#aaa');line.setAttribute('stroke-width',n===6?'1.5':'.5');svg.append(line);}
+          for(let n=0;n<=8;n++){const line=document.createElementNS(svg.namespaceURI,'line');line.setAttribute('x1','0');line.setAttribute('x2','300');line.setAttribute('y1',n*22.5);line.setAttribute('y2',n*22.5);line.setAttribute('stroke',n===4?'#222':'#aaa');line.setAttribute('stroke-width',n===4?'1.5':'.5');svg.append(line);}box.append(svg);
+        } else {const item=document.createElement(object.type==='image'?'img':'embed');if(object.type==='pdf')item.type='application/pdf';item.src=object.data;box.append(item);}
+        root.append(box);
+      });
+    }
+    function insertPreviewPageObject(index){
+      if(!editingTab){alert('Penyisipan objek Beranda tersedia pada prototipe Android.');return;}
+      const side=tabEditingSide, key=tabPageKey(editingTab,spreadIndex*2+side+1)+':objects';
+      if(!tabObjectsValid[side]){alert('Data objek tidak dapat dibaca.');return;}
+      if(index===0){alert('Pengenalan tulisan tersedia pada Android; preview tidak menjalankan OCR.');return;}
+      if(index===5){if(!tabObjects[side].length)return;if(!confirm('Hapus objek terakhir?'))return;const next=tabObjects[side].slice(0,-1);try{localStorage.setItem(key,JSON.stringify(next));tabObjects[side]=next;drawTabObjects(side);}catch(_){alert('Objek gagal disimpan.');}return;}
+      if(index>4)return;
+      if(tabObjects[side].length>=2){alert('Dua tempat objek sudah terisi.');return;}
+      function insert(object){
+        try{const raw=localStorage.getItem(key);const next=raw===null?[]:JSON.parse(raw);if(!Array.isArray(next)||next.length>=2)throw Error();next.push(object);localStorage.setItem(key,JSON.stringify(next));
+          if(editingTab&&key===tabPageKey(editingTab,spreadIndex*2+side+1)+':objects'){tabObjects[side]=next;drawTabObjects(side);}
+        }catch(_){alert('Objek gagal disimpan; penyimpanan browser mungkin penuh.');}
+      }
+      if(index===1){let size=Number(prompt('Ukuran tabel: 3, 4, atau 5', '3'));if([3,4,5].includes(size))insert({type:'table',size});return;}
+      if(index===2){insert({type:'graph'});return;}
+      const picker=document.createElement('input');picker.type='file';picker.accept=index===3?'image/*':'application/pdf';
+      picker.onchange=()=>{const file=picker.files[0];if(!file)return;if(file.size>1024*1024){alert('Berkas preview maksimal 1 MB karena batas penyimpanan browser.');return;}const reader=new FileReader();reader.onload=()=>insert({type:index===3?'image':'pdf',data:reader.result});reader.onerror=()=>alert('Berkas tidak dapat dibaca.');reader.readAsDataURL(file);};picker.click();
+    }
+    function saveTabPage(side){
+      if(!editingTab||!tabPageValid[side])return false;
+      try{localStorage.setItem(tabPageKey(editingTab,spreadIndex*2+side+1),JSON.stringify(tabPageData[side]));return true;}
+      catch(_){alert('Goresan gagal disimpan. Jangan tutup halaman.');return false;}
+    }
+    spreadNavigation.querySelectorAll('button').forEach((button,i)=>button.addEventListener('click',()=>{
+      if(activePageStroke||!editingTab)return;spreadIndex=Math.max(0,Math.min(4,spreadIndex+(i?1:-1)));loadTabPages();
+    }));
+    tabPageSurfaces.forEach((surface,side)=>{
+      function point(event){const r=surface.getBoundingClientRect();return [Math.max(0,Math.min(1000,(event.clientX-r.left)/r.width*1000)),Math.max(0,Math.min(1000,(event.clientY-r.top)/r.height*1000))];}
+      function erase(p){const keep=[];for(const s of tabPageData[side]){let group=[];for(const q of s.points){if(Math.hypot(q[0]-p[0],q[1]-p[1])<20){if(group.length)keep.push({...s,points:group});group=[];}else group.push(q);}if(group.length)keep.push({...s,points:group});}tabPageData[side]=keep;}
+      surface.addEventListener('pointerdown',e=>{if(!editingTab||!tabPageValid[side]||e.button!==0||turningPage)return;tabEditingSide=side;tabPageSurfaces.forEach((s,i)=>s.classList.toggle('is-editing',i===side));e.stopPropagation();surface.setPointerCapture(e.pointerId);
+        const p=point(e);if(previewInkTool==='eraser'){activePageStroke={side,id:e.pointerId,eraser:true};erase(p);}else{const defaults={pencil:'#515151',pen:'#1b1b1b',marker:'#e9b53d'};const stroke={tool:previewInkTool,color:previewInkColor||defaults[previewInkTool],width:previewInkTool==='marker'?12:previewInkTool==='pencil'?2:3,points:[p]};tabPageData[side].push(stroke);activePageStroke={side,id:e.pointerId,stroke};}drawTabPage(side);});
+      surface.addEventListener('pointermove',e=>{if(!activePageStroke||activePageStroke.id!==e.pointerId)return;const p=point(e);if(activePageStroke.eraser)erase(p);else activePageStroke.stroke.points.push(p);drawTabPage(side);});
+      function finish(e){if(!activePageStroke||activePageStroke.id!==e.pointerId)return;activePageStroke=null;saveTabPage(side);}
+      surface.addEventListener('pointerup',finish);surface.addEventListener('pointercancel',finish);
+    });
     function setSelectedTab(selected) {
       const isHome = selected === null;
       setSettingsPanel(false);
       closeInkPalette();setInsertPanel(false);
-      inkToolbar.hidden = !isHome;
+      inkToolbar.hidden = false;
+      selectTabPages(selected);
       const page = document.querySelector('.page--left');
       if (!isHome) closeHolidayPopup();
       page.classList.toggle('is-tab-page', !isHome);
@@ -3131,6 +3249,9 @@
       if(!g || event.pointerId!==g.id || turningPage)return;
       const dx=event.clientX-g.x,dy=event.clientY-g.y;
       if(Math.abs(dx)<35 || Math.abs(dx)<=Math.abs(dy)*1.2)return;
+      if(editingTab && ((dx<0 && spreadIndex<4)||(dx>0 && spreadIndex>0))) {
+        spreadIndex+=dx<0?1:-1;loadTabPages();return;
+      }
       const ordered=[...tabs.querySelectorAll('.tab')];
       const selected=dx<0?ordered.find(t=>!t.classList.contains('tab--turned')):[...ordered].reverse().find(t=>t.classList.contains('tab--turned'));
       if(!selected)return;
@@ -3143,6 +3264,16 @@
       settleCurl(curl,curl.start,true).finally(()=>{curl.remove();finishTurn(plan,true)});
     });
     window.addEventListener('pointercancel',()=>{edgeGesture=null});
+    // An exposed piece of the cover closes rightwards; the closed cover opens leftwards.
+    (()=>{
+      const cover=binder.querySelector('.cover'),closed=binder.querySelector('.closed-cover');let gesture=null;
+      function setClosed(value){binder.classList.toggle('is-closed',value);closed.setAttribute('aria-hidden',String(!value));if(value){setSettingsPanel(false);closeInkPalette();setInsertPanel(false);document.querySelectorAll('.agenda-popup').forEach(p=>p.hidden=true)}}
+      setClosed(false);
+      binder.addEventListener('pointerdown',event=>{if(!event.isPrimary||event.button!==0||turningPage)return;const isClosed=binder.classList.contains('is-closed');if((isClosed&&event.target!==closed)||(!isClosed&&event.target!==cover))return;const r=binder.getBoundingClientRect();if(!isClosed&&event.clientX>=r.left+r.width/2)return;gesture={id:event.pointerId,x:event.clientX,y:event.clientY,closed:isClosed};try{event.target.setPointerCapture(event.pointerId)}catch(_){}});
+      window.addEventListener('pointerup',event=>{if(!gesture||gesture.id!==event.pointerId)return;let g=gesture;gesture=null;let dx=event.clientX-g.x,dy=event.clientY-g.y;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy)*1.2&&((g.closed&&dx<0)||(!g.closed&&dx>0)))setClosed(!g.closed)});
+      window.addEventListener('pointercancel',()=>gesture=null);
+      closed.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setClosed(false)}});
+    })();
     let tabGesture = null;
     let suppressTabClick = false;
     binder.addEventListener('pointerdown', event => {
@@ -3238,6 +3369,7 @@
       tab.querySelector('.tab-label').textContent = name;
       tab._deleteButton.setAttribute('aria-label', `Hapus tab ${name}`);
       centerTabLabels();
+      savePreviewCustomTabs();
     });
     function positionCustomDeleteButtons() {
       const container = tabs.getBoundingClientRect();
@@ -3269,6 +3401,7 @@
         const wasActive = tab.classList.contains('is-active');
         tab.remove();
         button.remove();
+        savePreviewCustomTabs();
         if (wasActive) setSelectedTab([...tabs.querySelectorAll('.tab.tab--turned')].pop() || null);
         updateTabStacking();
         const count = tabs.querySelectorAll('.tab').length;
@@ -3278,7 +3411,7 @@
         requestAnimationFrame(() => { positionTurnedTabs(); centerTabLabels(); positionCustomDeleteButtons(); });
       });
     }
-    addTab.addEventListener('click', () => {
+    function addPreviewCustomTab(saved) {
       const count = tabs.querySelectorAll('.tab').length;
       if (count >= 9) return;
       const colors = { color: '#f2f2f2', fold: '#dedede', ink: '#1b1b1b', grid: '#80808055' };
@@ -3286,13 +3419,14 @@
       tab.type = 'button';
       tab.className = 'tab';
       tab.dataset.custom = 'true';
+      tab.dataset.pageId = saved?.id || (globalThis.crypto?.randomUUID?.() || `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`);
       tab.setAttribute('aria-pressed', 'false');
       Object.assign(tab.dataset, colors);
       tab.style.setProperty('--tab-color', colors.color);
       tab.style.setProperty('--tab-ink', colors.ink);
       const label = document.createElement('span');
       label.className = 'tab-label';
-      label.textContent = `Tab ${++customTabSequence}`;
+      label.textContent = saved?.name || `Tab ${++customTabSequence}`;
       tab.append(label);
       tabs.insertBefore(tab, addTab);
       addCustomTabDelete(tab);
@@ -3303,7 +3437,22 @@
         addTab.disabled = true;
         addTab.title = 'Maksimal 9 tab dalam preview';
       }
-    });
+      savePreviewCustomTabs();
+    }
+    function savePreviewCustomTabs() {
+      if (restoringCustomTabs) return;
+      const data=[...tabs.querySelectorAll('.tab[data-custom="true"]')].map(t=>({id:t.dataset.pageId,name:t.querySelector('.tab-label').textContent}));
+      try { localStorage.setItem('minilauncher-preview-custom-tabs-v2',JSON.stringify({sequence:customTabSequence,tabs:data})); } catch (_) { console.warn('Tab tidak dapat disimpan'); }
+    }
+    let restoringCustomTabs=true;
+    try {
+      const data=JSON.parse(localStorage.getItem('minilauncher-preview-custom-tabs-v2')||'null');
+      if(data && Number.isInteger(data.sequence) && Array.isArray(data.tabs) && data.tabs.length<=4 && data.tabs.every(t=>t && typeof t.id==='string' && /^[a-zA-Z0-9-]{1,100}$/.test(t.id) && typeof t.name==='string' && t.name.trim() && t.name.length<=24)) {
+        customTabSequence=data.sequence; data.tabs.forEach(addPreviewCustomTab);
+      }
+    } catch (_) { console.warn('Daftar tab tidak dapat dibaca'); }
+    restoringCustomTabs=false;
+    addTab.addEventListener('click',()=>addPreviewCustomTab());
   </script>
 </body>
 </html>

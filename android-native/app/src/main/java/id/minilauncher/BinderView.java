@@ -58,12 +58,20 @@ final class BinderView extends View {
     private final List<RectF> deleteBounds = new ArrayList<>();
     private RectF addTabBounds;
     private int selectedTab = -1, customTabSequence;
-    private final PageInkStore pageInkStore;
-    private final PageObjectStore pageObjectStore;
-    private final List<PageObjectStore.PageObject> pageObjects=new ArrayList<>();
+    private PageInkStore pageInkStore;
+    private PageObjectStore pageObjectStore;
+    private List<PageObjectStore.PageObject> pageObjects=new ArrayList<>();
+    private final List<String> customTabIds=new ArrayList<>();
+    private final List<List<PageInkStore.Stroke>> spreadInk=new ArrayList<>();
+    private final List<List<PageObjectStore.PageObject>> spreadObjects=new ArrayList<>();
+    private final PageInkStore[] spreadInkStores=new PageInkStore[2];
+    private final PageObjectStore[] spreadObjectStores=new PageObjectStore[2];
+    private final boolean[] spreadInkReadable=new boolean[2],spreadObjectReadable=new boolean[2];
+    private int spreadIndex,editingSide=1,loadedTab=-2,writingSide=1;
+    private final float leftPageOffset=RIGHT_GRID-GX;
     private final java.util.Map<String,Bitmap> pageImages=new java.util.HashMap<>();
     private boolean pageObjectsLoaded=true;
-    private final List<PageInkStore.Stroke> pageInk=new ArrayList<>();
+    private List<PageInkStore.Stroke> pageInk=new ArrayList<>();
     private PageInkStore.Stroke currentInk;
     private boolean pageInkLoaded=true, toolsOpen, writingInk;
     private boolean settingsPanelOpen,settingsPanelGesture,insertPanelOpen,insertPanelGesture;
@@ -83,7 +91,7 @@ final class BinderView extends View {
 
     private final AgendaStore agendaStore;
     private final ScheduleStore scheduleStore;
-    private boolean scheduleEditing,scheduleGesture,edgeSwipe,clockGesture;
+    private boolean scheduleEditing,scheduleGesture,edgeSwipe,clockGesture,bookClosed,coverGesture;
     private final int[] agendaOffset={0,0};
     private boolean agendaGesture;
     private int agendaGestureColumn;
@@ -116,7 +124,7 @@ final class BinderView extends View {
         Collections.addAll(tabLabels, INITIAL_TABS);
         stateStore=new BinderStateStore(context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE));
         BinderStateStore.State saved=stateStore.load(INITIAL_TABS.length);
-        tabLabels.addAll(saved.customTabs); selectedTab=saved.selected; customTabSequence=saved.sequence;
+        tabLabels.addAll(saved.customTabs);customTabIds.addAll(saved.customIds); selectedTab=saved.selected; customTabSequence=saved.sequence;
         android.content.SharedPreferences inkPrefs=context.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);
         pageInkStore=new PageInkStore(inkPrefs);
         try {if(inkPrefs.contains(INK_COLOR_KEY))selectedInkColor=inkPrefs.getInt(INK_COLOR_KEY,INK)|0xff000000;}
@@ -126,6 +134,7 @@ final class BinderView extends View {
         catch(org.json.JSONException | ClassCastException e) {pageObjectsLoaded=false;}
         try {pageInk.addAll(pageInkStore.load());}
         catch(org.json.JSONException | ClassCastException e) {pageInkLoaded=false;}
+        loadSpread();saveState();
         setContentDescription("Pratinjau native binder dalam pengembangan");
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
@@ -148,7 +157,47 @@ final class BinderView extends View {
         ((MainActivity)getContext()).setInsertPanelButtonsVisible(open);
         invalidate();
     }
-    private void saveState() { stateStore.save(tabLabels,INITIAL_TABS.length,selectedTab,customTabSequence); }
+    private void saveState() { stateStore.save(tabLabels,customTabIds,INITIAL_TABS.length,selectedTab,customTabSequence); }
+    private String tabId(int tab) {return tab<INITIAL_TABS.length?"builtin-"+tab:customTabIds.get(tab-INITIAL_TABS.length);}
+    String currentPageToken(){return selectedTab<0?"home":tabId(selectedTab)+":"+spreadIndex+":"+editingSide;}
+    private void loadSpread(){
+        loadedTab=selectedTab;spreadInk.clear();spreadObjects.clear();
+        android.content.SharedPreferences inks=getContext().getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);
+        android.content.SharedPreferences objects=getContext().getSharedPreferences("home_page_objects",Context.MODE_PRIVATE);
+        for(int side=0;side<2;side++){
+            String key=selectedTab<0?null:"tab_page_v1:"+tabId(selectedTab)+":"+(spreadIndex*2+side+1);
+            spreadInkStores[side]=key==null?new PageInkStore(inks):new PageInkStore(inks,key);
+            spreadObjectStores[side]=key==null?new PageObjectStore(objects):new PageObjectStore(objects,key);
+            List<PageInkStore.Stroke> ink=new ArrayList<>();List<PageObjectStore.PageObject> obj=new ArrayList<>();
+            spreadInkReadable[side]=true;spreadObjectReadable[side]=true;
+            // Home has only its existing right-page editor.
+            if(selectedTab>=0 || side==1){
+                try{ink.addAll(spreadInkStores[side].load());}catch(org.json.JSONException | ClassCastException e){spreadInkReadable[side]=false;}
+                try{obj.addAll(spreadObjectStores[side].load());}catch(org.json.JSONException | ClassCastException e){spreadObjectReadable[side]=false;}
+            }
+            spreadInk.add(ink);spreadObjects.add(obj);
+        }
+        activatePage(selectedTab<0?1:editingSide);
+    }
+    private void activatePage(int side){
+        editingSide=side;pageInk=spreadInk.get(side);pageObjects=spreadObjects.get(side);
+        pageInkStore=spreadInkStores[side];pageObjectStore=spreadObjectStores[side];
+        pageInkLoaded=spreadInkReadable[side];pageObjectsLoaded=spreadObjectReadable[side];
+    }
+    private void changeSpread(int index){
+        if(selectedTab<0 || index<0 || index>4 || writingInk)return;
+        if(insertPanelOpen)setInsertPanelOpen(false);spreadIndex=index;loadSpread();invalidate();
+        announceForAccessibility("Halaman "+(index*2+1)+" dan "+(index*2+2));
+    }
+    private void drawEditablePages(Canvas c){
+        if(loadedTab!=selectedTab)return; // Turn snapshots must never show a different tab's data.
+        int active=editingSide;
+        for(int side=selectedTab<0?1:0;side<2;side++){
+            activatePage(side);c.save();if(side==0)c.translate(-leftPageOffset,0);
+            drawPageObjects(c);drawPageInk(c);if(rulerVisible && side==active)drawRuler(c);c.restore();
+        }
+        activatePage(active);drawInkToolbar(c);
+    }
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -419,9 +468,9 @@ final class BinderView extends View {
         if(index<INITIAL_TABS.length||index>=tabLabels.size())return;
         new AlertDialog.Builder(getContext()).setMessage("Hapus tab \""+tabLabels.get(index)+"\"?")
                 .setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{
-                    tabLabels.remove(index);
+                    tabLabels.remove(index);customTabIds.remove(index-INITIAL_TABS.length);
                     if(selectedTab>=index)selectedTab--;
-                    saveState();
+                    spreadIndex=0;editingSide=1;loadSpread();saveState();
                     ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
                     popupText=null;invalidate();
                 }).show();
@@ -652,6 +701,8 @@ final class BinderView extends View {
         paint.setShader(new LinearGradient(27,28,932,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));
         canvas.drawRoundRect(new RectF(27,28,932,572),17,17,paint);paint.setShader(null);
         }
+        // Narrow layered edges sit behind the paper and tabs.
+        for(int i=4;i>=1;i--){paint.setStyle(Paint.Style.FILL);paint.setColor(i%2==0?0xffc2c2c2:0xffe6e6e6);canvas.drawRoundRect(new RectF(PAPER_LEFT-i,PAPER_TOP+i,PAPER_RIGHT+i,PAPER_BOTTOM+i),14,14,paint);}
         tabs(canvas);
         // Punched holes belong to each sheet and remain transparent on a turning face.
         canvas.save();clipPunches(canvas);
@@ -663,11 +714,18 @@ final class BinderView extends View {
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
-        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);agenda(canvas);teachingSchedule(canvas);drawPageObjects(canvas);drawPageInk(canvas);if(rulerVisible)drawRuler(canvas);drawInkToolbar(canvas);}
+        if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);agenda(canvas);teachingSchedule(canvas);}
+        drawEditablePages(canvas);
         if(settingsPanelOpen)drawSettingsPanel(canvas);
-        if(insertPanelOpen && selectedTab<0)drawInsertPanel(canvas);
-        text(canvas,"01",GX,542,9,INK,false,Paint.Align.LEFT);
-        text(canvas,"02",RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
+        if(insertPanelOpen)drawInsertPanel(canvas);
+        text(canvas,String.format(Locale.US,"%02d",selectedTab<0?1:spreadIndex*2+1),GX,542,9,INK,false,Paint.Align.LEFT);
+        text(canvas,String.format(Locale.US,"%02d",selectedTab<0?2:spreadIndex*2+2),RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
+        if(selectedTab>=0){
+            border(canvas,650,521,674,541,INK,1);border(canvas,730,521,754,541,INK,1);
+            text(canvas,"‹",662,531,16,spreadIndex>0?INK:0xffaaaaaa,false,Paint.Align.CENTER);
+            text(canvas,(spreadIndex+1)+" / 5",702,531,12,INK,false,Paint.Align.CENTER);
+            text(canvas,"›",742,531,16,spreadIndex<4?INK:0xffaaaaaa,false,Paint.Align.CENTER);
+        }
         canvas.restore();
         if(showRings)rings(canvas);
     }
@@ -818,6 +876,7 @@ final class BinderView extends View {
     }
     private void insertObject(int type,int rows,int cols) {insertObject(type,rows,cols,"");}
     private void insertObject(int type,int rows,int cols,String content) {
+        if(!pageObjectsLoaded){android.widget.Toast.makeText(getContext(),"Data objek tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return;}
         if(type==PageObjectStore.TEXT && !pageTextFits(content)) {
             android.widget.Toast.makeText(getContext(),"Teks terlalu panjang untuk satu tempat; salin hasil atau gunakan teks lebih pendek.",android.widget.Toast.LENGTH_LONG).show();return;
         }
@@ -859,6 +918,7 @@ final class BinderView extends View {
     }
     private void recognizePageInk() {
         if(pageInk.isEmpty()){android.widget.Toast.makeText(getContext(),"Tidak ada tulisan pada halaman.",android.widget.Toast.LENGTH_SHORT).show();return;}
+        final String sourcePage=currentPageToken();
         final HandwritingRecognizer recognizer;
         try {recognizer=new HandwritingRecognizer();}
         catch(Exception e){android.widget.Toast.makeText(getContext(),"Pengenalan tulisan tidak tersedia di perangkat ini.",android.widget.Toast.LENGTH_LONG).show();return;}
@@ -887,7 +947,7 @@ final class BinderView extends View {
             run.setOnClickListener(v->{if(!ready[0]||busy[0])return;busy[0]=true;run.setEnabled(false);dialog.setMessage("Mengenali seluruh goresan…");
                 recognizer.recognize(ink).addOnSuccessListener(result->{if(closed[0])return;busy[0]=false;run.setEnabled(true);
                     if(result.getCandidates().isEmpty()){dialog.setMessage("Tulisan belum dikenali. Goresan asli tetap ada.");return;}
-                    String value=result.getCandidates().get(0).getText();dialog.dismiss();showRecognizedText(value);
+                    String value=result.getCandidates().get(0).getText();dialog.dismiss();if(sourcePage.equals(currentPageToken()))showRecognizedText(value);else android.widget.Toast.makeText(getContext(),"Halaman berubah; hasil pengenalan dibatalkan.",android.widget.Toast.LENGTH_LONG).show();
                 }).addOnFailureListener(e->{if(closed[0])return;busy[0]=false;run.setEnabled(true);dialog.setMessage("Pengenalan gagal. Goresan asli tetap ada.");});
             });
         });
@@ -905,7 +965,7 @@ final class BinderView extends View {
     private void drawPageInk(Canvas c) {
         c.save();c.clipRect(RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY);
         for(PageInkStore.Stroke stroke:pageInk)drawInkStroke(c,stroke);
-        if(currentInk!=null)drawInkStroke(c,currentInk);
+        if(currentInk!=null && editingSide==writingSide)drawInkStroke(c,currentInk);
         c.restore();
     }
     private void drawInkStroke(Canvas c,PageInkStore.Stroke stroke) {
@@ -1067,9 +1127,15 @@ final class BinderView extends View {
         }
         invalidate();
     }
+    private void drawClosedBook(Canvas c){
+        Paint paper=new Paint(Paint.ANTI_ALIAS_FLAG);paper.setShader(new RadialGradient(230,48,850,0xfffcf8f0,0xffece3d3,Shader.TileMode.CLAMP));c.drawRect(0,0,W,H,paper);
+        paper.setShader(new LinearGradient(480,28,932,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));c.drawRoundRect(new RectF(480,28,932,572),17,17,paper);paper.setShader(null);paper.setColor(0x66213328);c.drawRect(484,34,488,566,paper);
+    }
+    private void setBookClosed(boolean closed){bookClosed=closed;if(settingsPanelOpen)setSettingsPanelOpen(false);if(insertPanelOpen)setInsertPanelOpen(false);((MainActivity)getContext()).setSearchVisible(!closed && selectedTab<0);((MainActivity)getContext()).setSettingsVisible(!closed);((MainActivity)getContext()).setInkColorButtonVisible(!closed && toolsOpen);announceForAccessibility(closed?"Buku tertutup. Geser cover ke kiri untuk membuka.":"Buku terbuka.");invalidate();}
     @Override protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);canvas.save();canvas.scale(getWidth()/W,getHeight()/H);
-        if(turning&&fromScene!=null&&toScene!=null)drawTurn(canvas);
+        if(bookClosed)drawClosedBook(canvas);
+        else if(turning&&fromScene!=null&&toScene!=null)drawTurn(canvas);
         else drawScene(canvas,true);
         canvas.restore();
     }
@@ -1171,11 +1237,11 @@ final class BinderView extends View {
         settleAnimator.addUpdateListener(a->{float p=(float)a.getAnimatedValue();pointerLocalX=x0+(x1-x0)*p;pointerLocalY=y0+(y1-y0)*p;invalidate();});
         settleAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
             @Override public void onAnimationEnd(android.animation.Animator a) {
-                if(commit){selectedTab=turnDestination;saveState();}
+                if(commit){selectedTab=turnDestination;spreadIndex=0;editingSide=1;loadSpread();saveState();}
                 turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();turnPlan=null;
                 ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
                 ((MainActivity)getContext()).setSettingsVisible(true);
-                ((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen && selectedTab<0);invalidate();
+                ((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen);invalidate();
             }
         });
         settleAnimator.start();
@@ -1197,6 +1263,10 @@ final class BinderView extends View {
         int action=event.getActionMasked();
         if(action==MotionEvent.ACTION_DOWN){
             if(turning)return true;
+            if(bookClosed){coverGesture=x>=480 && x<=932 && y>=28 && y<=572;downX=x;downY=y;return true;}
+            layoutTabBounds();
+            boolean exposedCover=x>=27 && x<480 && y>=28 && y<=572 && (x<PAPER_LEFT || y<PAPER_TOP || y>PAPER_BOTTOM) && hitTab(x,y)<0;
+            if(exposedCover){coverGesture=true;downX=x;downY=y;return true;}
             float clockX=GX+CX,clockY=GY+3*CY;
             if(selectedTab<0 && x>=clockX+12*CX && x<clockX+21*CX && y>=clockY && y<clockY+2*CY){clockGesture=true;downX=x;downY=y;return true;}
             float sx=GX+CX,st=GY+25*CY,sw=34*CX;
@@ -1214,8 +1284,11 @@ final class BinderView extends View {
             if(selectedTab<0 && rulerVisible && event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER && ruler().hit(x,y,12)) {
                 rulerTouch=true;rulerMoving=false;return true;
             }
-            if(selectedTab<0 && pageInkLoaded && pageArea(x,y) &&
-                    (event.getToolType(0)==MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER)) {
+            boolean leftPage=selectedTab>=0 && x>=GX && x<=GX+36*CX && y>=GY && y<=GY+45*CY;
+            if((pageArea(x,y)||leftPage) && (event.getToolType(0)==MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER)) {
+                activatePage(leftPage?0:1);writingSide=editingSide;
+                if(!pageInkLoaded){android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return true;}
+                if(leftPage)x+=leftPageOffset;
                 writingInk=true;eraserPositionValid=false;
                 rulerInk=rulerVisible && drawingTool!=3 && ruler().hit(x,y,16) && ruler().project(x,y,RIGHT_GRID,GY,RIGHT_GRID+36*CX,GY+45*CY)!=null;
                 if(drawingTool!=3)currentInk=selectedInkColor==null?new PageInkStore.Stroke(drawingTool):new PageInkStore.Stroke(drawingTool,selectedInkColor);
@@ -1231,6 +1304,12 @@ final class BinderView extends View {
                     && event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER;
             return true;
         }
+        if(coverGesture){
+            if(action==MotionEvent.ACTION_UP){float dx=x-downX,dy=y-downY;coverGesture=false;if(Math.abs(dx)>=4*CX && Math.abs(dx)>Math.abs(dy)*1.2f && (bookClosed?dx<0:dx>0))setBookClosed(!bookClosed);}
+            else if(action==MotionEvent.ACTION_CANCEL)coverGesture=false;
+            return true;
+        }
+        if(bookClosed)return true;
         if(clockGesture){
             if(action==MotionEvent.ACTION_UP){clockGesture=false;float clockX=GX+CX,clockY=GY+3*CY;if(Math.abs(x-downX)<CX && Math.abs(y-downY)<CY && x>=clockX+12*CX && x<clockX+21*CX && y>=clockY && y<clockY+2*CY){int kind=(int)((x-clockX-12*CX)/(3*CX));ClockDialog.show((MainActivity)getContext(),kind);performClick();}}
             else if(action==MotionEvent.ACTION_CANCEL)clockGesture=false;
@@ -1300,14 +1379,15 @@ final class BinderView extends View {
         }
         if(writingInk) {
             if(action==MotionEvent.ACTION_MOVE || action==MotionEvent.ACTION_UP) {
-                for(int i=0;i<event.getHistorySize();i++)inkPoint(event.getHistoricalX(i)*W/getWidth(),event.getHistoricalY(i)*H/getHeight());
-                inkPoint(x,y);
+                for(int i=0;i<event.getHistorySize();i++)inkPoint(event.getHistoricalX(i)*W/getWidth()+(writingSide==0?leftPageOffset:0),event.getHistoricalY(i)*H/getHeight());
+                inkPoint(x+(writingSide==0?leftPageOffset:0),y);
                 if(action==MotionEvent.ACTION_UP){if(currentInk!=null){pageInk.add(currentInk);currentInk=null;}writingInk=false;eraserPositionValid=false;persistPageInk();}
             } else if(action==MotionEvent.ACTION_CANCEL){currentInk=null;writingInk=false;eraserPositionValid=false;if(drawingTool==3)persistPageInk();invalidate();}
             return true;
         }
         if(edgeSwipe && action==MotionEvent.ACTION_MOVE && settleAnimator==null){
             float dx=x-downX;
+            if(!turning && selectedTab>=0 && ((dx<0 && spreadIndex<4)||(dx>0 && spreadIndex>0)))return true;
             if(!turning && Math.abs(dx)>4 && Math.abs(dx)>Math.abs(y-downY)){
                 int target=dx<0?selectedTab+1:selectedTab;
                 if(target>=0 && target<tabLabels.size()){
@@ -1320,6 +1400,7 @@ final class BinderView extends View {
         }
         if(edgeSwipe && (action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL)){
             edgeSwipe=false;
+            if(!turning && action==MotionEvent.ACTION_UP && selectedTab>=0 && Math.abs(x-downX)>=4*CX && Math.abs(x-downX)>Math.abs(y-downY)*1.2f && ((x<downX && spreadIndex<4)||(x>downX && spreadIndex>0))){changeSpread(spreadIndex+(x<downX?1:-1));return true;}
             if(turning){if(settleAnimator==null)settleTurn(action==MotionEvent.ACTION_UP && startLocalX-pointerLocalX>=4*CX);return true;}
         }
         if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){
@@ -1334,17 +1415,20 @@ final class BinderView extends View {
         if(gestureTab>=0 && hitTab(x,y)==gestureTab){beginTurn(gestureTab,downX,downY);settleTurn(true);performClick();return true;}
         gestureTab=-1;
         if(x>=PAPER_RIGHT && addTabBounds!=null&&addTabBounds.contains(x,y)&&tabLabels.size()<INITIAL_TABS.length+3){
-            tabLabels.add("Tab "+(++customTabSequence));saveState();invalidate();performClick();return true;
+            tabLabels.add("Tab "+(++customTabSequence));customTabIds.add(java.util.UUID.randomUUID().toString());saveState();invalidate();performClick();return true;
         }
         // Delete controls have priority over the tab they sit on.
         if(hitsDelete(x,y)) {
             deleteTab(hitTab(x,y));performClick();return true;
         }
+        if(selectedTab>=0 && y>=521 && y<=541){if(x>=650 && x<=674){changeSpread(spreadIndex-1);performClick();return true;}if(x>=730 && x<=754){changeSpread(spreadIndex+1);performClick();return true;}}
+        // A tap chooses which of the two sheets receives inserted objects.
+        if(selectedTab>=0 && y>=GY && y<=GY+45*CY && ((x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX))){activatePage(x<480?0:1);invalidate();}
         float paletteX=TOOL_X+7*TOOL_SIZE+CX;
-        if(selectedTab<0 && toolsOpen && x>=paletteX && x<=paletteX+TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
+        if(toolsOpen && x>=paletteX && x<=paletteX+TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             ((MainActivity)getContext()).showInkColorPicker();performClick();return true;
         }
-        if(selectedTab<0 && x>=TOOL_X && x<TOOL_X+(toolsOpen?7:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
+        if(x>=TOOL_X && x<TOOL_X+(toolsOpen?7:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             int item=(int)((x-TOOL_X)/TOOL_SIZE);
             if(item==0){toolsOpen=!toolsOpen;if(!toolsOpen && insertPanelOpen)setInsertPanelOpen(false);((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen);}else if(item==5)rulerVisible=!rulerVisible;else if(item==6)showInsertMenu();else drawingTool=item-1;
             String[] labels={toolsOpen?"Alat tulis dibuka":"Alat tulis ditutup","Pensil dipilih","Pulpen dipilih","Marker dipilih","Penghapus dipilih",rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan","Sisipkan objek"};

@@ -35,9 +35,11 @@ public final class MainActivity extends Activity {
     private final Button[] settingsPanelButtons=new Button[5];
     private final Button[] insertPanelButtons=new Button[7];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
+    private String pendingMediaPage;
     private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        if(state!=null)pendingMediaPage=state.getString("pendingMediaPage");
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -147,7 +149,9 @@ public final class MainActivity extends Activity {
         if(inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
         super.onPause();
     }
+    @Override protected void onSaveInstanceState(Bundle out){out.putString("pendingMediaPage",pendingMediaPage);super.onSaveInstanceState(out);}
     void pickPageMedia(boolean pdf) {
+        pendingMediaPage=binder.currentPageToken();
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                 .setType(pdf?"application/pdf":"image/*");
         try {startActivityForResult(intent,pdf?PICK_PDF:PICK_IMAGE);}
@@ -159,6 +163,8 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode,resultCode,data);
         if((requestCode!=PICK_IMAGE && requestCode!=PICK_PDF)||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         final boolean pdf=requestCode==PICK_PDF;
+        final String sourcePage=pendingMediaPage;pendingMediaPage=null;
+        if(sourcePage==null){Toast.makeText(this,"Tujuan impor tidak tersedia; pilih berkas lagi.",Toast.LENGTH_LONG).show();return;}
         android.net.Uri uri=data.getData();
         Toast.makeText(this,"Menyiapkan berkas secara lokal…",Toast.LENGTH_SHORT).show();
         mediaExecutor.execute(()->{
@@ -168,17 +174,17 @@ public final class MainActivity extends Activity {
                 if(pdf) {
                     int count=PageMediaImporter.pageCount(source);
                     java.io.File file=source;source=null;
-                    runOnUiThread(()->{if(isFinishing()||isDestroyed()){file.delete();return;}choosePdfPage(file,count);});
+                    runOnUiThread(()->{if(isFinishing()||isDestroyed()){file.delete();return;}choosePdfPage(file,count,sourcePage);});
                 } else {
                     String filename=PageMediaImporter.image(getApplicationContext(),source);
-                    runOnUiThread(()->finishImport(PageObjectStore.IMAGE,filename));
+                    runOnUiThread(()->finishImport(PageObjectStore.IMAGE,filename,sourcePage));
                 }
             } catch(Exception | OutOfMemoryError e) {
                 runOnUiThread(()->showImportError());
             } finally {if(source!=null)source.delete();}
         });
     }
-    private void choosePdfPage(java.io.File file,int count) {
+    private void choosePdfPage(java.io.File file,int count,String sourcePage) {
         android.widget.NumberPicker picker=new android.widget.NumberPicker(this);
         picker.setMinValue(1);picker.setMaxValue(count);picker.setValue(1);
         picker.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -188,15 +194,16 @@ public final class MainActivity extends Activity {
                     started[0]=true;int page=picker.getValue()-1;
                     Toast.makeText(this,"Menyiapkan halaman PDF secara lokal…",Toast.LENGTH_SHORT).show();
                     mediaExecutor.execute(()->{
-                        try {String filename=PageMediaImporter.pdfPage(getApplicationContext(),file,page);runOnUiThread(()->finishImport(PageObjectStore.PDF,filename));}
+                        try {String filename=PageMediaImporter.pdfPage(getApplicationContext(),file,page);runOnUiThread(()->finishImport(PageObjectStore.PDF,filename,sourcePage));}
                         catch(Exception | OutOfMemoryError e){runOnUiThread(this::showImportError);}
                         finally {file.delete();}
                     });
                 }).create();
         dialog.setOnDismissListener(d->{if(!started[0])file.delete();});dialog.show();
     }
-    private void finishImport(int type,String filename) {
+    private void finishImport(int type,String filename,String sourcePage) {
         if(isFinishing()||isDestroyed()){new java.io.File(getFilesDir(),filename).delete();return;}
+        if(!sourcePage.equals(binder.currentPageToken())){new java.io.File(getFilesDir(),filename).delete();Toast.makeText(this,"Halaman berubah; impor dibatalkan agar tidak masuk ke halaman yang salah.",Toast.LENGTH_LONG).show();return;}
         binder.insertImportedMedia(type,filename);
     }
     private void showImportError(){if(!isFinishing()&&!isDestroyed())Toast.makeText(this,"Berkas tidak dapat diproses. Pastikan format didukung dan ukurannya paling banyak 25 MB.",Toast.LENGTH_LONG).show();}

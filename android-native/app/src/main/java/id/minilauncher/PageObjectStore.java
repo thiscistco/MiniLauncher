@@ -18,9 +18,11 @@ final class PageObjectStore {
         PageObject(int type,int rows,int columns,int slot,String text) {this.type=type;this.rows=rows;this.columns=columns;this.slot=slot;this.text=text;}
     }
     private final SharedPreferences preferences;
-    PageObjectStore(SharedPreferences preferences){this.preferences=preferences;}
+    private final String key;
+    PageObjectStore(SharedPreferences preferences){this(preferences,KEY);}
+    PageObjectStore(SharedPreferences preferences,String key){this.preferences=preferences;this.key=key;}
     List<PageObject> load() throws JSONException {
-        List<PageObject> result=new ArrayList<>();String raw=preferences.getString(KEY,null);
+        List<PageObject> result=new ArrayList<>();String raw=preferences.getString(key,null);
         if(raw==null)return result;
         JSONObject root=new JSONObject(raw);if(root.getInt("version")!=1)throw new JSONException("Unsupported object version");
         JSONArray items=root.getJSONArray("objects");if(items.length()>MAX_OBJECTS)throw new JSONException("Too many objects");
@@ -39,7 +41,7 @@ final class PageObjectStore {
         try {
             JSONArray items=new JSONArray();
             for(PageObject o:objects)items.put(new JSONObject().put("type",o.type).put("slot",o.slot).put("rows",o.rows).put("columns",o.columns).put("text",o.text));
-            return preferences.edit().putString(KEY,new JSONObject().put("version",1).put("objects",items).toString()).commit();
+            return preferences.edit().putString(key,new JSONObject().put("version",1).put("objects",items).toString()).commit();
         } catch(JSONException e){return false;}
     }
 }

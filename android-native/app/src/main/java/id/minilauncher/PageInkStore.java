@@ -23,10 +23,12 @@ final class PageInkStore {
         private static int defaultColor(int tool){return tool==2?0xffe9b53d:tool==0?0xff515151:0xff1b1b1b;}
     }
     private final SharedPreferences prefs;
-    PageInkStore(SharedPreferences prefs){this.prefs=prefs;}
+    private final String key;
+    PageInkStore(SharedPreferences prefs){this(prefs,KEY);}
+    PageInkStore(SharedPreferences prefs,String key){this.prefs=prefs;this.key=key;}
     List<Stroke> load() throws JSONException {
         List<Stroke> result=new ArrayList<>();
-        String value=prefs.getString(KEY,null);if(value==null)return result;
+        String value=prefs.getString(key,null);if(value==null)return result;
         JSONObject root=new JSONObject(value);
         int version=root.getInt("version");
         if(version!=1 && version!=2)throw new JSONException("Unsupported ink version");
@@ -59,7 +61,7 @@ final class PageInkStore {
                 for(Point p:s.points)points.put(new JSONArray().put(p.x).put(p.y));
                 array.put(new JSONObject().put("tool",s.tool).put("color",s.color).put("points",points));
             }
-            return prefs.edit().putString(KEY,new JSONObject().put("version",2).put("strokes",array).toString()).commit();
+            return prefs.edit().putString(key,new JSONObject().put("version",2).put("strokes",array).toString()).commit();
         } catch(JSONException e){return false;}
     }
 }
