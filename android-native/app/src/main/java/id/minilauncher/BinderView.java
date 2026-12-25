@@ -73,7 +73,7 @@ final class BinderView extends View {
     private boolean pageObjectsLoaded=true;
     private List<PageInkStore.Stroke> pageInk=new ArrayList<>();
     private PageInkStore.Stroke currentInk;
-    private boolean pageInkLoaded=true, toolsOpen, writingInk;
+    private boolean pageInkLoaded=true, toolsOpen, writingInk, inkSaveFailed;
     private boolean settingsPanelOpen,settingsPanelGesture,insertPanelOpen,insertPanelGesture;
     private boolean launcherDefault,notificationAccess;
     static final float SETTINGS_X=RIGHT_GRID+CX, SETTINGS_Y=GY+3*CY;
@@ -134,7 +134,7 @@ final class BinderView extends View {
         catch(org.json.JSONException | ClassCastException e) {pageObjectsLoaded=false;}
         try {pageInk.addAll(pageInkStore.load());}
         catch(org.json.JSONException | ClassCastException e) {pageInkLoaded=false;}
-        loadSpread();saveState();
+        loadSpread();if(!saved.customTabs.isEmpty())saveState();
         setContentDescription("Pratinjau native binder dalam pengembangan");
         setLayerType(View.LAYER_TYPE_SOFTWARE, null);
     }
@@ -185,7 +185,7 @@ final class BinderView extends View {
         pageInkLoaded=spreadInkReadable[side];pageObjectsLoaded=spreadObjectReadable[side];
     }
     private void changeSpread(int index){
-        if(selectedTab<0 || index<0 || index>4 || writingInk)return;
+        if(selectedTab<0 || index<0 || index>4 || writingInk || !retryPendingInk())return;
         if(insertPanelOpen)setInsertPanelOpen(false);spreadIndex=index;loadSpread();invalidate();
         announceForAccessibility("Halaman "+(index*2+1)+" dan "+(index*2+2));
     }
@@ -465,6 +465,7 @@ final class BinderView extends View {
         });
     }
     private void deleteTab(int index) {
+        if(!retryPendingInk())return;
         if(index<INITIAL_TABS.length||index>=tabLabels.size())return;
         new AlertDialog.Builder(getContext()).setMessage("Hapus tab \""+tabLabels.get(index)+"\"?")
                 .setNegativeButton("Batal",null).setPositiveButton("Hapus",(dialog,which)->{
@@ -1100,7 +1101,12 @@ final class BinderView extends View {
     }
     private boolean pageArea(float x,float y) {return x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX && y>=GY && y<=GY+45*CY;}
     private void persistPageInk(){
-        if(!pageInkLoaded||!pageInkStore.save(pageInk))android.widget.Toast.makeText(getContext(),"Gagal menyimpan goresan. Jangan tutup aplikasi.",android.widget.Toast.LENGTH_LONG).show();
+        inkSaveFailed=!pageInkLoaded||!pageInkStore.save(pageInk);
+        if(inkSaveFailed)android.widget.Toast.makeText(getContext(),"Gagal menyimpan goresan. Jangan tutup aplikasi.",android.widget.Toast.LENGTH_LONG).show();
+    }
+    private boolean retryPendingInk(){
+        if(inkSaveFailed)persistPageInk();
+        return !inkSaveFailed;
     }
     private void eraseAt(float x,float y) {
         List<PageInkStore.Stroke> remaining=InkEraser.erase(pageInk,x,y,4f);
@@ -1140,15 +1146,29 @@ final class BinderView extends View {
         canvas.restore();
     }
     private Bitmap snapshot(int tab,int mode) {
-        int saved=selectedTab,oldMode=tabDrawingMode;selectedTab=tab;tabDrawingMode=mode;
-        Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
-        drawScene(new Canvas(image),false);selectedTab=saved;tabDrawingMode=oldMode;return image;
+        int saved=selectedTab,oldMode=tabDrawingMode,oldSpread=spreadIndex,oldSide=editingSide,oldLoaded=loadedTab;
+        List<List<PageInkStore.Stroke>> oldInk=new ArrayList<>(spreadInk);
+        List<List<PageObjectStore.PageObject>> oldObjects=new ArrayList<>(spreadObjects);
+        PageInkStore[] inkStores=spreadInkStores.clone();PageObjectStore[] objectStores=spreadObjectStores.clone();
+        boolean[] inkReadable=spreadInkReadable.clone(),objectReadable=spreadObjectReadable.clone();
+        selectedTab=tab;tabDrawingMode=mode;
+        if(tab!=oldLoaded){spreadIndex=0;editingSide=1;loadSpread();}
+        try {
+            Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
+            drawScene(new Canvas(image),false);return image;
+        } finally {
+            selectedTab=saved;tabDrawingMode=oldMode;spreadIndex=oldSpread;loadedTab=oldLoaded;
+            spreadInk.clear();spreadInk.addAll(oldInk);spreadObjects.clear();spreadObjects.addAll(oldObjects);
+            for(int side=0;side<2;side++){spreadInkStores[side]=inkStores[side];spreadObjectStores[side]=objectStores[side];spreadInkReadable[side]=inkReadable[side];spreadObjectReadable[side]=objectReadable[side];}
+            activatePage(oldSide);
+        }
     }
     private void disposeScenes() {
         if(fromScene!=null){fromScene.recycle();fromScene=null;}
         if(toScene!=null){toScene.recycle();toScene=null;}
     }
     private void beginTurn(int index,float x,float y) {
+        if(!retryPendingInk())return;
         if(turning || index<0 || index>=tabLabels.size())return;
         if(settingsPanelOpen)setSettingsPanelOpen(false);
         if(insertPanelOpen)setInsertPanelOpen(false);
@@ -1286,6 +1306,7 @@ final class BinderView extends View {
             }
             boolean leftPage=selectedTab>=0 && x>=GX && x<=GX+36*CX && y>=GY && y<=GY+45*CY;
             if((pageArea(x,y)||leftPage) && (event.getToolType(0)==MotionEvent.TOOL_TYPE_STYLUS || event.getToolType(0)==MotionEvent.TOOL_TYPE_ERASER)) {
+                if((leftPage?0:1)!=editingSide && !retryPendingInk())return true;
                 activatePage(leftPage?0:1);writingSide=editingSide;
                 if(!pageInkLoaded){android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return true;}
                 if(leftPage)x+=leftPageOffset;
@@ -1423,7 +1444,7 @@ final class BinderView extends View {
         }
         if(selectedTab>=0 && y>=521 && y<=541){if(x>=650 && x<=674){changeSpread(spreadIndex-1);performClick();return true;}if(x>=730 && x<=754){changeSpread(spreadIndex+1);performClick();return true;}}
         // A tap chooses which of the two sheets receives inserted objects.
-        if(selectedTab>=0 && y>=GY && y<=GY+45*CY && ((x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX))){activatePage(x<480?0:1);invalidate();}
+        if(selectedTab>=0 && y>=GY && y<=GY+45*CY && ((x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX))){if((x<480?0:1)==editingSide || retryPendingInk()){activatePage(x<480?0:1);invalidate();}}
         float paletteX=TOOL_X+7*TOOL_SIZE+CX;
         if(toolsOpen && x>=paletteX && x<=paletteX+TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             ((MainActivity)getContext()).showInkColorPicker();performClick();return true;

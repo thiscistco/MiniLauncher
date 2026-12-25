@@ -69,4 +69,18 @@ public final class BinderStateStoreTest {
         } finally {prefs.edit().clear().commit();}
     }
 
+    @Test public void customIdsSurviveRenameAndDeletionOfAnotherTab() {
+        Context context=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        SharedPreferences prefs=context.getSharedPreferences("binder_stable_ids_test",Context.MODE_PRIVATE);
+        prefs.edit().clear().commit();
+        try {
+            BinderStateStore store=new BinderStateStore(prefs);
+            String first=java.util.UUID.randomUUID().toString(),second=java.util.UUID.randomUUID().toString();
+            store.save(Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal","Pertama","Kedua"),Arrays.asList(first,second),5,6,2);
+            assertEquals(Arrays.asList(first,second),store.load(5).customIds);
+            store.save(Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal","Ganti nama"),Arrays.asList(second),5,5,2);
+            assertEquals(Arrays.asList(second),store.load(5).customIds);
+        } finally {prefs.edit().clear().commit();}
+    }
+
 }
