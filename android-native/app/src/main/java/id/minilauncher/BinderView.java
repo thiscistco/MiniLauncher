@@ -143,6 +143,7 @@ final class BinderView extends View {
     }
 
     boolean isHomePage() { return selectedTab<0; }
+    boolean isAttendancePage() { return !bookClosed && !turning && selectedTab==0 && spreadIndex==0; }
     void refreshFont(){fontSelection=LauncherFonts.selected(getContext());hand=LauncherFonts.load(getContext());invalidate();}
     boolean isSettingsPanelOpen(){return settingsPanelOpen;}
     void setSettingsSwitchStates(boolean home,boolean notifications){
@@ -167,7 +168,7 @@ final class BinderView extends View {
         try {int n=getContext().getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE).getInt("spreads:"+tabId(tab),5);return n>=5&&n<=500?n:-1;}
         catch(ClassCastException e){return -1;}
     }
-    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&count>=5&&count<500&&spreadIndex==count-1);}
+    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&count>=5&&count<500&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());}
     void addTwoPages(){
         int count=tabSpreadCount(selectedTab);
         if(turning||bookClosed||count<5||count>=500||spreadIndex!=count-1||!retryPendingInk())return;
@@ -1240,6 +1241,7 @@ final class BinderView extends View {
         ((MainActivity)getContext()).setInkColorButtonVisible(false);
         ((MainActivity)getContext()).setCalculatorControlsVisible(false);
         ((MainActivity)getContext()).setAddPageButtonVisible(false);
+        ((MainActivity)getContext()).setAttendanceButtonVisible(false);
         spreadTurning=false;
         turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
         turnDestination=turnPlan.destination;
@@ -1261,6 +1263,7 @@ final class BinderView extends View {
         ((MainActivity)getContext()).setInkColorButtonVisible(false);
         ((MainActivity)getContext()).setCalculatorControlsVisible(false);
         ((MainActivity)getContext()).setAddPageButtonVisible(false);
+        ((MainActivity)getContext()).setAttendanceButtonVisible(false);
         spreadTurning=true;turnSpreadDestination=destination;
         turnSide=destination>spreadIndex?1:-1;
         startLocalX=turnSide==1?PAPER_RIGHT-480:480-PAPER_LEFT;

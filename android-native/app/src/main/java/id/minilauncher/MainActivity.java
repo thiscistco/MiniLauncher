@@ -30,18 +30,21 @@ public final class MainActivity extends Activity {
     private BinderView binder;
     private EditText search;
     private Button settingsButton;
-    private Button inkColorButton,calculatorDock,calculatorMinimized,addPageButton,geometryToggle;
+    private Button inkColorButton,calculatorDock,calculatorMinimized,addPageButton,geometryToggle,attendanceButton;
     private CalculatorWindow calculatorWindow;
     private boolean calculatorOpen,calculatorIsMinimized,calculatorControlsVisible=true;
     private android.widget.PopupWindow inkPalettePopup;
     private final Button[] settingsPanelButtons=new Button[5];
     private final Button[] insertPanelButtons=new Button[7];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
+    static final int ATTENDANCE_BACKUP_OUT=711, ATTENDANCE_BACKUP_IN=712, ATTENDANCE_CSV_IN=713, ATTENDANCE_CSV_OUT=714, ATTENDANCE_XLSX_IN=715, ATTENDANCE_XLSX_OUT=716;
+    private int pendingAttendanceAction;
+    private String pendingAttendanceClass,pendingAttendancePeriod;
     private String pendingMediaPage;
     private final java.util.concurrent.ExecutorService mediaExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        if(state!=null)pendingMediaPage=state.getString("pendingMediaPage");
+        if(state!=null){pendingMediaPage=state.getString("pendingMediaPage");pendingAttendanceAction=state.getInt("attendanceAction",0);pendingAttendanceClass=state.getString("attendanceClass");pendingAttendancePeriod=state.getString("attendancePeriod");}
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
                 WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
@@ -120,6 +123,7 @@ public final class MainActivity extends Activity {
         addPageButton.setContentDescription("Tambah dua halaman");addPageButton.setOnClickListener(v->binder.addTwoPages());addPageButton.setVisibility(View.INVISIBLE);root.addView(addPageButton,new FrameLayout.LayoutParams(1,1));
         geometryToggle=new Button(this);geometryToggle.setPadding(0,0,0,0);geometryToggle.setMinWidth(0);geometryToggle.setMinimumWidth(0);geometryToggle.setMinHeight(0);geometryToggle.setMinimumHeight(0);geometryToggle.setBackgroundColor(Color.TRANSPARENT);
         geometryToggle.setContentDescription("Buka alat geometri");geometryToggle.setOnClickListener(v->{binder.toggleGeometryToolbar();geometryToggle.setContentDescription(binder.isGeometryExpanded()?"Tutup alat geometri":"Buka alat geometri");positionGeometryToggle();});root.addView(geometryToggle,new FrameLayout.LayoutParams(1,1));
+        attendanceButton=new Button(this);attendanceButton.setText("Buka absen");attendanceButton.setAllCaps(false);attendanceButton.setPadding(0,0,0,0);attendanceButton.setMinWidth(0);attendanceButton.setMinimumWidth(0);attendanceButton.setMinHeight(0);attendanceButton.setMinimumHeight(0);attendanceButton.setTextColor(Color.rgb(27,27,27));attendanceButton.setBackground(calcBorder.getConstantState().newDrawable().mutate());attendanceButton.setContentDescription("Buka buku absen");attendanceButton.setOnClickListener(v->AttendanceDialog.show(this));root.addView(attendanceButton,new FrameLayout.LayoutParams(1,1));setAttendanceButtonVisible(binder.isAttendancePage());
         setInkColorButtonVisible(false);setCalculatorControlsVisible(true);
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->{positionSearch();if(calculatorWindow!=null&&!calculatorWindow.isUserPositioned())placeCalculatorInitially();});
@@ -131,6 +135,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
         p.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);p.topMargin=Math.round((BinderView.GEOMETRY_Y+(binder.isGeometryExpanded()?0:44))*sy);geometryToggle.setLayoutParams(p);
     }
+    void setAttendanceButtonVisible(boolean visible) {if(attendanceButton!=null)attendanceButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);}
     void setAddPageButtonVisible(boolean visible) {if(addPageButton!=null)addPageButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);}
     void setCalculatorControlsVisible(boolean visible) {
         calculatorControlsVisible=visible;
@@ -191,7 +196,7 @@ public final class MainActivity extends Activity {
         if(inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
         super.onPause();
     }
-    @Override protected void onSaveInstanceState(Bundle out){out.putString("pendingMediaPage",pendingMediaPage);super.onSaveInstanceState(out);}
+    @Override protected void onSaveInstanceState(Bundle out){out.putString("pendingMediaPage",pendingMediaPage);out.putInt("attendanceAction",pendingAttendanceAction);out.putString("attendanceClass",pendingAttendanceClass);out.putString("attendancePeriod",pendingAttendancePeriod);super.onSaveInstanceState(out);}
     void pickPageMedia(boolean pdf) {
         pendingMediaPage=binder.currentPageToken();
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -201,8 +206,35 @@ public final class MainActivity extends Activity {
             Toast.makeText(this,"Pemilih berkas tidak tersedia pada perangkat ini.",Toast.LENGTH_LONG).show();
         }
     }
+    boolean pickAttendanceFile(int operation,String classId,String periodId){
+        boolean write=operation==ATTENDANCE_BACKUP_OUT||operation==ATTENDANCE_CSV_OUT||operation==ATTENDANCE_XLSX_OUT;boolean csv=operation==ATTENDANCE_CSV_IN||operation==ATTENDANCE_CSV_OUT;boolean xlsx=operation==ATTENDANCE_XLSX_IN||operation==ATTENDANCE_XLSX_OUT;
+        Intent intent=new Intent(write?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(csv?"text/csv":xlsx?"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":"application/json");
+        if(write)intent.putExtra(Intent.EXTRA_TITLE,csv?"absen.csv":xlsx?"absen.xlsx":"cadangan-absen.json");
+        pendingAttendanceAction=operation;pendingAttendanceClass=classId;pendingAttendancePeriod=periodId;
+        try{startActivityForResult(intent,operation);return true;}catch(ActivityNotFoundException|SecurityException e){pendingAttendanceAction=0;pendingAttendanceClass=null;pendingAttendancePeriod=null;Toast.makeText(this,"Pemilih berkas tidak tersedia.",Toast.LENGTH_LONG).show();return false;}
+    }
+    private static byte[] readAttendanceBytes(java.io.InputStream input,int limit) throws java.io.IOException {
+        if(input==null)throw new java.io.IOException("Tidak dapat membuka berkas.");java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buffer=new byte[8192];int n,total=0;while((n=input.read(buffer))!=-1){total+=n;if(total>limit)throw new java.io.IOException("Berkas terlalu besar.");out.write(buffer,0,n);}return out.toByteArray();
+    }
+    private static String decodeAttendanceText(byte[] bytes) throws java.io.IOException {try{return java.nio.charset.StandardCharsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT).onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT).decode(java.nio.ByteBuffer.wrap(bytes)).toString();}catch(java.nio.charset.CharacterCodingException e){throw new java.io.IOException("Berkas harus menggunakan UTF-8.");}
+    }
+    private void attendanceFileResult(int operation,int resultCode,Intent result){
+        final String classId=pendingAttendanceClass,periodId=pendingAttendancePeriod;boolean matches=pendingAttendanceAction==operation;pendingAttendanceAction=0;pendingAttendanceClass=null;pendingAttendancePeriod=null;
+        if(resultCode!=RESULT_OK)return;if(!matches||result==null||result.getData()==null){Toast.makeText(this,"Tujuan berkas tidak tersedia; ulangi pilihan.",Toast.LENGTH_LONG).show();return;}
+        final android.net.Uri uri=result.getData();final boolean write=operation==ATTENDANCE_BACKUP_OUT||operation==ATTENDANCE_CSV_OUT||operation==ATTENDANCE_XLSX_OUT;
+        AlertDialog progress=new AlertDialog.Builder(this).setMessage("Memproses berkas absen…").setCancelable(false).create();progress.show();
+        mediaExecutor.execute(()->{Object parsed=null;String error=null;try{
+            if(write){AttendanceStore store=new AttendanceStore(getSharedPreferences("attendance_v1",MODE_PRIVATE));if(!store.readable())throw new org.json.JSONException("Data absen tidak terbaca.");org.json.JSONObject snapshot=store.snapshot();byte[] bytes;if(operation==ATTENDANCE_XLSX_OUT)bytes=AttendanceXlsx.export(snapshot,classId,periodId);else{String content=operation==ATTENDANCE_BACKUP_OUT?AttendanceFiles.backup(snapshot):AttendanceFiles.csv(snapshot,classId,periodId);bytes=content.getBytes(java.nio.charset.StandardCharsets.UTF_8);}if(operation==ATTENDANCE_BACKUP_OUT&&bytes.length>5*1024*1024)throw new java.io.IOException("Cadangan melebihi batas 5 MB; tidak dapat dibuat.");try(java.io.OutputStream stream=getContentResolver().openOutputStream(uri,"wt")){if(stream==null)throw new java.io.IOException("Tidak dapat membuka tujuan.");stream.write(bytes);stream.flush();}}
+            else{byte[] input;try(java.io.InputStream stream=getContentResolver().openInputStream(uri)){input=readAttendanceBytes(stream,operation==ATTENDANCE_CSV_IN?200000:5*1024*1024);}if(operation==ATTENDANCE_XLSX_IN)parsed=AttendanceXlsx.parseStudents(input);else{String content=decodeAttendanceText(input);parsed=operation==ATTENDANCE_CSV_IN?AttendanceFiles.parseStudents(content):AttendanceFiles.parseBackup(content);}}
+        }catch(Exception e){error=e.getMessage()==null?"Berkas tidak dapat diproses.":e.getMessage();}
+        final Object value=parsed;final String failure=error;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;progress.dismiss();if(failure!=null){Toast.makeText(this,"Gagal: "+failure+(write?" Berkas tujuan mungkin tidak lengkap.":""),Toast.LENGTH_LONG).show();return;}if(write){if(operation==ATTENDANCE_CSV_OUT||operation==ATTENDANCE_XLSX_OUT){final String mime=operation==ATTENDANCE_CSV_OUT?"text/csv":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";new AlertDialog.Builder(this).setTitle("Spreadsheet disimpan").setMessage("Berkas berisi NISN dan kehadiran. Bagikan hanya kepada penerima yang berwenang.").setNegativeButton("Tutup",null).setPositiveButton("Bagikan",(d,w)->{try{Intent send=new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM,uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);android.content.ClipData clip=android.content.ClipData.newRawUri("Daftar hadir",uri);send.setClipData(clip);Intent chooser=Intent.createChooser(send,"Bagikan daftar hadir");chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);chooser.setClipData(clip);startActivity(chooser);}catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,"Tidak dapat berbagi. Gunakan pengelola berkas.",Toast.LENGTH_LONG).show();}}).show();}else Toast.makeText(this,"Berkas absen disimpan.",Toast.LENGTH_LONG).show();return;}
+            if(operation==ATTENDANCE_BACKUP_IN){org.json.JSONObject restored=(org.json.JSONObject)value;new AlertDialog.Builder(this).setTitle("Pulihkan cadangan?").setMessage("Semua kelas dan kehadiran absen pada perangkat ini akan diganti. Pastikan cadangan terkini sudah disimpan.").setNegativeButton("Batal",null).setPositiveButton("Pulihkan",(d,w)->{try{AttendanceStore store=new AttendanceStore(getSharedPreferences("attendance_v1",MODE_PRIVATE));if(!store.restore(restored)){Toast.makeText(this,"Penyimpanan gagal; status data tidak pasti.",Toast.LENGTH_LONG).show();return;}Toast.makeText(this,"Cadangan dipulihkan. Buka kembali absen.",Toast.LENGTH_LONG).show();}catch(org.json.JSONException e){Toast.makeText(this,"Cadangan tidak valid.",Toast.LENGTH_LONG).show();}}).show();}
+            else{ @SuppressWarnings("unchecked") java.util.List<String[]> students=(java.util.List<String[]>)value;new AlertDialog.Builder(this).setTitle("Impor "+students.size()+" siswa?").setMessage("Siswa akan ditambahkan pada kelas tujuan, tidak mengganti siswa yang ada. Maksimal 36 siswa. Periksa NISN: nol awal yang sudah hilang dari spreadsheet tidak dapat dipulihkan.").setNegativeButton("Batal",null).setPositiveButton("Impor",(d,w)->{try{AttendanceStore store=new AttendanceStore(getSharedPreferences("attendance_v1",MODE_PRIVATE));if(!store.change(next->AttendanceFiles.appendStudents(next,classId,students))){Toast.makeText(this,"Penyimpanan gagal atau data tidak terbaca.",Toast.LENGTH_LONG).show();return;}Toast.makeText(this,"Daftar siswa diimpor. Buka kembali absen.",Toast.LENGTH_LONG).show();}catch(org.json.JSONException e){Toast.makeText(this,e.getMessage()==null?"Impor tidak valid.":e.getMessage(),Toast.LENGTH_LONG).show();}}).show();}
+        });});
+    }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode>=ATTENDANCE_BACKUP_OUT && requestCode<=ATTENDANCE_XLSX_OUT){attendanceFileResult(requestCode,resultCode,data);return;}
         if((requestCode!=PICK_IMAGE && requestCode!=PICK_PDF)||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         final boolean pdf=requestCode==PICK_PDF;
         final String sourcePage=pendingMediaPage;pendingMediaPage=null;
@@ -388,6 +420,7 @@ public final class MainActivity extends Activity {
         colorButton.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);
         colorButton.topMargin=Math.round((BinderView.GEOMETRY_Y+3*22f)*sy);inkColorButton.setLayoutParams(colorButton);
         positionGeometryToggle();
+        FrameLayout.LayoutParams attendance=new FrameLayout.LayoutParams(Math.round(95*sx),Math.round(25*sy));attendance.leftMargin=Math.round((84f+2*10.2f)*sx);attendance.topMargin=Math.round((97.2f+1*9.5f)*sy);attendanceButton.setTextSize(TypedValue.COMPLEX_UNIT_PX,11f*sy);attendanceButton.setLayoutParams(attendance);
         FrameLayout.LayoutParams calculator=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
         calculator.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);calculator.topMargin=Math.round((BinderView.GEOMETRY_Y+4*22f)*sy);
         calculatorDock.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);calculatorDock.setLayoutParams(calculator);

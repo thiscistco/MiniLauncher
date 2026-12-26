@@ -1,0 +1,23 @@
+package id.minilauncher;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/** Immutable print snapshot: both pages repeat identities and split meeting numbers. */
+final class AttendancePrintPlan {
+    static final class Student {final String number,nisn,name,sex;final List<String> marks;Student(String number,String nisn,String name,String sex,List<String> marks){this.number=number;this.nisn=nisn;this.name=name;this.sex=sex;this.marks=Collections.unmodifiableList(marks);}}
+    final String className,periodName;final int meetings;final List<Student> students;
+    private AttendancePrintPlan(String c,String p,int m,List<Student> s){className=c;periodName=p;meetings=m;students=Collections.unmodifiableList(s);}
+    static AttendancePrintPlan create(JSONObject source,String classId,String periodId) throws JSONException {
+        JSONObject data=AttendanceData.validate(AttendanceData.copy(source)),c=AttendanceData.classById(data,classId),p=AttendanceData.periodById(data,classId,periodId);int total=p.getInt("meetings");JSONArray people=c.getJSONArray("students");JSONObject marks=p.getJSONObject("marks");List<Student> result=new ArrayList<>();
+        for(int i=0;i<people.length();i++){JSONObject s=people.getJSONObject(i),row=marks.optJSONObject(s.getString("id"));List<String> values=new ArrayList<>();for(int n=1;n<=total;n++)values.add(row==null?"":row.optString(Integer.toString(n),""));result.add(new Student(Integer.toString(i+1),s.getString("nisn"),s.getString("name"),s.getString("sex"),values));}
+        return new AttendancePrintPlan(c.getString("name"),p.getString("name"),total,result);
+    }
+    int first(int page){checkPage(page);return page==0?1:(meetings+1)/2+1;}
+    int last(int page){checkPage(page);return page==0?(meetings+1)/2:meetings;}
+    private static void checkPage(int page){if(page<0||page>1)throw new IllegalArgumentException("Halaman tidak valid.");}
+}
