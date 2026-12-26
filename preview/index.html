@@ -2879,6 +2879,14 @@
       binder.style.setProperty('--thickness-right',`${.22+.4*(1-share)}cqw`);
       requestAnimationFrame(updateSheetPunches);
     }
+    function loadTabObjects(side){
+      try {
+        const raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1)+':objects');
+        const data=raw===null?[]:JSON.parse(raw);
+        if(!Array.isArray(data)||data.length>2||!data.every(o=>o && ['table','graph','image','pdf'].includes(o.type) && (o.type==='table'?Number.isInteger(o.size)&&o.size>=3&&o.size<=5:o.type==='graph'||typeof o.data==='string'&&/^data:(image\/[a-zA-Z0-9.+-]+|application\/pdf);base64,/.test(o.data))))throw Error('invalid');
+        tabObjects[side]=data;tabObjectsValid[side]=true;
+      }catch(_){tabObjects[side]=[];tabObjectsValid[side]=false;alert('Data objek halaman tidak dapat dibaca; perubahan objek dinonaktifkan.');}
+    }
     function loadTabPages(){
       if(!editingTab)return;
       updateBookThickness();
@@ -2887,10 +2895,7 @@
           if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
           tabPageData[side]=data;tabPageValid[side]=true;
         }catch(_){tabPageData[side]=[];tabPageValid[side]=false;alert('Data halaman tidak dapat dibaca. Pengeditan halaman ini dinonaktifkan agar data tidak tertimpa.');}
-        try {const raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1)+':objects');const data=raw===null?[]:JSON.parse(raw);
-          if(!Array.isArray(data)||data.length>2||!data.every(o=>o && ['table','graph','image','pdf'].includes(o.type) && (o.type==='table'?Number.isInteger(o.size)&&o.size>=3&&o.size<=5:o.type==='graph'||typeof o.data==='string'&&/^data:(image\/[a-zA-Z0-9.+-]+|application\/pdf);base64,/.test(o.data))))throw Error('invalid');
-          tabObjects[side]=data;tabObjectsValid[side]=true;
-        }catch(_){tabObjects[side]=[];tabObjectsValid[side]=false;alert('Data objek halaman tidak dapat dibaca; perubahan objek dinonaktifkan.');}
+        loadTabObjects(side);
         drawTabPage(side);drawTabObjects(side);
       }
       document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
@@ -3289,7 +3294,10 @@
     function restoreSpreadGesture(saved){
       spreadIndex=saved.index;tabPageData=saved.ink;tabPageValid=saved.valid;
       tabObjects=saved.objects;tabObjectsValid=saved.objectsValid;
-      for(let side=0;side<2;side++){drawTabPage(side);drawTabObjects(side);}
+      // A media import may have completed for the original page while the
+      // fold was in progress. Reload its committed objects without replacing
+      // any unsaved ink retained in memory.
+      for(let side=0;side<2;side++){if(tabObjectsValid[side])loadTabObjects(side);drawTabPage(side);drawTabObjects(side);}
       document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
       document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
       updateBookThickness();
