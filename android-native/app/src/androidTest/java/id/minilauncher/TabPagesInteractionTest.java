@@ -36,7 +36,7 @@ public final class TabPagesInteractionTest {
             SystemClock.sleep(700);
             for(int spread=0;spread<5;spread++){
                 scenario.onActivity(a->{BinderView v=binder(a);ink(v,140);ink(v,550);});
-                if(spread<4)scenario.onActivity(a->nextSpread(binder(a)));
+                if(spread<4){scenario.onActivity(a->nextSpread(binder(a)));SystemClock.sleep(500);}
             }
             for(int n=1;n<=10;n++)assertEquals("page "+n,1,new PageInkStore(inks,"tab_page_v1:builtin-0:"+n).load().size());
             assertEquals(1,home.load().size());assertEquals(600,home.load().get(0).points.get(0).x,.1f);
@@ -44,4 +44,27 @@ public final class TabPagesInteractionTest {
             for(int n=1;n<=10;n++)assertEquals(1,new PageInkStore(inks,"tab_page_v1:builtin-0:"+n).load().size());
         } finally {state.edit().clear().commit();inks.edit().clear().commit();}
     }
+    @Test public void spreadSwipeAnimatesAndCancelledTurnDoesNotChangePage() throws Exception {
+        Context ctx=ApplicationProvider.getApplicationContext();
+        SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
+        state.edit().clear().commit();
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,0,0);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
+            ViewTestUtils.awaitBinderLayout(scenario);
+            java.lang.reflect.Field turning=BinderView.class.getDeclaredField("turning"),spread=BinderView.class.getDeclaredField("spreadIndex");
+            turning.setAccessible(true);spread.setAccessible(true);
+            scenario.onActivity(a->{try{
+                BinderView v=binder(a);long t=SystemClock.uptimeMillis();
+                event(v,MotionEvent.ACTION_DOWN,MotionEvent.TOOL_TYPE_FINGER,800,60,t);
+                event(v,MotionEvent.ACTION_MOVE,MotionEvent.TOOL_TYPE_FINGER,770,60,t+20);
+                assertTrue(turning.getBoolean(v));assertEquals(0,spread.getInt(v));
+                event(v,MotionEvent.ACTION_CANCEL,MotionEvent.TOOL_TYPE_FINGER,770,60,t+40);
+            }catch(Exception e){throw new AssertionError(e);}});
+            SystemClock.sleep(500);
+            scenario.onActivity(a->{try{assertFalse(turning.getBoolean(binder(a)));assertEquals(0,spread.getInt(binder(a)));nextSpread(binder(a));}catch(Exception e){throw new AssertionError(e);}});
+            SystemClock.sleep(500);
+            scenario.onActivity(a->{try{assertFalse(turning.getBoolean(binder(a)));assertEquals(1,spread.getInt(binder(a)));}catch(Exception e){throw new AssertionError(e);}});
+        } finally {state.edit().clear().commit();}
+    }
+
 }

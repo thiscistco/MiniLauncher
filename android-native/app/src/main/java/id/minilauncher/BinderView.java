@@ -42,6 +42,7 @@ final class BinderView extends View {
     private static final float CX = 10.2f, CY = 9.5f, GX = 84f, GY = 97.2f;
     private static final float RIGHT_GRID = 506.1f, HEADER_Y = 70.5f;
     private static final float PAPER_LEFT=49.8f, PAPER_RIGHT=909.3f, PAPER_TOP=49.2f, PAPER_BOTTOM=550.8f;
+    private static final float PAPER_RADIUS=14f;
     private static final float TAB_LEFT=22.4f, TAB_RIGHT=909.3f, TAB_WIDTH=27.4f;
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
     private static final Locale ID = new Locale("id", "ID");
@@ -108,7 +109,8 @@ final class BinderView extends View {
     private ValueAnimator settleAnimator;
     private int gestureTab=-1, turnDestination=-1, turnSide;
     private float startLocalX,startLocalY,pointerLocalX,pointerLocalY,downX,downY;
-    private boolean dragging, turning;
+    private boolean dragging, turning,spreadTurning;
+    private int turnSpreadDestination;
     private final Runnable clockTick=new Runnable() {
         @Override public void run(){invalidate();postDelayed(this,1000);}
     };
@@ -183,11 +185,6 @@ final class BinderView extends View {
         editingSide=side;pageInk=spreadInk.get(side);pageObjects=spreadObjects.get(side);
         pageInkStore=spreadInkStores[side];pageObjectStore=spreadObjectStores[side];
         pageInkLoaded=spreadInkReadable[side];pageObjectsLoaded=spreadObjectReadable[side];
-    }
-    private void changeSpread(int index){
-        if(selectedTab<0 || index<0 || index>4 || writingInk || !retryPendingInk())return;
-        if(insertPanelOpen)setInsertPanelOpen(false);spreadIndex=index;loadSpread();invalidate();
-        announceForAccessibility("Halaman "+(index*2+1)+" dan "+(index*2+2));
     }
     private void drawEditablePages(Canvas c){
         if(loadedTab!=selectedTab)return; // Turn snapshots must never show a different tab's data.
@@ -707,13 +704,13 @@ final class BinderView extends View {
         paint.setStyle(Paint.Style.FILL);paint.setColor(0x30222c24);
         RectF shadow=left?new RectF(outside-depth-1,PAPER_TOP+2,480,PAPER_BOTTOM+depth+3)
                 :new RectF(480,PAPER_TOP+2,outside+depth+1,PAPER_BOTTOM+depth+3);
-        c.drawRoundRect(shadow,14,14,paint);
+        c.drawRoundRect(shadow,PAPER_RADIUS,PAPER_RADIUS,paint);
         for(int layer=6;layer>=1;layer--) {
             float offset=depth*layer/6f;
             paint.setColor((layer&1)==0?0xffadada9:0xffefefed);
             RectF sheet=left?new RectF(outside-offset,PAPER_TOP,480,PAPER_BOTTOM+offset)
                     :new RectF(480,PAPER_TOP,outside+offset,PAPER_BOTTOM+offset);
-            c.drawRoundRect(sheet,14,14,paint);
+            c.drawRoundRect(sheet,PAPER_RADIUS,PAPER_RADIUS,paint);
         }
     }
     private void drawScene(Canvas canvas,boolean showRings) {
@@ -737,7 +734,7 @@ final class BinderView extends View {
         // Punched holes belong to each sheet and remain transparent on a turning face.
         canvas.save();clipPunches(canvas);
         paint.setColor(PAPER);paint.setStyle(Paint.Style.FILL);
-        canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),14,14,paint);
+        canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),PAPER_RADIUS,PAPER_RADIUS,paint);
         // The right edge separates the loose first page from the index tabs;
         // no corresponding paper boundary is drawn across the left tabs.
         line(canvas,PAPER_RIGHT,PAPER_TOP+14,PAPER_RIGHT,PAPER_BOTTOM-14,0xff888888,.8f);
@@ -1168,14 +1165,15 @@ final class BinderView extends View {
         else drawScene(canvas,true);
         canvas.restore();
     }
-    private Bitmap snapshot(int tab,int mode) {
+    private Bitmap snapshot(int tab,int mode) {return snapshot(tab,mode,spreadIndex);}
+    private Bitmap snapshot(int tab,int mode,int targetSpread) {
         int saved=selectedTab,oldMode=tabDrawingMode,oldSpread=spreadIndex,oldSide=editingSide,oldLoaded=loadedTab;
         List<List<PageInkStore.Stroke>> oldInk=new ArrayList<>(spreadInk);
         List<List<PageObjectStore.PageObject>> oldObjects=new ArrayList<>(spreadObjects);
         PageInkStore[] inkStores=spreadInkStores.clone();PageObjectStore[] objectStores=spreadObjectStores.clone();
         boolean[] inkReadable=spreadInkReadable.clone(),objectReadable=spreadObjectReadable.clone();
         selectedTab=tab;tabDrawingMode=mode;
-        if(tab!=oldLoaded){spreadIndex=0;editingSide=1;loadSpread();}
+        if(tab!=oldLoaded || targetSpread!=oldSpread){spreadIndex=targetSpread;editingSide=1;loadSpread();}
         try {
             Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
             drawScene(new Canvas(image),false);return image;
@@ -1196,6 +1194,7 @@ final class BinderView extends View {
         if(settingsPanelOpen)setSettingsPanelOpen(false);
         if(insertPanelOpen)setInsertPanelOpen(false);
         ((MainActivity)getContext()).setInkColorButtonVisible(false);
+        spreadTurning=false;
         turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
         turnDestination=turnPlan.destination;
         turnSide=turnPlan.side;
@@ -1203,7 +1202,25 @@ final class BinderView extends View {
         startLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));
         pointerLocalX=startLocalX;pointerLocalY=startLocalY;
         popupText=null;disposeScenes();
-        fromScene=snapshot(selectedTab,2);toScene=snapshot(turnDestination,2);
+        fromScene=snapshot(selectedTab,2);toScene=snapshot(turnDestination,2,0);
+        turning=true;
+        ((MainActivity)getContext()).setSearchVisible(false);
+        ((MainActivity)getContext()).setSettingsVisible(false);
+        invalidate();
+    }
+    private void beginSpreadTurn(int destination,float y) {
+        if(!retryPendingInk() || turning || selectedTab<0 || destination<0 || destination>4)return;
+        if(settingsPanelOpen)setSettingsPanelOpen(false);
+        if(insertPanelOpen)setInsertPanelOpen(false);
+        ((MainActivity)getContext()).setInkColorButtonVisible(false);
+        spreadTurning=true;turnSpreadDestination=destination;
+        turnSide=destination>spreadIndex?1:-1;
+        startLocalX=turnSide==1?PAPER_RIGHT-480:480-PAPER_LEFT;
+        startLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));
+        pointerLocalX=startLocalX;pointerLocalY=startLocalY;
+        popupText=null;disposeScenes();
+        fromScene=snapshot(selectedTab,0,spreadIndex);
+        toScene=snapshot(selectedTab,0,destination);
         turning=true;
         ((MainActivity)getContext()).setSearchVisible(false);
         ((MainActivity)getContext()).setSettingsVisible(false);
@@ -1240,10 +1257,18 @@ final class BinderView extends View {
     }
     private void drawTurn(Canvas c) {
         // Draw stationary parts at device resolution, not as a scaled screenshot.
-        int savedTab=selectedTab,savedMode=tabDrawingMode;
-        selectedTab=turnPlan.stationarySelection(savedTab);tabDrawingMode=1;
-        drawScene(c,false);
-        selectedTab=savedTab;tabDrawingMode=savedMode;
+        if(spreadTurning){
+            paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);
+            // The sheet beneath the moving face is the destination, while
+            // the opposite stationary page remains on its original spread.
+            c.save();c.clipRect(0,0,480,H);c.drawBitmap(turnSide==1?fromScene:toScene,0,0,paint);c.restore();
+            c.save();c.clipRect(480,0,W,H);c.drawBitmap(turnSide==1?toScene:fromScene,0,0,paint);c.restore();
+        } else {
+            int savedTab=selectedTab,savedMode=tabDrawingMode;
+            selectedTab=turnPlan.stationarySelection(savedTab);tabDrawingMode=1;
+            drawScene(c,false);
+            selectedTab=savedTab;tabDrawingMode=savedMode;
+        }
         // Draw the ring first. The moving sheet covers it; its punched
         // holes remain transparent and reveal only the metal beneath them.
         rings(c);
@@ -1280,8 +1305,11 @@ final class BinderView extends View {
         settleAnimator.addUpdateListener(a->{float p=(float)a.getAnimatedValue();pointerLocalX=x0+(x1-x0)*p;pointerLocalY=y0+(y1-y0)*p;invalidate();});
         settleAnimator.addListener(new android.animation.AnimatorListenerAdapter(){
             @Override public void onAnimationEnd(android.animation.Animator a) {
-                if(commit){selectedTab=turnDestination;spreadIndex=0;editingSide=1;loadSpread();saveState();}
-                turning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();turnPlan=null;
+                if(commit){
+                    if(spreadTurning){spreadIndex=turnSpreadDestination;loadSpread();announceForAccessibility("Halaman "+(spreadIndex*2+1)+" dan "+(spreadIndex*2+2));}
+                    else {selectedTab=turnDestination;spreadIndex=0;editingSide=1;loadSpread();saveState();}
+                }
+                turning=false;spreadTurning=false;dragging=false;gestureTab=-1;settleAnimator=null;disposeScenes();turnPlan=null;
                 ((MainActivity)getContext()).setSearchVisible(selectedTab<0);
                 ((MainActivity)getContext()).setSettingsVisible(true);
                 ((MainActivity)getContext()).setInkColorButtonVisible(toolsOpen);invalidate();
@@ -1431,12 +1459,15 @@ final class BinderView extends View {
         }
         if(edgeSwipe && action==MotionEvent.ACTION_MOVE && settleAnimator==null){
             float dx=x-downX;
-            if(!turning && selectedTab>=0 && ((dx<0 && spreadIndex<4)||(dx>0 && spreadIndex>0)))return true;
             if(!turning && Math.abs(dx)>4 && Math.abs(dx)>Math.abs(y-downY)){
-                int target=dx<0?selectedTab+1:selectedTab;
-                if(target>=0 && target<tabLabels.size()){
-                    float anchor=dx<0?PAPER_RIGHT:PAPER_LEFT;
-                    beginTurn(target,anchor,downY);dragging=true;
+                if(selectedTab>=0 && ((dx<0 && spreadIndex<4)||(dx>0 && spreadIndex>0))){
+                    beginSpreadTurn(spreadIndex+(dx<0?1:-1),downY);dragging=true;
+                } else {
+                    int target=dx<0?selectedTab+1:selectedTab;
+                    if(target>=0 && target<tabLabels.size()){
+                        float anchor=dx<0?PAPER_RIGHT:PAPER_LEFT;
+                        beginTurn(target,anchor,downY);dragging=true;
+                    }
                 }
             }
             if(turning){pointerLocalX=Math.max(-480,Math.min(480,startLocalX+turnSide*dx));pointerLocalY=Math.max(0,Math.min(PAPER_BOTTOM-PAPER_TOP,y-PAPER_TOP));invalidate();}
@@ -1444,7 +1475,6 @@ final class BinderView extends View {
         }
         if(edgeSwipe && (action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL)){
             edgeSwipe=false;
-            if(!turning && action==MotionEvent.ACTION_UP && selectedTab>=0 && Math.abs(x-downX)>=4*CX && Math.abs(x-downX)>Math.abs(y-downY)*1.2f && ((x<downX && spreadIndex<4)||(x>downX && spreadIndex>0))){changeSpread(spreadIndex+(x<downX?1:-1));return true;}
             if(turning){if(settleAnimator==null)settleTurn(action==MotionEvent.ACTION_UP && startLocalX-pointerLocalX>=4*CX);return true;}
         }
         if(action==MotionEvent.ACTION_MOVE && gestureTab>=0 && settleAnimator==null){

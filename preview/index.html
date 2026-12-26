@@ -1316,15 +1316,16 @@
     .tab-home-icon svg { width: 1.65cqw; height: 1.65cqw; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     /* Two paper sheets end at opposite sides of the same ring axis. */
     .binder::before { visibility: hidden; }
+    .binder { --paper-outer-radius:1.5cqw; }
     .binder-paper { position: absolute; top: 3%; bottom: 3%; z-index: 1; pointer-events: none; background: var(--sheet); }
     .binder-paper--left {
       left: 2.2%; right: calc(52.4% + .5px);
-      border-radius: 1.5cqw 0 0 1.5cqw;
+      border-radius: var(--paper-outer-radius) 0 0 var(--paper-outer-radius);
       box-shadow: 0 .5cqw 1.5cqw #51433327, inset -2px 0 3px #0000001c;
     }
     .binder-paper--right {
       left: calc(47.6% + .5px); right: 7%;
-      border-radius: 0 1.5cqw 1.5cqw 0;
+      border-radius: 0 var(--paper-outer-radius) var(--paper-outer-radius) 0;
       box-shadow: 0 .5cqw 1.5cqw #51433327, inset 2px 0 3px #0000001c, inset -1px 0 #888;
     }
     /* The page block sits behind the loose sheet and divider tabs. A fine
@@ -1333,9 +1334,9 @@
       background:repeating-linear-gradient(to bottom,#f0f0ef 0,#f0f0ef .12cqw,#aaa9a5 .12cqw,#aaa9a5 .16cqw);
       box-shadow:0 .25cqw .45cqw #1e2d234d; border:1px solid #a8a8a4; box-sizing:border-box; }
     .book-thickness--left { left:calc(2.2% - var(--thickness-left, .42cqw));
-      right:52.4%; bottom:calc(3% - var(--thickness-left, .42cqw)); border-radius:1.5cqw 0 0 1.5cqw; }
+      right:52.4%; bottom:calc(3% - var(--thickness-left, .42cqw)); border-radius:var(--paper-outer-radius) 0 0 var(--paper-outer-radius); }
     .book-thickness--right { left:47.6%; right:calc(7% - var(--thickness-right, .42cqw));
-      bottom:calc(3% - var(--thickness-right, .42cqw)); border-radius:0 1.5cqw 1.5cqw 0; }
+      bottom:calc(3% - var(--thickness-right, .42cqw)); border-radius:0 var(--paper-outer-radius) var(--paper-outer-radius) 0; }
     .tab-ink-surface { position:absolute; left:0; right:0; top:14%; bottom:5%; z-index:2; overflow:hidden; touch-action:none; }
     .tab-ink-surface > svg { position:absolute; inset:0; display:block; width:100%; height:100%; }
     .tab-page-objects { position:absolute; inset:0; pointer-events:none; }
@@ -1346,8 +1347,8 @@
     .tab-ink-surface[hidden] { display:none; }
     /* Dividers are sheets underneath the paper, with only their tabs exposed. */
     .binder-divider-stack { position: absolute; top: 3%; bottom: 3%; z-index: 0; pointer-events: none; overflow: hidden; }
-    .binder-divider-stack--left { left: 2.2%; right: 52.4%; border-radius: 1.5cqw 0 0 1.5cqw; }
-    .binder-divider-stack--right { left: 47.6%; right: 7%; border-radius: 0 1.5cqw 1.5cqw 0; }
+    .binder-divider-stack--left { left: 2.2%; right: 52.4%; border-radius: var(--paper-outer-radius) 0 0 var(--paper-outer-radius); }
+    .binder-divider-stack--right { left: 47.6%; right: 7%; border-radius: 0 var(--paper-outer-radius) var(--paper-outer-radius) 0; }
     .binder-divider-sheet { position: absolute; inset: 0; background: var(--divider-color, #f2f2f2); }
     /* The paper surfaces cover the divider bodies and inset portions of tabs. */
     .tabs { z-index: 0; }
@@ -1393,8 +1394,8 @@
     .page { touch-action: pan-y; }
     .page-curl-layer { position: absolute; z-index: 4; transform-origin: left top; pointer-events: none; overflow: visible; }
     .page-curl-face { position: absolute; inset: 0; transform-origin: 0 0; pointer-events: none; }
-    .page-curl-divider { position: absolute; top: 0; left: 0; height: 100%; z-index: 0; background: var(--sheet); border-radius: 0 1.5cqw 1.5cqw 0; box-shadow: 0 1px 2px #0002; overflow: visible; }
-    .page-curl-paper { position: absolute; top: 0; left: 0; height: 100%; z-index: 1; background: var(--sheet); border-radius: 0 1.5cqw 1.5cqw 0; box-shadow: 0 1px 1px #0002; overflow: visible; }
+    .page-curl-divider { position: absolute; top: 0; left: 0; height: 100%; z-index: 0; background: var(--sheet); border-radius: 0 var(--paper-outer-radius) var(--paper-outer-radius) 0; box-shadow: 0 1px 2px #0002; overflow: visible; }
+    .page-curl-paper { position: absolute; top: 0; left: 0; height: 100%; z-index: 1; background: var(--sheet); border-radius: 0 var(--paper-outer-radius) var(--paper-outer-radius) 0; box-shadow: 0 1px 1px #0002; overflow: visible; }
     .page-curl-left-content { position: absolute; inset: 0; transform: scaleX(-1); }
     .page-curl-back { filter: drop-shadow(0 2px 3px #0003); }
     .page-curl-light { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
@@ -2915,6 +2916,7 @@
       });
     }
     function insertPreviewPageObject(index){
+      if(turningPage)return;
       if(!editingTab){alert('Penyisipan objek Beranda tersedia pada prototipe Android.');return;}
       const side=tabEditingSide, key=tabPageKey(editingTab,spreadIndex*2+side+1)+':objects';
       if(!tabObjectsValid[side]){alert('Data objek tidak dapat dibaca.');return;}
@@ -3085,9 +3087,9 @@
         else tab.style.removeProperty('--turned-x');
         return { tab, rect };
       });
-      const slot = slots[0].rect;
+      const slot = plan.isSpread ? {left:binder.querySelector('.binder-paper--right').getBoundingClientRect().right} : slots[0].rect;
       const width = (slot.left - spine) / sx;
-      const totalWidth = width + Math.max(...slots.map(item => item.rect.width / sx));
+      const totalWidth = plan.isSpread ? width : width + Math.max(...slots.map(item => item.rect.width / sx));
       const leftEdge = 2 * spine - slot.left;
       const layer = document.createElement('div');
       layer.className = 'page-curl-layer';
@@ -3117,20 +3119,25 @@
         paper.style.width = `${width}px`;
         face.append(divider, paper);
         const sourcePage = document.querySelector(faceSide === 'right' ? '.page--right' : '.page--left');
+        const content = plan.isSpread ? (name === 'front' ? plan.frontPage : plan.backPage) : sourcePage;
         const rect = sourcePage.getBoundingClientRect();
         if (faceSide === 'right') {
-          const copy = sourcePage.cloneNode(true);
+          const copy = content.cloneNode(true);
+          copy.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
           copy.style.cssText = `left:${(rect.left - spine) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;right:auto;bottom:auto`;
           paper.append(copy);
         } else {
           const orientation = document.createElement('div');
           orientation.className = 'page-curl-left-content';
-          const copy = sourcePage.cloneNode(false);
+          const copy = content.cloneNode(!!plan.isSpread);
           copy.style.cssText = `left:${(rect.left - leftEdge) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;right:auto;bottom:auto`;
-          const header = sourcePage.querySelector('.notebook-header').cloneNode(true);
-          if (!plan.goingBack) header.querySelector('.home-note span').textContent = plan.destination.querySelector('.tab-label').textContent;
-          header.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
-          copy.append(header, sourcePage.querySelector('.page-number').cloneNode(true));
+          if(!plan.isSpread){
+            const header = sourcePage.querySelector('.notebook-header').cloneNode(true);
+            if (!plan.goingBack) header.querySelector('.home-note span').textContent = plan.destination.querySelector('.tab-label').textContent;
+            header.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
+            copy.append(header, sourcePage.querySelector('.page-number').cloneNode(true));
+          }
+          copy.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
           orientation.append(copy);
           paper.append(orientation);
         }
@@ -3154,7 +3161,7 @@
       binder.append(layer);
       binder.classList.add('is-turning');
       plan.moving.forEach(tab => { tab.style.opacity = '0'; });
-      if (plan.goingBack) setSelectedTab(plan.destination);
+      if (plan.goingBack && !plan.isSpread) setSelectedTab(plan.destination);
       const start = {
         x: Math.max(0, Math.min(totalWidth, side * (clientX - spine) / sx)),
         y: Math.max(0, Math.min(height, (clientY - top) / sy))
@@ -3251,11 +3258,61 @@
       if(event.clientX>=gx && event.clientX<=gx+gw*sx && event.clientY>=gy && event.clientY<=gy+gh*sy)return;
       edgeGesture={id:event.pointerId,x:event.clientX,y:event.clientY};
     });
-    window.addEventListener('pointerup',event=>{
-      const g=edgeGesture;edgeGesture=null;
-      if(!g || event.pointerId!==g.id || turningPage)return;
+    function beginSpreadGesture(g, forward){
+      setSettingsPanel(false);closeInkPalette();setInsertPanel(false);
+      const previous={index:spreadIndex, ink:tabPageData.slice(),valid:tabPageValid.slice(),objects:tabObjects.slice(),objectsValid:tabObjectsValid.slice()};
+      const movingPage=document.querySelector(forward?'.page--right':'.page--left');
+      const stationaryPage=document.querySelector(forward?'.page--left':'.page--right');
+      const frontPage=movingPage.cloneNode(true), stationary=stationaryPage.cloneNode(true);
+      const binderRect=binder.getBoundingClientRect(), binderStyle=getComputedStyle(binder);
+      const sx=binderRect.width/parseFloat(binderStyle.width),sy=binderRect.height/parseFloat(binderStyle.height);
+      const rect=stationaryPage.getBoundingClientRect();
+      stationary.style.cssText=`left:${(rect.left-binderRect.left)/sx}px;top:${(rect.top-binderRect.top)/sy}px;width:${rect.width/sx}px;height:${rect.height/sy}px;right:auto;bottom:auto;z-index:3;pointer-events:none`;
+      stationary.classList.add('spread-stationary');stationary.setAttribute('aria-hidden','true');stationary.inert=true;
+      stationary.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+      const previousVisibility=stationaryPage.style.visibility;
+      spreadIndex+=forward?1:-1;loadTabPages();
+      const backPage=stationaryPage.cloneNode(true);
+      stationaryPage.style.visibility='hidden';binder.append(stationary);
+      const plan={isSpread:true,goingBack:!forward,moving:[],frontPage,backPage};
+      turningPage=true;addTab.disabled=true;
+      g.saved=previous;g.stationary=stationary;g.stationaryPage=stationaryPage;g.previousVisibility=previousVisibility;
+      const paper=binder.querySelector(forward?'.binder-paper--right':'.binder-paper--left').getBoundingClientRect();
+      g.anchorX=forward?paper.right:paper.left;
+      try{g.curl=createPageCurl(plan,g.anchorX,g.y);g.point=g.curl.start;}
+      catch(error){
+        stationary.remove();stationaryPage.style.visibility=previousVisibility;
+        restoreSpreadGesture(previous);turningPage=false;addTab.disabled=tabs.querySelectorAll('.tab').length>=9;
+        throw error;
+      }
+    }
+    function restoreSpreadGesture(saved){
+      spreadIndex=saved.index;tabPageData=saved.ink;tabPageValid=saved.valid;
+      tabObjects=saved.objects;tabObjectsValid=saved.objectsValid;
+      for(let side=0;side<2;side++){drawTabPage(side);drawTabObjects(side);}
+      document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
+      document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
+      updateBookThickness();
+    }
+    window.addEventListener('pointermove',event=>{
+      const g=edgeGesture;if(!g || g.id!==event.pointerId)return;
       const dx=event.clientX-g.x,dy=event.clientY-g.y;
-      if(Math.abs(dx)<35 || Math.abs(dx)<=Math.abs(dy)*1.2)return;
+      if(!g.curl && !turningPage && editingTab && Math.abs(dx)>4 && Math.abs(dx)>Math.abs(dy) &&
+          ((dx<0 && spreadIndex<4)||(dx>0 && spreadIndex>0)) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        beginSpreadGesture(g,dx<0);
+      }
+      if(g.curl){g.point=g.curl.pointFromClient(g.anchorX+dx,event.clientY);g.curl.update(g.point);}
+    });
+    async function endEdgeGesture(event,cancelled){
+      const g=edgeGesture;if(!g || event.pointerId!==g.id)return;edgeGesture=null;
+      const dx=event.clientX-g.x,dy=event.clientY-g.y;
+      if(g.curl){
+        const commit=!cancelled && Math.abs(dx)>=35 && Math.abs(dx)>Math.abs(dy)*1.2 && (g.saved.index<spreadIndex?dx<0:dx>0);
+        try{await settleCurl(g.curl,g.point||g.curl.start,commit);}
+        finally{g.curl.remove();g.stationary.remove();g.stationaryPage.style.visibility=g.previousVisibility;if(!commit)restoreSpreadGesture(g.saved);turningPage=false;addTab.disabled=tabs.querySelectorAll('.tab').length>=9;}
+        return;
+      }
+      if(cancelled || turningPage || Math.abs(dx)<35 || Math.abs(dx)<=Math.abs(dy)*1.2)return;
       if(editingTab && ((dx<0 && spreadIndex<4)||(dx>0 && spreadIndex>0))) {
         spreadIndex+=dx<0?1:-1;loadTabPages();return;
       }
@@ -3268,9 +3325,10 @@
       if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finishTurn(plan,true);return;}
       const page=document.querySelector(dx<0?'.page--right':'.page--left').getBoundingClientRect();
       const curl=createPageCurl(plan,dx<0?page.right:page.left,g.y);
-      settleCurl(curl,curl.start,true).finally(()=>{curl.remove();finishTurn(plan,true)});
-    });
-    window.addEventListener('pointercancel',()=>{edgeGesture=null});
+      try{await settleCurl(curl,curl.start,true);}finally{curl.remove();finishTurn(plan,true);}
+    }
+    window.addEventListener('pointerup',event=>{void endEdgeGesture(event,false)});
+    window.addEventListener('pointercancel',event=>{void endEdgeGesture(event,true)});
     // An exposed piece of the cover closes rightwards; the closed cover opens leftwards.
     (()=>{
       const cover=binder.querySelector('.cover'),closed=binder.querySelector('.closed-cover');let gesture=null;
