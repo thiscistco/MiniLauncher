@@ -1,0 +1,6 @@
+const assert=require('assert'),m=require('../school-math.js');const near=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
+const a=m.parseMatrix('1, 2; 3, 4'),b=m.parseMatrix('2, 0; 1, 2');assert.deepEqual(m.matrixAdd(a,b),[[3,2],[4,6]]);assert.deepEqual(m.matrixMultiply(a,b),[[4,4],[10,8]]);near(m.matrixDeterminant(a),-2);const inv=m.matrixInverse(a);near(inv[0][0],-2);near(inv[0][1],1);near(inv[1][0],1.5);near(inv[1][1],-.5);near(m.matrixDeterminant([[0,1,0],[1,0,0],[0,0,2]]),-2);
+assert.deepEqual(m.polynomial([2,-3,1],2),{value:3,derivative:[4,-3]});assert.deepEqual(m.polynomial([5],3),{value:5,derivative:[0]});
+for(const fn of [()=>m.parseMatrix('1,2;3'),()=>m.matrixAdd(a,[[1]]),()=>m.matrixMultiply(a,[[1]]),()=>m.matrixInverse([[1,2],[2,4]]),()=>m.polynomial(Array(14).fill(1),0),()=>m.polynomial([1e100,0,0,0,0],1e100)])assert.throws(fn);
+console.log('matrix add/multiply/determinant/inverse, polynomial and validation passed');
+const bin=m.binomial(10,5,.5);near(bin.exact,252/1024);near(bin.atMost,638/1024);near(bin.atLeast,638/1024);near(bin.mean,5);near(bin.variance,2.5);near(m.binomial(10,0,0).exact,1);near(m.binomial(10,10,1).exact,1);assert.throws(()=>m.binomial(2,3,.5));assert.throws(()=>m.binomial(2,1,1.1));console.log('binomial probability and boundary validation passed');

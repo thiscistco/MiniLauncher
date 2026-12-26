@@ -30,7 +30,9 @@ public final class MainActivity extends Activity {
     private BinderView binder;
     private EditText search;
     private Button settingsButton;
-    private Button inkColorButton;
+    private Button inkColorButton,calculatorDock,calculatorMinimized,addPageButton,geometryToggle;
+    private CalculatorWindow calculatorWindow;
+    private boolean calculatorOpen,calculatorIsMinimized,calculatorControlsVisible=true;
     private android.widget.PopupWindow inkPalettePopup;
     private final Button[] settingsPanelButtons=new Button[5];
     private final Button[] insertPanelButtons=new Button[7];
@@ -107,9 +109,49 @@ public final class MainActivity extends Activity {
             insertPanelButtons[i]=button;root.addView(button,new FrameLayout.LayoutParams(1,1));
         }
         root.addView(settingsPanelButtons[4],new FrameLayout.LayoutParams(1,1));
+        calculatorDock=new Button(this);calculatorDock.setText("∑");calculatorDock.setTextColor(Color.rgb(27,27,27));
+        calculatorDock.setPadding(0,0,0,0);calculatorDock.setMinWidth(0);calculatorDock.setMinimumWidth(0);calculatorDock.setMinHeight(0);calculatorDock.setMinimumHeight(0);
+        android.graphics.drawable.GradientDrawable calcBorder=new android.graphics.drawable.GradientDrawable();calcBorder.setColor(0xfff2f2f2);calcBorder.setStroke(1,0xff1b1b1b);calculatorDock.setBackground(calcBorder);
+        calculatorDock.setContentDescription("Kalkulator scientific");calculatorDock.setOnClickListener(v->showCalculator());root.addView(calculatorDock,new FrameLayout.LayoutParams(1,1));
+        calculatorMinimized=new Button(this);calculatorMinimized.setText("Kalkulator");calculatorMinimized.setTextColor(Color.rgb(27,27,27));calculatorMinimized.setAllCaps(false);calculatorMinimized.setPadding(0,0,0,0);
+        calculatorMinimized.setMinWidth(0);calculatorMinimized.setMinimumWidth(0);calculatorMinimized.setMinHeight(0);calculatorMinimized.setMinimumHeight(0);calculatorMinimized.setBackground(calcBorder.getConstantState().newDrawable().mutate());
+        calculatorMinimized.setContentDescription("Pulihkan kalkulator");calculatorMinimized.setOnClickListener(v->showCalculator());calculatorMinimized.setVisibility(View.INVISIBLE);root.addView(calculatorMinimized,new FrameLayout.LayoutParams(1,1));
+        addPageButton=new Button(this);addPageButton.setText("+");addPageButton.setTextColor(Color.rgb(27,27,27));addPageButton.setPadding(0,0,0,0);addPageButton.setMinWidth(0);addPageButton.setMinimumWidth(0);addPageButton.setMinHeight(0);addPageButton.setMinimumHeight(0);addPageButton.setBackground(calcBorder.getConstantState().newDrawable().mutate());
+        addPageButton.setContentDescription("Tambah dua halaman");addPageButton.setOnClickListener(v->binder.addTwoPages());addPageButton.setVisibility(View.INVISIBLE);root.addView(addPageButton,new FrameLayout.LayoutParams(1,1));
+        geometryToggle=new Button(this);geometryToggle.setPadding(0,0,0,0);geometryToggle.setMinWidth(0);geometryToggle.setMinimumWidth(0);geometryToggle.setMinHeight(0);geometryToggle.setMinimumHeight(0);geometryToggle.setBackgroundColor(Color.TRANSPARENT);
+        geometryToggle.setContentDescription("Buka alat geometri");geometryToggle.setOnClickListener(v->{binder.toggleGeometryToolbar();geometryToggle.setContentDescription(binder.isGeometryExpanded()?"Tutup alat geometri":"Buka alat geometri");positionGeometryToggle();});root.addView(geometryToggle,new FrameLayout.LayoutParams(1,1));
+        setInkColorButtonVisible(false);setCalculatorControlsVisible(true);
         setSearchVisible(binder.isHomePage());
-        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->positionSearch());
+        root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->{positionSearch();if(calculatorWindow!=null&&!calculatorWindow.isUserPositioned())placeCalculatorInitially();});
         setContentView(root);
+    }
+    private void positionGeometryToggle(){
+        if(geometryToggle==null || root.getWidth()==0 || root.getHeight()==0)return;
+        float sx=root.getWidth()/960f,sy=root.getHeight()/600f;
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
+        p.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);p.topMargin=Math.round((BinderView.GEOMETRY_Y+(binder.isGeometryExpanded()?0:44))*sy);geometryToggle.setLayoutParams(p);
+    }
+    void setAddPageButtonVisible(boolean visible) {if(addPageButton!=null)addPageButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);}
+    void setCalculatorControlsVisible(boolean visible) {
+        calculatorControlsVisible=visible;
+        if(geometryToggle!=null)geometryToggle.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
+        if(calculatorDock!=null)calculatorDock.setVisibility(visible && binder.isGeometryExpanded()?View.VISIBLE:View.INVISIBLE);
+        if(calculatorWindow!=null)calculatorWindow.setVisibility(visible && calculatorOpen && !calculatorIsMinimized?View.VISIBLE:View.INVISIBLE);
+        if(calculatorMinimized!=null)calculatorMinimized.setVisibility(visible && calculatorOpen && calculatorIsMinimized?View.VISIBLE:View.INVISIBLE);
+    }
+    private void showCalculator() {
+        if(calculatorWindow==null){
+            calculatorWindow=new CalculatorWindow(this,root,()->{calculatorIsMinimized=true;setCalculatorControlsVisible(calculatorControlsVisible);},()->{calculatorOpen=false;calculatorIsMinimized=false;setCalculatorControlsVisible(calculatorControlsVisible);});
+            root.addView(calculatorWindow,new FrameLayout.LayoutParams(1,1));placeCalculatorInitially();
+        }
+        calculatorOpen=true;calculatorIsMinimized=false;calculatorWindow.bringToFront();setCalculatorControlsVisible(calculatorControlsVisible);
+    }
+    private void placeCalculatorInitially(){
+        if(calculatorWindow==null||root.getWidth()==0||root.getHeight()==0)return;
+        float sx=root.getWidth()/960f,sy=root.getHeight()/600f,workLeft=506.1f*sx,workTop=97.2f*sy,workWidth=36*10.2f*sx,workHeight=45*9.5f*sy;
+        int height=Math.max(1,(int)Math.floor(Math.min(workHeight*.91f,workWidth*.91f/.52f))),width=Math.max(1,(int)Math.floor(height*.52f));
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height);
+        p.leftMargin=Math.round(workLeft+(workWidth-width)/2);p.topMargin=Math.round(workTop+(workHeight-height)/2);calculatorWindow.setLayoutParams(p);
     }
     void setInkColorButtonVisible(boolean visible) {
         if(inkColorButton!=null)inkColorButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
@@ -142,7 +184,7 @@ public final class MainActivity extends Activity {
         inkPalettePopup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         inkPalettePopup.setOutsideTouchable(true);inkPalettePopup.setElevation(2*getResources().getDisplayMetrics().density);
         inkColorButton.announceForAccessibility("Pilih warna tinta");
-        int offset=-Math.round((7*22f+10.2f)*root.getWidth()/960f);
+        int offset=cellWidth-width;
         inkPalettePopup.showAsDropDown(inkColorButton,offset,0);
     }
     @Override protected void onPause() {
@@ -343,8 +385,17 @@ public final class MainActivity extends Activity {
         button.topMargin=Math.round(70.5f*sy);
         settingsButton.setLayoutParams(button);
         FrameLayout.LayoutParams colorButton=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
-        colorButton.leftMargin=Math.round((506.1f+7*22f+10.2f)*sx);
-        colorButton.topMargin=Math.round(71.925f*sy);inkColorButton.setLayoutParams(colorButton);
+        colorButton.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);
+        colorButton.topMargin=Math.round((BinderView.GEOMETRY_Y+3*22f)*sy);inkColorButton.setLayoutParams(colorButton);
+        positionGeometryToggle();
+        FrameLayout.LayoutParams calculator=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
+        calculator.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);calculator.topMargin=Math.round((BinderView.GEOMETRY_Y+4*22f)*sy);
+        calculatorDock.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);calculatorDock.setLayoutParams(calculator);
+        FrameLayout.LayoutParams minimized=new FrameLayout.LayoutParams(Math.round(8*10.2f*sx),Math.round(2*9.5f*sy));
+        minimized.leftMargin=Math.round((506.1f+27*10.2f)*sx);minimized.topMargin=Math.round((97.2f+43*9.5f)*sy);
+        calculatorMinimized.setTextSize(TypedValue.COMPLEX_UNIT_PX,13f*sy);calculatorMinimized.setLayoutParams(minimized);
+        FrameLayout.LayoutParams addPage=new FrameLayout.LayoutParams(Math.round(27*sx),Math.round(20*sy));addPage.leftMargin=Math.round(881*sx);addPage.topMargin=Math.round(530*sy);
+        addPageButton.setTextSize(TypedValue.COMPLEX_UNIT_PX,17*sy);addPageButton.setLayoutParams(addPage);
         float panelX=506.1f+10.2f, panelY=97.2f+3*9.5f;
         for(int i=0;i<settingsPanelButtons.length;i++) {
             FrameLayout.LayoutParams row;

@@ -64,7 +64,7 @@ public final class InkToolbarIconTest {
                 Bitmap image=Bitmap.createBitmap(view.getWidth(),view.getHeight(),Bitmap.Config.ARGB_8888);
                 view.draw(new Canvas(image));
                 Set<Long> shapes=new HashSet<>();
-                for(int i=1;i<=5;i++) {
+                for(int i=1;i<=4;i++) {
                     long hash=0;int dark=0;
                     for(int y=4;y<=19;y++)for(int x=3;x<=19;x++) {
                         int color=image.getPixel(Math.round((506.1f+22*i+x)*sx),Math.round((71.925f+y)*sy));
@@ -73,7 +73,7 @@ public final class InkToolbarIconTest {
                     }
                     assertTrue("Each tool needs a visible icon",dark>4);shapes.add(hash);
                 }
-                assertEquals("Tool icons should be visually distinct",5,shapes.size());image.recycle();
+                assertEquals("Tool icons should be visually distinct",4,shapes.size());image.recycle();
             });
         } finally {context.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE).edit().clear().commit();}
     }

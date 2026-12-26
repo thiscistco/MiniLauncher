@@ -44,8 +44,9 @@ public final class PageInkInteractionTest {
                 BinderView v=(BinderView)root.getChildAt(0);long t=SystemClock.uptimeMillis();
                 touch(v,MotionEvent.ACTION_DOWN,t,MotionEvent.TOOL_TYPE_FINGER,517,82);
                 touch(v,MotionEvent.ACTION_UP,t+20,MotionEvent.TOOL_TYPE_FINGER,517,82);
-                touch(v,MotionEvent.ACTION_DOWN,t+40,MotionEvent.TOOL_TYPE_FINGER,627,82);
-                touch(v,MotionEvent.ACTION_UP,t+60,MotionEvent.TOOL_TYPE_FINGER,627,82);
+                v.toggleGeometryToolbar();
+                touch(v,MotionEvent.ACTION_DOWN,t+40,MotionEvent.TOOL_TYPE_FINGER,893,263);
+                touch(v,MotionEvent.ACTION_UP,t+60,MotionEvent.TOOL_TYPE_FINGER,893,263);
                 touch(v,MotionEvent.ACTION_DOWN,t+80,MotionEvent.TOOL_TYPE_FINGER,640,300);
                 touch(v,MotionEvent.ACTION_POINTER_DOWN|(1<<MotionEvent.ACTION_POINTER_INDEX_SHIFT),t+100,MotionEvent.TOOL_TYPE_FINGER,640,300,740,300);
                 touch(v,MotionEvent.ACTION_MOVE,t+120,MotionEvent.TOOL_TYPE_FINGER,710,270,710,370);

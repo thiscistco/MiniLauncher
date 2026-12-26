@@ -45,11 +45,10 @@ public final class InkColorPickerTest {
                 try {
                     FrameLayout root=(FrameLayout)((FrameLayout)activity.findViewById(android.R.id.content)).getChildAt(0);
                     BinderView binder=(BinderView)root.getChildAt(0);View picker=root.getChildAt(7);
-                    assertEquals(View.INVISIBLE,picker.getVisibility());tap(binder,517,82);
-                    assertEquals(View.VISIBLE,picker.getVisibility());
+                    assertEquals(View.INVISIBLE,picker.getVisibility());binder.toggleGeometryToolbar();assertEquals(View.VISIBLE,picker.getVisibility());tap(binder,517,82);
                     FrameLayout.LayoutParams bounds=(FrameLayout.LayoutParams)picker.getLayoutParams();
                     float scale=root.getWidth()/960f;
-                    assertEquals(Math.round((506.1f+7*22f+10.2f)*scale),bounds.leftMargin);
+                    assertEquals(Math.round(BinderView.GEOMETRY_X*scale),bounds.leftMargin);
                     picker.performClick();
                     Field field=MainActivity.class.getDeclaredField("inkPalettePopup");field.setAccessible(true);
                     PopupWindow popup=(PopupWindow)field.get(activity);assertTrue(popup.isShowing());

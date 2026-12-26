@@ -15,6 +15,13 @@ public final class RulerGeometryTest {
         float[] point=r.project(800,600,506,97,873,525);
         assertEquals(712,point[0],.001);assertEquals(525,point[1],.001);
     }
+    @Test public void longerRulerHasLongerHitAndProjectionRange() {
+        RulerGeometry shortRuler=new RulerGeometry(700,300,0,50);
+        RulerGeometry longRuler=new RulerGeometry(700,300,0,150);
+        assertFalse(shortRuler.hit(800,300,0));assertTrue(longRuler.hit(800,300,0));
+        assertEquals(750,shortRuler.project(850,300,506,97,873,525)[0],.001);
+        assertEquals(850,longRuler.project(850,300,506,97,873,525)[0],.001);
+    }
     @Test public void rulerOutsidePageHasNoDrawableEdge() {
         assertNull(new RulerGeometry(100,100,0).project(100,100,506,97,873,525));
     }
