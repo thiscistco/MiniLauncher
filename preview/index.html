@@ -3286,8 +3286,9 @@
       g.anchorX=forward?paper.right:paper.left;
       try{g.curl=createPageCurl(plan,g.anchorX,g.y);g.point=g.curl.start;}
       catch(error){
-        stationary.remove();stationaryPage.style.visibility=previousVisibility;
-        restoreSpreadGesture(previous);turningPage=false;addTab.disabled=tabs.querySelectorAll('.tab').length>=9;
+        binder.querySelectorAll('.page-curl-layer').forEach(layer=>layer.remove());
+        binder.classList.remove('is-turning');stationary.remove();stationaryPage.style.visibility=previousVisibility;
+        restoreSpreadGesture(previous);edgeGesture=null;turningPage=false;addTab.disabled=tabs.querySelectorAll('.tab').length>=9;
         throw error;
       }
     }
