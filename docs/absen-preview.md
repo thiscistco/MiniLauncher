@@ -25,3 +25,6 @@ Android belum menyediakan edit/hapus siswa. Jangan gunakan sebagai satu-satunya 
 Pemilih berkas, keyboard, pilihan berbagi, dan layar cetak adalah antarmuka sistem dan dapat muncul di luar area kerja. Tampilan dan batas pop-up Android masih memerlukan uji perangkat.
 
 Ikon bagikan Android membuat XLSX, CSV, atau PDF dua halaman dan membuka pemilih aplikasi. Berkas sementara berisi data pribadi tanpa enkripsi dalam cache aplikasi; tautan hanya-baca diberikan kepada aplikasi pilihan dan kedaluwarsa setelah 24 jam. Berkas lama dihapus saat berbagi berikutnya atau ketika sistem membersihkan cache; aplikasi penerima dapat menyimpan salinannya lebih lama. Pembatalan atau kegagalan berbagi tidak mengubah data absen. Fitur ini belum diuji pada perangkat.
+
+### Jadwal tanggal pertemuan
+Pilih kelas dan periode, lalu buka **Jadwal** dari menu absen. Isi tanggal awal (Android: `YYYY-MM-DD`) dan pilih hari mengajar untuk membuat tanggal otomatis. Ketuk judul tanggal untuk mengubah atau mengosongkannya, misalnya untuk hari libur. Pembuatan ulang jadwal mengganti seluruh tanggal yang telah diedit setelah konfirmasi; kehadiran tetap terikat pada nomor pertemuan. Periode lama tanpa tanggal menampilkan `--/--`; cadangan v1 lama tetap dapat dibaca. Periksa tanggal dan tahun sebelum membagikan hasil; judul tabel hanya menampilkan `dd/mm`.

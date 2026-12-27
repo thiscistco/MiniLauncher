@@ -24,4 +24,8 @@ public final class AttendanceDataTest {
         try{AttendanceData.addStudent(AttendanceData.copy(data),c,"999","Siswa ekstra","P");fail();}catch(JSONException expected){}
         JSONObject duplicate=AttendanceData.copy(data);JSONArray students=AttendanceData.classById(duplicate,c).getJSONArray("students");students.getJSONObject(1).put("id",students.getJSONObject(0).getString("id"));try{AttendanceData.validate(duplicate);fail();}catch(JSONException expected){}
     }
+    @org.junit.Test public void scheduleRetainsMarksAndSupportsManualDates() throws Exception {
+        JSONObject data=AttendanceData.empty();String c=AttendanceData.addClass(data,"X"),p=AttendanceData.addPeriod(data,c,"Q1",4);AttendanceData.addStudent(data,c,"1","Ayu","P");String student=AttendanceData.classById(data,c).getJSONArray("students").getJSONObject(0).getString("id");AttendanceData.setMark(data,c,p,student,2,"H");
+        AttendanceData.fillMeetingDates(data,c,p,"2028-02-28",new java.util.HashSet<>(java.util.Arrays.asList(1,3)));JSONObject period=AttendanceData.periodById(data,c,p);org.junit.Assert.assertEquals("2028-02-28",AttendanceData.meetingDate(period,1));org.junit.Assert.assertEquals("2028-03-01",AttendanceData.meetingDate(period,2));AttendanceData.setMeetingDate(data,c,p,2,"2028-03-02");org.junit.Assert.assertEquals("H",period.getJSONObject("marks").getJSONObject(student).getString("2"));org.junit.Assert.assertEquals("02/03",AttendanceData.displayDate(AttendanceData.meetingDate(period,2)));AttendanceData.validate(new JSONObject(data.toString()));try{AttendanceData.setMeetingDate(data,c,p,2,"2028-02-30");org.junit.Assert.fail();}catch(JSONException expected){}org.junit.Assert.assertEquals("2028-03-02",AttendanceData.meetingDate(period,2));
+    }
 }
