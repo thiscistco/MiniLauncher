@@ -149,6 +149,7 @@ public final class MainActivity extends Activity {
         p.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);p.topMargin=Math.round((BinderView.GEOMETRY_Y+(binder.isGeometryExpanded()?0:44))*sy);geometryToggle.setLayoutParams(p);
     }
     FrameLayout attendanceRoot(){return root;}
+    int attendanceSpread(){return binder.attendanceSpread();}
     void setAttendanceMinimized(boolean visible){attendanceIsMinimized=visible;if(attendanceMinimized!=null)attendanceMinimized.setVisibility(visible&&binder.isAttendancePage()?View.VISIBLE:View.INVISIBLE);}
     void attendanceClosed(AttendanceDialog closed){setAttendanceMinimized(false);}
     void setAttendanceButtonVisible(boolean visible) {if(attendanceButton!=null)attendanceButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceClasses!=null)attendanceClasses.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceClassIcon!=null)attendanceClassIcon.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendancePrint!=null)attendancePrint.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceShare!=null)attendanceShare.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceDialog!=null)attendanceDialog.setPageVisible(visible);if(attendanceMinimized!=null)attendanceMinimized.setVisibility(visible&&attendanceIsMinimized?View.VISIBLE:View.INVISIBLE);}

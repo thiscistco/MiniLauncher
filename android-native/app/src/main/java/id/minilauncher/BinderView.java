@@ -143,7 +143,8 @@ final class BinderView extends View {
     }
 
     boolean isHomePage() { return selectedTab<0; }
-    boolean isAttendancePage() { return !bookClosed && !turning && selectedTab==0 && spreadIndex==0; }
+    int attendanceSpread(){return spreadIndex;}
+    boolean isAttendancePage() { return !bookClosed && !turning && selectedTab==0; }
     void refreshFont(){fontSelection=LauncherFonts.selected(getContext());hand=LauncherFonts.load(getContext());invalidate();}
     boolean isSettingsPanelOpen(){return settingsPanelOpen;}
     void setSettingsSwitchStates(boolean home,boolean notifications){

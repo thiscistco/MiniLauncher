@@ -1846,17 +1846,21 @@
     /* The attendance table occupies columns 2–35 of the notebook grid. */
     .attendance-page--left { left:calc(50% - var(--grid-half-width) + 1.5 * var(--grid-cell)); width:calc(34 * var(--grid-cell)); }
     .page--right .attendance-page--right { left:calc(50% - var(--grid-half-width) + .5 * var(--grid-cell)); width:calc(34 * var(--grid-cell)); }
-    .attendance-page .attendance-class-label { margin-top:var(--grid-cell); margin-bottom:var(--grid-cell); height:calc(2 * var(--grid-cell)); min-height:calc(2 * var(--grid-cell)); max-height:calc(2 * var(--grid-cell)); line-height:calc(2 * var(--grid-cell)); font-size:calc(1.35 * var(--grid-cell)); font-weight:bold; text-align:center; }
+    .attendance-page .attendance-class-label { width:calc(8 * var(--grid-cell)); border:1.25px solid #4b4b4b; margin-top:var(--grid-cell); margin-bottom:var(--grid-cell); height:calc(2 * var(--grid-cell)); min-height:calc(2 * var(--grid-cell)); max-height:calc(2 * var(--grid-cell)); line-height:calc(2 * var(--grid-cell)); font-size:calc(1.35 * var(--grid-cell)); font-weight:bold; text-align:center; }
+    .attendance-page--right .attendance-class-label { border-color:transparent; }
     .attendance-table { border-collapse:collapse; table-layout:fixed; width:max-content; min-width:100%; }
     .attendance-table th,.attendance-table td { border:1.25px solid #4b4b4b; overflow:hidden; box-sizing:border-box; }
     .attendance-table thead th { height:calc(2 * var(--grid-cell)); font-size:calc(1.25 * var(--grid-cell)); line-height:1; }
     .attendance-table thead th[aria-label^="Ubah tanggal"] { font-size:calc(.62 * var(--grid-cell)); cursor:pointer; }
     .attendance-table tbody td { height:var(--grid-cell); }
     .attendance-table--left th:nth-child(1),.attendance-table--left td:nth-child(1) { left:0; width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
-    .attendance-table--left th:nth-child(2),.attendance-table--left td:nth-child(2) { left:calc(2 * var(--grid-cell)); width:calc(7 * var(--grid-cell)); min-width:calc(7 * var(--grid-cell)); max-width:calc(7 * var(--grid-cell)); }
-    .attendance-table--left th:nth-child(3),.attendance-table--left td:nth-child(3) { left:calc(9 * var(--grid-cell)); width:calc(9 * var(--grid-cell)); min-width:calc(9 * var(--grid-cell)); max-width:calc(9 * var(--grid-cell)); }
+    .attendance-table--left th:nth-child(2),.attendance-table--left td:nth-child(2) { left:calc(2 * var(--grid-cell)); width:calc(6 * var(--grid-cell)); min-width:calc(6 * var(--grid-cell)); max-width:calc(6 * var(--grid-cell)); }
+    .attendance-table--left th:nth-child(3),.attendance-table--left td:nth-child(3) { left:calc(8 * var(--grid-cell)); width:calc(10 * var(--grid-cell)); min-width:calc(10 * var(--grid-cell)); max-width:calc(10 * var(--grid-cell)); }
     .attendance-table--left th:nth-child(4),.attendance-table--left td:nth-child(4) { left:calc(18 * var(--grid-cell)); width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
     .attendance-table .attendance-cell { width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
+    .attendance-table.attendance-table--left tfoot th { position:static; width:auto; min-width:0; max-width:none; }
+    .attendance-table.attendance-table--left tfoot td { position:static; left:auto; width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
+    .attendance-table.attendance-recap tfoot td { width:calc(3 * var(--grid-cell)); min-width:calc(3 * var(--grid-cell)); max-width:calc(3 * var(--grid-cell)); }
     .attendance-page button.attendance-empty-cell { display:block; width:100%; height:calc(var(--grid-cell) - 1.25px); min-height:0; padding:0; border:0; border-radius:0; background:transparent; }
   </style>
 </head>
@@ -3075,7 +3079,7 @@
     function loadTabPages(){
       if(!editingTab)return;
       updateBookThickness();updateAddPageButton();
-      window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0' && spreadIndex===0);
+      window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);
       for(let side=0;side<2;side++){
         try{let raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1));let data=raw===null?[]:JSON.parse(raw);
           if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
@@ -3505,7 +3509,7 @@
       for(let side=0;side<2;side++){if(tabObjectsValid[side])loadTabObjects(side);drawTabPage(side);drawTabObjects(side);}
       document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
       document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
-      updateBookThickness();updateAddPageButton();window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0' && spreadIndex===0);
+      updateBookThickness();updateAddPageButton();window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);
     }
     window.addEventListener('pointermove',event=>{
       const g=edgeGesture;if(!g || g.id!==event.pointerId)return;
