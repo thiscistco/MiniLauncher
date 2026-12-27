@@ -12,25 +12,26 @@ import java.util.function.Consumer;
 /** Explicit model setup and confirmation; never relies on a soft keyboard. */
 final class HandwritingDialog {
     static void show(Context context,String title,String initial,Consumer<String> accepted) {
-        showInternal(context,title,initial,accepted,null,0,false);
+        showInternal(context,title,initial,accepted,null,0,false,null);
     }
+    static void showWithin(Context context,String title,String initial,Consumer<AlertDialog> bound,Consumer<String> accepted){showInternal(context,title,initial,accepted,null,0,false,bound);}
     static void showAgenda(Context context,java.util.function.BiConsumer<Integer,String> accepted) {
-        showInternal(context,"Tambah agenda / to do list","",null,accepted,0,true);
+        showInternal(context,"Tambah agenda / to do list","",null,accepted,0,true,null);
     }
     static void editAgenda(Context context,int category,String initial,java.util.function.BiConsumer<Integer,String> accepted) {
-        showInternal(context,"Edit judul",initial,null,accepted,category,true);
+        showInternal(context,"Edit judul",initial,null,accepted,category,true,null);
     }
     static void showNote(Context context,String title,String body,int category,boolean editing,LinedAgendaDialog.Save save,Runnable delete) {
         try {LinedAgendaDialog.show(context,title,body,category,editing,new HandwritingRecognizer(),save,delete);}
         catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();}
     }
     static void showSchedule(Context context,String location,String initial,Consumer<String> accepted) {
-        showInternal(context,location,initial,accepted,null,0,true);
+        showInternal(context,location,initial,accepted,null,0,true,null);
     }
-    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted,int selectedCategory,boolean panelMode) {
+    private static void showInternal(Context context,String title,String initial,Consumer<String> accepted,java.util.function.BiConsumer<Integer,String> agendaAccepted,int selectedCategory,boolean panelMode,Consumer<AlertDialog> bound) {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
-        catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();return;}
+        catch(Exception e){AlertDialog problem=new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();if(bound!=null)bound.accept(problem);return;}
         if(agendaAccepted!=null){LinedAgendaDialog.show(context,initial,"",selectedCategory,title.startsWith("Edit"),engine,(category,name,body)->agendaAccepted.accept(category,name),()->{});return;}
         LinearLayout layout=new LinearLayout(context);layout.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(12*context.getResources().getDisplayMetrics().density);
@@ -90,7 +91,8 @@ final class HandwritingDialog {
         AlertDialog dialog;
         if(!panelMode) {
             panelUse=null;
-            dialog=new AlertDialog.Builder(context).setTitle(title).setView(layout)
+            View content=layout;if(bound!=null){android.widget.ScrollView scroller=new android.widget.ScrollView(context);scroller.addView(layout);content=scroller;}
+            dialog=new AlertDialog.Builder(context).setTitle(title).setView(content)
                     .setNegativeButton("Batal",null).setPositiveButton("Gunakan",null).create();
         } else {
             float density=context.getResources().getDisplayMetrics().density;
@@ -138,6 +140,7 @@ final class HandwritingDialog {
             }).addOnFailureListener(e->{if(closed[0])return;busy[0]=false;status.setText("Pengenalan gagal; goresan tetap ada. Coba lagi.");});
         });
         dialog.show();
+        if(bound!=null)bound.accept(dialog);
         if(panelMode && dialog.getWindow()!=null) {
             android.view.Window window=dialog.getWindow();
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
