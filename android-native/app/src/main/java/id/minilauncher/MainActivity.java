@@ -306,7 +306,7 @@ public final class MainActivity extends Activity {
         binder.insertImportedMedia(type,filename);
     }
     private void showImportError(){if(!isFinishing()&&!isDestroyed())Toast.makeText(this,"Berkas tidak dapat diproses. Pastikan format didukung dan ukurannya paling banyak 25 MB.",Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){mediaExecutor.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){if(attendanceDialog!=null)attendanceDialog.close();mediaExecutor.shutdown();super.onDestroy();}
     @Override protected void onResume() {super.onResume();refreshSettingsSwitches();}
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);if(hasFocus)refreshSettingsSwitches();
