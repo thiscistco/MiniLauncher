@@ -1840,8 +1840,23 @@
     .attendance-table th,.attendance-table td { box-sizing:border-box; height:var(--grid-cell); padding:0; line-height:1; font-size:calc(.8 * var(--grid-cell)); text-align:center; }
     .attendance-table--left tbody td.student-name { text-align:left; }
     .attendance-table .attendance-cell { min-width:calc(2 * var(--grid-cell)); width:calc(2 * var(--grid-cell)); }
-    .attendance-cell select { appearance:none; -webkit-appearance:none; box-sizing:border-box; display:block; width:calc(2 * var(--grid-cell)); height:var(--grid-cell); min-height:0; padding:0; font-size:calc(.8 * var(--grid-cell)); line-height:1; }
+    .attendance-cell select { appearance:none; -webkit-appearance:none; box-sizing:border-box; display:block; width:100%; height:calc(var(--grid-cell) - 1.25px); min-height:0; padding:0; font-size:calc(.8 * var(--grid-cell)); line-height:1; }
     .attendance-status { flex:none; height:var(--grid-row); line-height:var(--grid-row); overflow:hidden; }
+
+    /* The attendance table occupies columns 2–35 of the notebook grid. */
+    .attendance-page--left { left:calc(50% - var(--grid-half-width) + 1.5 * var(--grid-cell)); width:calc(34 * var(--grid-cell)); }
+    .page--right .attendance-page--right { left:calc(50% - var(--grid-half-width) + .5 * var(--grid-cell)); width:calc(34 * var(--grid-cell)); }
+    .attendance-page .attendance-class-label { height:var(--grid-cell); min-height:var(--grid-cell); max-height:var(--grid-cell); line-height:var(--grid-cell); font-size:calc(.85 * var(--grid-cell)); text-align:center; }
+    .attendance-table { border-collapse:collapse; table-layout:fixed; width:max-content; min-width:100%; }
+    .attendance-table th,.attendance-table td { border:1.25px solid #4b4b4b; overflow:hidden; box-sizing:border-box; }
+    .attendance-table thead th { height:calc(2 * var(--grid-cell)); font-size:calc(1.15 * var(--grid-cell)); line-height:1; }
+    .attendance-table tbody td { height:var(--grid-cell); }
+    .attendance-table--left th:nth-child(1),.attendance-table--left td:nth-child(1) { left:0; width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
+    .attendance-table--left th:nth-child(2),.attendance-table--left td:nth-child(2) { left:calc(2 * var(--grid-cell)); width:calc(7 * var(--grid-cell)); min-width:calc(7 * var(--grid-cell)); max-width:calc(7 * var(--grid-cell)); }
+    .attendance-table--left th:nth-child(3),.attendance-table--left td:nth-child(3) { left:calc(9 * var(--grid-cell)); width:calc(9 * var(--grid-cell)); min-width:calc(9 * var(--grid-cell)); max-width:calc(9 * var(--grid-cell)); }
+    .attendance-table--left th:nth-child(4),.attendance-table--left td:nth-child(4) { left:calc(18 * var(--grid-cell)); width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
+    .attendance-table .attendance-cell { width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
+    .attendance-page button.attendance-empty-cell { display:block; width:100%; height:calc(var(--grid-cell) - 1.25px); min-height:0; padding:0; border:0; border-radius:0; background:transparent; }
   </style>
 </head>
 <body>
