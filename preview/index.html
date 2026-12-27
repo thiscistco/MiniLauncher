@@ -1850,6 +1850,7 @@
     .attendance-table { border-collapse:collapse; table-layout:fixed; width:max-content; min-width:100%; }
     .attendance-table th,.attendance-table td { border:1.25px solid #4b4b4b; overflow:hidden; box-sizing:border-box; }
     .attendance-table thead th { height:calc(2 * var(--grid-cell)); font-size:calc(1.25 * var(--grid-cell)); line-height:1; }
+    .attendance-table thead th[aria-label^="Ubah tanggal"] { font-size:calc(.62 * var(--grid-cell)); cursor:pointer; }
     .attendance-table tbody td { height:var(--grid-cell); }
     .attendance-table--left th:nth-child(1),.attendance-table--left td:nth-child(1) { left:0; width:calc(2 * var(--grid-cell)); min-width:calc(2 * var(--grid-cell)); max-width:calc(2 * var(--grid-cell)); }
     .attendance-table--left th:nth-child(2),.attendance-table--left td:nth-child(2) { left:calc(2 * var(--grid-cell)); width:calc(7 * var(--grid-cell)); min-width:calc(7 * var(--grid-cell)); max-width:calc(7 * var(--grid-cell)); }
