@@ -166,13 +166,17 @@ final class BinderView extends View {
     private String tabId(int tab) {return tab<INITIAL_TABS.length?"builtin-"+tab:customTabIds.get(tab-INITIAL_TABS.length);}
     private int tabSpreadCount(int tab){
         if(tab<0)return 0;
+        if(tab==0)return ((MainActivity)getContext()).attendanceSpreadCount();
         try {int n=getContext().getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE).getInt("spreads:"+tabId(tab),5);return n>=5&&n<=500?n:-1;}
         catch(ClassCastException e){return -1;}
     }
-    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&count>=5&&count<500&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());}
+    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);boolean canAdd=selectedTab==0?((MainActivity)getContext()).attendanceCanAddPages():count>=5&&count<500;((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&canAdd&&count>0&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());}
+    void attendancePaginationChanged(){if(selectedTab!=0)return;int count=tabSpreadCount(selectedTab);if(spreadIndex>=count&&!turning){spreadIndex=count-1;editingSide=1;loadSpread();}updateAddPageButton();invalidate();}
     void addTwoPages(){
         int count=tabSpreadCount(selectedTab);
-        if(turning||bookClosed||count<5||count>=500||spreadIndex!=count-1||!retryPendingInk())return;
+        if(turning||bookClosed||count<1||spreadIndex!=count-1||!retryPendingInk())return;
+        if(selectedTab==0){((MainActivity)getContext()).addAttendancePages();return;}
+        if(count<5||count>=500)return;
         if(!getContext().getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE).edit().putInt("spreads:"+tabId(selectedTab),count+1).commit()){
             android.widget.Toast.makeText(getContext(),"Halaman baru tidak dapat disimpan.",android.widget.Toast.LENGTH_LONG).show();return;
         }
@@ -1513,7 +1517,7 @@ final class BinderView extends View {
         if(edgeSwipe && action==MotionEvent.ACTION_MOVE && settleAnimator==null){
             float dx=x-downX;
             if(!turning && Math.abs(dx)>4 && Math.abs(dx)>Math.abs(y-downY)){
-                if(selectedTab>=0 && ((dx<0 && spreadIndex<Math.max(5,tabSpreadCount(selectedTab))-1)||(dx>0 && spreadIndex>0))){
+                if(selectedTab>=0 && ((dx<0 && spreadIndex<Math.max(1,tabSpreadCount(selectedTab))-1)||(dx>0 && spreadIndex>0))){
                     beginSpreadTurn(spreadIndex+(dx<0?1:-1),downY);dragging=true;
                 } else {
                     int target=dx<0?selectedTab+1:selectedTab;

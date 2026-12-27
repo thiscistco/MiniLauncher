@@ -126,7 +126,7 @@ public final class MainActivity extends Activity {
         calculatorMinimized=new Button(this);calculatorMinimized.setText("Kalkulator");calculatorMinimized.setTextColor(Color.rgb(27,27,27));calculatorMinimized.setAllCaps(false);calculatorMinimized.setPadding(0,0,0,0);
         calculatorMinimized.setMinWidth(0);calculatorMinimized.setMinimumWidth(0);calculatorMinimized.setMinHeight(0);calculatorMinimized.setMinimumHeight(0);calculatorMinimized.setBackground(calcBorder.getConstantState().newDrawable().mutate());
         calculatorMinimized.setContentDescription("Pulihkan kalkulator");calculatorMinimized.setOnClickListener(v->showCalculator());calculatorMinimized.setVisibility(View.INVISIBLE);root.addView(calculatorMinimized,new FrameLayout.LayoutParams(1,1));
-        addPageButton=new Button(this);addPageButton.setText("+");addPageButton.setTextColor(Color.rgb(27,27,27));addPageButton.setPadding(0,0,0,0);addPageButton.setMinWidth(0);addPageButton.setMinimumWidth(0);addPageButton.setMinHeight(0);addPageButton.setMinimumHeight(0);addPageButton.setBackground(calcBorder.getConstantState().newDrawable().mutate());
+        addPageButton=new Button(this);addPageButton.setText("");addPageButton.setTextColor(Color.rgb(27,27,27));addPageButton.setPadding(0,0,0,0);addPageButton.setMinWidth(0);addPageButton.setMinimumWidth(0);addPageButton.setMinHeight(0);addPageButton.setMinimumHeight(0);addPageButton.setBackground(calcBorder.getConstantState().newDrawable().mutate());
         addPageButton.setContentDescription("Tambah dua halaman");addPageButton.setOnClickListener(v->binder.addTwoPages());addPageButton.setVisibility(View.INVISIBLE);root.addView(addPageButton,new FrameLayout.LayoutParams(1,1));
         geometryToggle=new Button(this);geometryToggle.setPadding(0,0,0,0);geometryToggle.setMinWidth(0);geometryToggle.setMinimumWidth(0);geometryToggle.setMinHeight(0);geometryToggle.setMinimumHeight(0);geometryToggle.setBackgroundColor(Color.TRANSPARENT);
         geometryToggle.setContentDescription("Buka alat geometri");geometryToggle.setOnClickListener(v->{binder.toggleGeometryToolbar();geometryToggle.setContentDescription(binder.isGeometryExpanded()?"Tutup alat geometri":"Buka alat geometri");positionGeometryToggle();});root.addView(geometryToggle,new FrameLayout.LayoutParams(1,1));
@@ -150,6 +150,10 @@ public final class MainActivity extends Activity {
     }
     FrameLayout attendanceRoot(){return root;}
     int attendanceSpread(){return binder.attendanceSpread();}
+    int attendanceSpreadCount(){return attendanceDialog==null?1:attendanceDialog.spreadCount();}
+    boolean attendanceCanAddPages(){return attendanceDialog==null||attendanceDialog.canAddPages();}
+    boolean addAttendancePages(){return attendanceDialog!=null&&attendanceDialog.addPages();}
+    void attendancePaginationChanged(){if(binder!=null&&attendanceDialog!=null)binder.attendancePaginationChanged();}
     void setAttendanceMinimized(boolean visible){attendanceIsMinimized=visible;if(attendanceMinimized!=null)attendanceMinimized.setVisibility(visible&&binder.isAttendancePage()?View.VISIBLE:View.INVISIBLE);}
     void attendanceClosed(AttendanceDialog closed){setAttendanceMinimized(false);}
     void setAttendanceButtonVisible(boolean visible) {if(attendanceButton!=null)attendanceButton.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceClasses!=null)attendanceClasses.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceClassIcon!=null)attendanceClassIcon.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendancePrint!=null)attendancePrint.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceShare!=null)attendanceShare.setVisibility(visible?View.VISIBLE:View.INVISIBLE);if(attendanceDialog!=null)attendanceDialog.setPageVisible(visible);if(attendanceMinimized!=null)attendanceMinimized.setVisibility(visible&&attendanceIsMinimized?View.VISIBLE:View.INVISIBLE);}
@@ -460,7 +464,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams minimized=new FrameLayout.LayoutParams(Math.round(8*10.2f*sx),Math.round(2*9.5f*sy));
         minimized.leftMargin=Math.round((506.1f+27*10.2f)*sx);minimized.topMargin=Math.round((97.2f+43*9.5f)*sy);
         calculatorMinimized.setTextSize(TypedValue.COMPLEX_UNIT_PX,13f*sy);calculatorMinimized.setLayoutParams(minimized);
-        FrameLayout.LayoutParams addPage=new FrameLayout.LayoutParams(Math.round(27*sx),Math.round(20*sy));addPage.leftMargin=Math.round(881*sx);addPage.topMargin=Math.round(530*sy);
+        FrameLayout.LayoutParams addPage=new FrameLayout.LayoutParams(Math.max(1,Math.round(20.4f*sx)),Math.max(1,Math.round(19f*sy)));addPage.leftMargin=Math.round((506.1f+36*10.2f)*sx);addPage.topMargin=Math.round((97.2f+43*9.5f)*sy);android.graphics.drawable.Drawable plusIcon=new AddPagesIcon();plusIcon.setBounds(0,0,addPage.width,addPage.height);addPageButton.setGravity(android.view.Gravity.CENTER);addPageButton.setCompoundDrawables(null,plusIcon,null,null);
         addPageButton.setTextSize(TypedValue.COMPLEX_UNIT_PX,17*sy);addPageButton.setLayoutParams(addPage);
         float panelX=506.1f+10.2f, panelY=97.2f+3*9.5f;
         for(int i=0;i<settingsPanelButtons.length;i++) {

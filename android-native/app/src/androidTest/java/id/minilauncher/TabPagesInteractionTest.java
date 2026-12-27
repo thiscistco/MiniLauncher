@@ -29,26 +29,26 @@ public final class TabPagesInteractionTest {
         Context ctx=ApplicationProvider.getApplicationContext();
         SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE), inks=ctx.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);
         state.edit().clear().commit();inks.edit().clear().commit();
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
         PageInkStore home=new PageInkStore(inks);PageInkStore.Stroke original=new PageInkStore.Stroke(0);original.points.add(new PageInkStore.Point(600,200));assertTrue(home.save(java.util.Collections.singletonList(original)));
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
-            scenario.onActivity(a->{BinderView v=binder(a);tap(v,920,120);});
-            SystemClock.sleep(700);
+
             for(int spread=0;spread<5;spread++){
                 scenario.onActivity(a->{BinderView v=binder(a);ink(v,140);ink(v,550);});
                 if(spread<4){scenario.onActivity(a->nextSpread(binder(a)));SystemClock.sleep(500);}
             }
-            for(int n=1;n<=10;n++)assertEquals("page "+n,1,new PageInkStore(inks,"tab_page_v1:builtin-0:"+n).load().size());
+            for(int n=1;n<=10;n++)assertEquals("page "+n,1,new PageInkStore(inks,"tab_page_v1:builtin-1:"+n).load().size());
             assertEquals(1,home.load().size());assertEquals(600,home.load().get(0).points.get(0).x,.1f);
             scenario.recreate();ViewTestUtils.awaitBinderLayout(scenario);
-            for(int n=1;n<=10;n++)assertEquals(1,new PageInkStore(inks,"tab_page_v1:builtin-0:"+n).load().size());
+            for(int n=1;n<=10;n++)assertEquals(1,new PageInkStore(inks,"tab_page_v1:builtin-1:"+n).load().size());
         } finally {state.edit().clear().commit();inks.edit().clear().commit();}
     }
     @Test public void spreadSwipeAnimatesAndCancelledTurnDoesNotChangePage() throws Exception {
         Context ctx=ApplicationProvider.getApplicationContext();
         SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         state.edit().clear().commit();
-        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,0,0);
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
             java.lang.reflect.Field turning=BinderView.class.getDeclaredField("turning"),spread=BinderView.class.getDeclaredField("spreadIndex");
@@ -72,13 +72,13 @@ public final class TabPagesInteractionTest {
         SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         SharedPreferences counts=ctx.getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE);
         state.edit().clear().commit();counts.edit().clear().commit();
-        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,0,0);
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
             for(int i=0;i<4;i++){scenario.onActivity(a->nextSpread(binder(a)));SystemClock.sleep(500);}
             scenario.onActivity(a->binder(a).addTwoPages());SystemClock.sleep(500);
-            assertEquals(6,counts.getInt("spreads:builtin-0",5));
-            assertEquals(5,counts.getInt("spreads:builtin-1",5));
+            assertEquals(6,counts.getInt("spreads:builtin-1",5));
+            assertEquals(5,counts.getInt("spreads:builtin-2",5));
             java.lang.reflect.Field spread=BinderView.class.getDeclaredField("spreadIndex");spread.setAccessible(true);
             scenario.onActivity(a->{try{assertEquals(5,spread.getInt(binder(a)));}catch(IllegalAccessException e){throw new AssertionError(e);}});
             scenario.recreate();ViewTestUtils.awaitBinderLayout(scenario);

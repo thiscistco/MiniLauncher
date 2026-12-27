@@ -31,3 +31,6 @@ Pilih kelas dan periode, lalu buka **Jadwal** dari menu absen. Isi tanggal awal 
 
 ### Halaman lanjutan dan rekap
 Setiap pasangan halaman memuat sampai 24 pertemuan: tujuh di kiri setelah identitas siswa dan 17 di kanan. Geser halaman untuk pertemuan berikutnya. Setelah pasangan terakhir terdapat halaman rekap per siswa; H/I/S/A dihitung dari kode tersimpan. Gulir ke bawah tabel untuk total tiap kode per pertemuan, dan ke bawah halaman rekap untuk total keseluruhan. CSV/XLSX dan PDF/cetak masih menggunakan format ekspor sebelumnya; halaman rekap dan total pada layar belum disertakan dalam ekspor tersebut.
+
+### Menambah halaman absen
+Buku absen baru memakai 24 pertemuan awal (jumlahnya dapat diubah saat membuat periode). Banyaknya halaman tabel mengikuti periode pada kelas terpilih; halaman rekap tetap di belakang tabel. Pada halaman rekap, tombol **+** di kanan bawah menambahkan sepasang halaman tabel dan slot hingga kapasitas pasangan berikutnya, tanpa menghapus kehadiran atau tanggal lama. Batas saat ini 60 pertemuan per periode; pasangan terakhir dapat berisi kurang dari 24 pertemuan. Tanggal slot baru masih kosong: ketuk judul kolom untuk mengisinya. Penambahan halaman tab lain tetap menggunakan mekanisme masing-masing tab.

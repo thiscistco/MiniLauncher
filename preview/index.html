@@ -1729,7 +1729,8 @@
     .insert-panel[hidden] { display: none; }
     .insert-panel .settings-heading { transform: none; padding-left: .5cqw; }
     .insert-panel .settings-actions { grid-template-rows: repeat(6, var(--grid-row)); }
-    .add-page { position:absolute; z-index:8; right:0; bottom:0; width:max(16px,calc(50% - 17.5 * var(--grid-cell))); height:calc(2 * var(--grid-cell)); padding:0; border:1px solid #333; background:#f2f2f2; color:#222; font:1.4cqw sans-serif; cursor:pointer; }
+    .add-page { position:absolute; z-index:8; left:calc(50% + 17.5 * var(--grid-cell)); top:calc(7% - var(--grid-cell) - 1px + 43 * var(--grid-cell)); width:calc(2 * var(--grid-cell)); height:calc(2 * var(--grid-cell)); box-sizing:border-box; padding:0; border:1px solid #333; background:#f2f2f2; color:#222; cursor:pointer; }
+    .add-page svg { display:block; width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; }
     .add-page[hidden] { display:none; }
     .calculator-dock { position:absolute; z-index:7; }
     .calculator-dock button { width:100%; height:calc(2.2 * var(--grid-cell)); padding:0; border:1px solid #1b1b1b; background:#f2f2f2; color:#222; font:1.3cqw Georgia,serif; cursor:pointer; }
@@ -1999,7 +2000,7 @@
               <span id="settings-simulation-note" class="settings-simulation-note">Simulasi pratinjau saja; ubah pilihan melalui pengaturan perangkat di aplikasi Android.</span>
             </section>
             <span class="page-number">02</span>
-            <button type="button" class="add-page" aria-label="Tambah dua halaman" title="Tambah dua halaman" hidden>+</button>
+            <button type="button" class="add-page" aria-label="Tambah dua halaman" title="Tambah dua halaman" hidden><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 11 H17 M11 5 V17"/></svg></button>
           </section>
           <div class="rings rings--metal" aria-hidden="true"><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div><div class="ring"><span></span></div></div>
         </div>
@@ -3037,12 +3038,16 @@
     const addPageButton=document.querySelector('.page--right .add-page');
     function tabSpreadCount(tab){
       if(!tab)return 0;
+      if(tab.dataset.pageId==='builtin-0')return window.attendanceSpreadCount?.()??1;
       try {const raw=localStorage.getItem(`minilauncher-spreads-v1:${tab.dataset.pageId}`);if(raw===null)return 5;const count=Number(raw);return Number.isSafeInteger(count)&&count>=5&&count<=500?count:null;}catch(_){return null;}
     }
-    function updateAddPageButton(){const count=tabSpreadCount(editingTab);addPageButton.hidden=!editingTab||count===null||spreadIndex!==count-1;addPageButton.disabled=count===500;}
+    function updateAddPageButton(){const count=tabSpreadCount(editingTab),attendance=editingTab?.dataset.pageId==='builtin-0';addPageButton.hidden=!editingTab||count===null||spreadIndex!==count-1||(attendance&&!window.attendanceCanAddPages?.());addPageButton.disabled=!attendance&&count===500;}
+    window.attendancePaginationChanged=()=>{if(editingTab?.dataset.pageId!=='builtin-0')return;const count=tabSpreadCount(editingTab);if(spreadIndex>=count){spreadIndex=count-1;loadTabPages();}else updateAddPageButton();};
     addPageButton.addEventListener('click',()=>{
       if(!editingTab||turningPage)return;
-      const count=tabSpreadCount(editingTab);if(count===null||count>=500||spreadIndex!==count-1)return;
+      const count=tabSpreadCount(editingTab);if(count===null||spreadIndex!==count-1)return;
+      if(editingTab.dataset.pageId==='builtin-0'){if(window.attendanceAddPages?.())loadTabPages();return;}
+      if(count>=500)return;
       try{localStorage.setItem(`minilauncher-spreads-v1:${editingTab.dataset.pageId}`,String(count+1));}
       catch(_){alert('Halaman baru tidak dapat disimpan.');return;}
       spreadIndex=count;loadTabPages();
