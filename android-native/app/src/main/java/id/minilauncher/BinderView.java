@@ -438,7 +438,7 @@ final class BinderView extends View {
         if(includeSheet) {
             // Full divider behind its page; snapshots retain this shape so
             // the same tab and sheet travel together through the page curl.
-            c.drawRect(left?PAPER_LEFT:480,PAPER_TOP,left?480:PAPER_RIGHT,PAPER_BOTTOM,paint);
+            Path sheet=new Path();float rOuter=PAPER_RADIUS;float[] corners=left?new float[]{rOuter,rOuter,0,0,0,0,rOuter,rOuter}:new float[]{0,0,rOuter,rOuter,rOuter,rOuter,0,0};sheet.addRoundRect(new RectF(left?PAPER_LEFT:480,PAPER_TOP,left?480:PAPER_RIGHT,PAPER_BOTTOM),corners,Path.Direction.CW);c.drawPath(sheet,paint);
         }
         float radius=Math.min(6,(r.bottom-r.top)/2);
         float outer=left?r.left:r.right, inner=left?r.right+8:r.left-8;

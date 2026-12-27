@@ -26,7 +26,7 @@ final class AttendanceWindow extends FrameLayout {
         TextView grip=new TextView(c);grip.setText("◢");grip.setTextColor(Color.DKGRAY);grip.setGravity(Gravity.CENTER);grip.setContentDescription("Ubah ukuran absen");addView(grip,new LayoutParams(dp(22),dp(22),Gravity.RIGHT|Gravity.BOTTOM));installDrag(title,false);installDrag(grip,true);parent.addOnLayoutChangeListener(parentLayout);
     }
     private int dp(float x){return Math.round(x*getResources().getDisplayMetrics().density);}
-    private Button headerButton(String label,String desc){Button b=new Button(getContext());b.setText(label);b.setTextSize(15);b.setAllCaps(false);b.setPadding(0,0,0,0);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setBackgroundColor(Color.TRANSPARENT);b.setContentDescription(desc);return b;}
+    private Button headerButton(String label,String desc){Button b=new Button(getContext());b.setText(label);b.setTypeface(LauncherFonts.load(getContext()));b.setTextSize(15);b.setAllCaps(false);b.setPadding(0,0,0,0);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setBackgroundColor(Color.TRANSPARENT);b.setContentDescription(desc);return b;}
     private Rect workspace(boolean right){float sx=parent.getWidth()/960f,sy=parent.getHeight()/600f;int left=Math.round((right?506.1f:84f)*sx),top=Math.round(97.2f*sy);return new Rect(left,top,left+Math.max(1,(int)Math.floor(36*10.2f*sx)),top+Math.max(1,(int)Math.floor(45*9.5f*sy)));}
     private boolean rightFor(float center){Rect a=workspace(false),b=workspace(true);return center>(a.right+b.left)/2f;}
     private static int clamp(int x,int min,int max){return Math.max(min,Math.min(max,x));}
