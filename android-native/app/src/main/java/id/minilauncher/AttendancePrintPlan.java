@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Immutable print snapshot: both pages repeat identities and split meeting numbers. */
+/** Immutable print snapshot: identities on page one and meeting numbers split across both pages. */
 final class AttendancePrintPlan {
     static final class Student {final String number,nisn,name,sex;final List<String> marks;Student(String number,String nisn,String name,String sex,List<String> marks){this.number=number;this.nisn=nisn;this.name=name;this.sex=sex;this.marks=Collections.unmodifiableList(marks);}}
     final String className,periodName;final int meetings;final List<Student> students;

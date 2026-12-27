@@ -1801,14 +1801,14 @@
     .attendance-table { border-collapse:collapse; font:12px Arial,sans-serif; width:max-content; min-width:100%; }
     .attendance-table th,.attendance-table td { border:1px solid #999; padding:2px 4px; height:26px; box-sizing:border-box; white-space:nowrap; }
     .attendance-table thead th { position:sticky; top:0; z-index:1; background:#e9eee9; }
-    .attendance-table td:first-child { min-width:25px; }.attendance-table .student-name { min-width:100px; max-width:180px; overflow:hidden; text-overflow:ellipsis; }
-    .attendance-table th:nth-child(1),.attendance-table td:nth-child(1) { position:sticky; left:0; min-width:30px; max-width:30px; background:#ffffff33; z-index:2; }
-    .attendance-table th:nth-child(3),.attendance-table td:nth-child(3) { position:sticky; left:30px; min-width:105px; max-width:105px; overflow:hidden; background:#ffffff33; z-index:2; }
-    .attendance-table thead th:nth-child(1),.attendance-table thead th:nth-child(3) { z-index:3; background:#e9eee9; }
-    .attendance-table th:nth-child(2),.attendance-table td:nth-child(2) { position:sticky; left:30px; min-width:80px; width:80px; max-width:80px; overflow:hidden; background:#ffffff33; z-index:2; }
-    .attendance-table th:nth-child(3),.attendance-table td:nth-child(3) { left:110px; }
-    .attendance-table th:nth-child(4),.attendance-table td:nth-child(4) { position:sticky; left:215px; min-width:32px; width:32px; max-width:32px; background:#ffffff33; z-index:2; }
-    .attendance-table thead th:nth-child(2),.attendance-table thead th:nth-child(4) { z-index:3; background:#e9eee9; }
+    .attendance-table--left td:first-child { min-width:25px; }.attendance-table .student-name { min-width:100px; max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+    .attendance-table--left th:nth-child(1),.attendance-table--left td:nth-child(1) { position:sticky; left:0; min-width:30px; max-width:30px; background:#ffffff33; z-index:2; }
+    .attendance-table--left th:nth-child(3),.attendance-table--left td:nth-child(3) { position:sticky; left:30px; min-width:105px; max-width:105px; overflow:hidden; background:#ffffff33; z-index:2; }
+    .attendance-table--left thead th:nth-child(1),.attendance-table--left thead th:nth-child(3) { z-index:3; background:#e9eee9; }
+    .attendance-table--left th:nth-child(2),.attendance-table--left td:nth-child(2) { position:sticky; left:30px; min-width:80px; width:80px; max-width:80px; overflow:hidden; background:#ffffff33; z-index:2; }
+    .attendance-table--left th:nth-child(3),.attendance-table--left td:nth-child(3) { left:110px; }
+    .attendance-table--left th:nth-child(4),.attendance-table--left td:nth-child(4) { position:sticky; left:215px; min-width:32px; width:32px; max-width:32px; background:#ffffff33; z-index:2; }
+    .attendance-table--left thead th:nth-child(2),.attendance-table--left thead th:nth-child(4) { z-index:3; background:#e9eee9; }
     .attendance-table .attendance-cell { min-width:30px; padding:0; text-align:center; }
     .attendance-cell select { width:34px; border:0; background:transparent; text-align:center; height:27px; }
     .attendance-status { color:#444; min-height:1em; }
@@ -1827,10 +1827,20 @@
     .attendance-class-dock { top:7%; height:2cqw; opacity:0; z-index:7; cursor:pointer; }
     .attendance-class-icon { top:7%; height:2cqw; box-sizing:border-box; display:grid; place-items:center; pointer-events:none; }
     .attendance-class-icon[hidden] { display:none; }
-    .attendance-print-dock { top:calc(7% + 2.2cqw); height:2cqw; cursor:pointer; }
-    .attendance-share-dock { top:calc(7% + 4.4cqw); height:2cqw; cursor:pointer; }
-    .attendance-class-icon svg,.attendance-print-dock svg,.attendance-share-dock svg { width:75%; height:75%; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
+    .attendance-print-dock { top:calc(7% + 4.4cqw); height:2cqw; cursor:pointer; }
+    .attendance-share-dock { top:calc(7% + 2.2cqw); height:2cqw; cursor:pointer; }
+    .attendance-class-icon svg,.attendance-print-dock svg,.attendance-share-dock svg { width:75%; height:75%; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linejoin:round; stroke-linecap:round; }
     .attendance-class-dock[hidden],.attendance-print-dock[hidden],.attendance-share-dock[hidden] { display:none; }
+
+    .attendance-page { gap:0; }
+    .attendance-page h2,.attendance-toolbar { flex:none; box-sizing:border-box; height:var(--grid-row); min-height:var(--grid-row); max-height:var(--grid-row); overflow:hidden; line-height:var(--grid-row); }
+    .attendance-toolbar { flex-wrap:nowrap; }
+    .attendance-toolbar button,.attendance-toolbar select { box-sizing:border-box; height:100%; padding:0 3px; line-height:1; }
+    .attendance-table { table-layout:fixed; }
+    .attendance-table th,.attendance-table td { box-sizing:border-box; height:var(--grid-row); padding:0; line-height:1; }
+    .attendance-table .attendance-cell { min-width:calc(2 * var(--grid-cell)); width:calc(2 * var(--grid-cell)); }
+    .attendance-cell select { appearance:none; -webkit-appearance:none; box-sizing:border-box; display:block; width:calc(2 * var(--grid-cell)); height:var(--grid-row); padding:0; line-height:1; }
+    .attendance-status { flex:none; height:var(--grid-row); line-height:var(--grid-row); overflow:hidden; }
   </style>
 </head>
 <body>
