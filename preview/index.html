@@ -1823,13 +1823,13 @@
     .attendance-dialog { font:1.45cqw/1.2 var(--launcher-font),cursive; }
     .attendance-dialog button,.attendance-dialog input,.attendance-dialog select,.attendance-dialog textarea { font:inherit; }
     .attendance-window-title button,.attendance-resize,.attendance-reopen { font-family:var(--launcher-font),cursive; }
-    .attendance-class-dock,.attendance-class-icon,.attendance-print-dock,.attendance-share-dock { position:absolute; z-index:6; left:calc(50% - 20.125cqw - 2cqw); width:2cqw; padding:0; border:1px solid #777; background:#f5f5f2; color:#222; font:1cqw/1 var(--launcher-font),cursive; }
+    .attendance-class-dock,.attendance-class-icon,.attendance-print-dock,.attendance-share-dock { position:absolute; z-index:6; left:calc(50% - 20.125cqw - 2cqw); width:2cqw; padding:0; border:1px solid #1b1b1b; background:#f2f2f2; color:#1b1b1b; font:1cqw/1 var(--launcher-font),cursive; }
     .attendance-class-dock { top:7%; height:2cqw; opacity:0; z-index:7; cursor:pointer; }
     .attendance-class-icon { top:7%; height:2cqw; box-sizing:border-box; display:grid; place-items:center; pointer-events:none; }
     .attendance-class-icon[hidden] { display:none; }
     .attendance-print-dock { top:calc(7% + 4.4cqw); height:2cqw; cursor:pointer; }
     .attendance-share-dock { top:calc(7% + 2.2cqw); height:2cqw; cursor:pointer; }
-    .attendance-class-icon svg,.attendance-print-dock svg,.attendance-share-dock svg { width:75%; height:75%; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linejoin:round; stroke-linecap:round; }
+    .attendance-class-icon svg,.attendance-print-dock svg,.attendance-share-dock svg { display:block; width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linejoin:round; stroke-linecap:round; }
     .attendance-class-dock[hidden],.attendance-print-dock[hidden],.attendance-share-dock[hidden] { display:none; }
 
     .attendance-page { gap:0; }
@@ -1837,10 +1837,10 @@
     .attendance-toolbar { flex-wrap:nowrap; }
     .attendance-toolbar button,.attendance-toolbar select { box-sizing:border-box; height:100%; padding:0 3px; line-height:1; }
     .attendance-table { table-layout:fixed; }
-    .attendance-table th,.attendance-table td { box-sizing:border-box; height:var(--grid-row); padding:0; line-height:1; text-align:center; }
+    .attendance-table th,.attendance-table td { box-sizing:border-box; height:var(--grid-cell); padding:0; line-height:1; font-size:calc(.8 * var(--grid-cell)); text-align:center; }
     .attendance-table--left tbody td.student-name { text-align:left; }
     .attendance-table .attendance-cell { min-width:calc(2 * var(--grid-cell)); width:calc(2 * var(--grid-cell)); }
-    .attendance-cell select { appearance:none; -webkit-appearance:none; box-sizing:border-box; display:block; width:calc(2 * var(--grid-cell)); height:var(--grid-row); padding:0; line-height:1; }
+    .attendance-cell select { appearance:none; -webkit-appearance:none; box-sizing:border-box; display:block; width:calc(2 * var(--grid-cell)); height:var(--grid-cell); min-height:0; padding:0; font-size:calc(.8 * var(--grid-cell)); line-height:1; }
     .attendance-status { flex:none; height:var(--grid-row); line-height:var(--grid-row); overflow:hidden; }
   </style>
 </head>
