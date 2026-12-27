@@ -16,6 +16,7 @@
         </intent>
     </queries>
     <application android:allowBackup="false" android:label="MiniLauncher" android:icon="@drawable/ic_minilauncher" android:roundIcon="@drawable/ic_minilauncher" android:theme="@style/AppTheme">
+        <provider android:name=".AttendanceShareProvider" android:authorities="${applicationId}.attendance-share" android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".ClockAlarmReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
