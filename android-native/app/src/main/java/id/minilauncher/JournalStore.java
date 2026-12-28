@@ -5,7 +5,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/** Independent daily journal per physical page; malformed pages are never overwritten. */
+/** Independent daily journal tables; slot zero reuses the original per-page key. */
 final class JournalStore {
     static final int ROWS=10, COLS=3;
     static final class Page {
@@ -14,10 +14,13 @@ final class JournalStore {
     }
     private final SharedPreferences prefs;
     JournalStore(SharedPreferences prefs){this.prefs=prefs;}
-    Page load(int number){
+    private String key(int number,int slot){return "journal_page_v1:"+number+(slot==0?"":":"+slot);}
+    Page load(int number){return load(number,0);}
+    Page load(int number,int slot){
         Page page=new Page();
+        if(number<1||slot<0||slot>2){page.readable=false;return page;}
         try{
-            String raw=prefs.getString("journal_page_v1:"+number,null);if(raw==null)return page;
+            String raw=prefs.getString(key(number,slot),null);if(raw==null)return page;
             JSONObject obj=new JSONObject(raw);if(obj.getInt("version")!=1)throw new JSONException("version");
             page.date=obj.getString("date");if(page.date.length()>32)throw new JSONException("date");
             JSONArray rows=obj.getJSONArray("rows");if(rows.length()!=ROWS)throw new JSONException("rows");
@@ -25,8 +28,9 @@ final class JournalStore {
         }catch(JSONException | ClassCastException e){page.readable=false;}
         return page;
     }
-    boolean save(int number,Page page){
-        if(number<1||!page.readable||page.date.length()>32)return false;
-        try{JSONObject obj=new JSONObject().put("version",1).put("date",page.date);JSONArray rows=new JSONArray();for(String[] values:page.cells){JSONArray row=new JSONArray();for(String value:values){if(value==null||value.length()>500)return false;row.put(value);}rows.put(row);}obj.put("rows",rows);return prefs.edit().putString("journal_page_v1:"+number,obj.toString()).commit();}catch(JSONException e){return false;}
+    boolean save(int number,Page page){return save(number,0,page);}
+    boolean save(int number,int slot,Page page){
+        if(number<1||slot<0||slot>2||!page.readable||page.date.length()>32)return false;
+        try{JSONObject obj=new JSONObject().put("version",1).put("date",page.date);JSONArray rows=new JSONArray();for(String[] values:page.cells){JSONArray row=new JSONArray();for(String value:values){if(value==null||value.length()>500)return false;row.put(value);}rows.put(row);}obj.put("rows",rows);return prefs.edit().putString(key(number,slot),obj.toString()).commit();}catch(JSONException e){return false;}
     }
 }
