@@ -1,6 +1,6 @@
 # Widget media Beranda
 
-Widget berukuran 12 × 4 grid berada di sebelah kanan pencarian. Ketuk **Media** untuk membuka pemutar di halaman kanan. **Musik** dan **Video** memilih file melalui pemilih sistem; file diputar dari URI yang dipilih dan tidak disalin atau disimpan oleh widget. Audio lokal berhenti ketika pemutar ditutup, dan dapat berlanjut ketika diminimalkan selama aktivitas masih berjalan; pemutaran latar belakang tidak dijamin jika sistem menghentikan aplikasi. Video dijeda saat diminimalkan atau aktivitas kehilangan fokus. Dukungan format bergantung perangkat.
+Widget berukuran 21 × 4 grid berada di sebelah kiri pencarian yang berukuran 12 × 4 grid. Ketuk **Media** untuk membuka pemutar di halaman kanan. **Musik** dan **Video** memilih file melalui pemilih sistem; file diputar dari URI yang dipilih dan tidak disalin atau disimpan oleh widget. Audio lokal berhenti ketika pemutar ditutup, dan dapat berlanjut ketika diminimalkan selama aktivitas masih berjalan; pemutaran latar belakang tidak dijamin jika sistem menghentikan aplikasi. Video dijeda saat diminimalkan atau aktivitas kehilangan fokus. Dukungan format bergantung perangkat.
 
 **YouTube** menerima tautan HTTPS video atau ID, lalu menggunakan pemutar tersemat YouTube yang memerlukan internet dan interaksi untuk memutar. Tidak semua video boleh disematkan; jika gagal, gunakan **Buka YouTube** untuk membuka aplikasi/browser pendukung. MiniLauncher tidak mengunduh video. Saat diminimalkan, pemutar YouTube dihentikan; pulihkan dan tekan putar kembali.
 

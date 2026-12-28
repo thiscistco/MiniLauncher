@@ -617,7 +617,7 @@ final class BinderView extends View {
             } else text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+1.5f*CX,ty+CY,12,color,false,Paint.Align.CENTER);
             d.add(Calendar.DAY_OF_MONTH,1);
         }
-        float sy=GY+42*CY;
+        float sy=GY+42*CY; x=GX+23*CX;w=12*CX;
         fill(c,x,sy-2*CY,x+w,sy+2*CY,PAPER);
         fill(c,x,sy-2*CY,x+w,sy,0xffe4e4e4);
         panelGrid(c,x,sy-2*CY,x+w,sy+2*CY,GX);
@@ -725,13 +725,13 @@ final class BinderView extends View {
         paint.setStyle(Paint.Style.FILL);paint.setColor(0x30222c24);
         RectF shadow=left?new RectF(outside-depth-1,PAPER_TOP+2,480,PAPER_BOTTOM+depth+3)
                 :new RectF(480,PAPER_TOP+2,outside+depth+1,PAPER_BOTTOM+depth+3);
-        c.drawRoundRect(shadow,PAPER_RADIUS,PAPER_RADIUS,paint);
+        float r=PAPER_RADIUS;float[] corners=left?new float[]{r,r,0,0,0,0,r,r}:new float[]{0,0,r,r,r,r,0,0};Path block=new Path();block.addRoundRect(shadow,corners,Path.Direction.CW);c.drawPath(block,paint);
         for(int layer=6;layer>=1;layer--) {
             float offset=depth*layer/6f;
             paint.setColor((layer&1)==0?0xffadada9:0xffefefed);
             RectF sheet=left?new RectF(outside-offset,PAPER_TOP,480,PAPER_BOTTOM+offset)
                     :new RectF(480,PAPER_TOP,outside+offset,PAPER_BOTTOM+offset);
-            c.drawRoundRect(sheet,PAPER_RADIUS,PAPER_RADIUS,paint);
+            Path layerPath=new Path();layerPath.addRoundRect(sheet,corners,Path.Direction.CW);c.drawPath(layerPath,paint);
         }
     }
     private void drawScene(Canvas canvas,boolean showRings) {
@@ -758,7 +758,7 @@ final class BinderView extends View {
         canvas.drawRoundRect(new RectF(PAPER_LEFT,PAPER_TOP,PAPER_RIGHT,PAPER_BOTTOM),PAPER_RADIUS,PAPER_RADIUS,paint);
         // The right edge separates the loose first page from the index tabs;
         // no corresponding paper boundary is drawn across the left tabs.
-        line(canvas,PAPER_RIGHT,PAPER_TOP+14,PAPER_RIGHT,PAPER_BOTTOM-14,0xff888888,.8f);
+        paint.setColor(0xff888888);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(.8f);Path paperEdge=new Path();paperEdge.moveTo(PAPER_RIGHT-PAPER_RADIUS,PAPER_TOP);paperEdge.quadTo(PAPER_RIGHT,PAPER_TOP,PAPER_RIGHT,PAPER_TOP+PAPER_RADIUS);paperEdge.lineTo(PAPER_RIGHT,PAPER_BOTTOM-PAPER_RADIUS);paperEdge.quadTo(PAPER_RIGHT,PAPER_BOTTOM,PAPER_RIGHT-PAPER_RADIUS,PAPER_BOTTOM);canvas.drawPath(paperEdge,paint);paint.setStyle(Paint.Style.FILL);
         line(canvas,480,PAPER_TOP,480,PAPER_BOTTOM,0xffcccccc,1);
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
@@ -1205,7 +1205,7 @@ final class BinderView extends View {
     }
     private void drawClosedBook(Canvas c){
         Paint paper=new Paint(Paint.ANTI_ALIAS_FLAG);paper.setShader(new RadialGradient(230,48,850,0xfffcf8f0,0xffece3d3,Shader.TileMode.CLAMP));c.drawRect(0,0,W,H,paper);
-        paper.setShader(new LinearGradient(480,28,932,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));c.drawRoundRect(new RectF(480,28,932,572),17,17,paper);paper.setShader(null);paper.setColor(0x66213328);c.drawRect(484,34,488,566,paper);
+        paper.setColor(PAPER);int oldSelection=selectedTab;selectedTab=-1;layoutTabBounds();for(int i=tabBounds.size()-1;i>=0;i--)tab(c,i,false);selectedTab=oldSelection;paper.setShader(new LinearGradient(480,28,920,572,0xff52705a,0xff243a2d,Shader.TileMode.CLAMP));Path cover=new Path();cover.addRoundRect(new RectF(480,28,920,572),new float[]{0,0,17,17,17,17,0,0},Path.Direction.CW);c.drawPath(cover,paper);paper.setShader(null);paper.setColor(0x66213328);c.drawRect(484,34,488,566,paper);
     }
     private void setBookClosed(boolean closed){bookClosed=closed;if(settingsPanelOpen)setSettingsPanelOpen(false);if(insertPanelOpen)setInsertPanelOpen(false);((MainActivity)getContext()).setSearchVisible(!closed && selectedTab<0);((MainActivity)getContext()).setSettingsVisible(!closed);((MainActivity)getContext()).setInkColorButtonVisible(!closed && geometryExpanded);((MainActivity)getContext()).setCalculatorControlsVisible(!closed);updateAddPageButton();announceForAccessibility(closed?"Buku tertutup. Geser cover ke kiri untuk membuka.":"Buku terbuka.");invalidate();}
     @Override protected void onDraw(Canvas canvas) {
@@ -1472,16 +1472,17 @@ final class BinderView extends View {
                     agendaOffset[col]=Math.max(0,Math.min(max,agendaOffset[col]+(y<agendaDownY?3:-3)));invalidate();
                 } else if(y>=ay && y<ay+2*CY && x>=ax+10*CX && x<ax+12*CX) {
                     if(!agendaStore.readable())android.widget.Toast.makeText(getContext(),"Data agenda tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();
-                    else HandwritingDialog.showNote(getContext(),"","",0,false,(category,title,body)->{if(agendaStore.add(category,title,body)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-3);invalidate();}},()->{});
+                    else HandwritingDialog.showNote(getContext(),"","","",0,false,(category,title,body,audio)->{if(agendaStore.add(category,title,body,audio)){agendaOffset[category]=Math.max(0,agendaStore.list(category).size()-3);invalidate();return true;}return false;},()->{});
                 } else if(y>=ay+2*CY && y<ay+8*CY && x>=ax+col*6*CX && x<ax+(col+1)*6*CX) {
                     int index=agendaOffset[col]+(int)((y-ay-2*CY)/(2*CY));
-                    if(index<agendaStore.list(col).size() && agendaStore.readable())HandwritingDialog.showNote(getContext(),agendaStore.list(col).get(index),agendaStore.body(col,index),col,true,(target,title,body)->{
-                        if(agendaStore.edit(col,index,target,title,body)) {
+                    if(index<agendaStore.list(col).size() && agendaStore.readable())HandwritingDialog.showNote(getContext(),agendaStore.list(col).get(index),agendaStore.body(col,index),agendaStore.audio(col,index),col,true,(target,title,body,audio)->{
+                        String oldAudio=agendaStore.audio(col,index);if(agendaStore.edit(col,index,target,title,body,audio)) {
+                            if(!oldAudio.equals(audio))NoteVoice.delete(getContext(),oldAudio);
                             agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));
                             if(target!=col)agendaOffset[target]=Math.max(0,agendaStore.list(target).size()-3);
-                            invalidate();
-                        }
-                    },()->{if(agendaStore.remove(col,index)){agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));invalidate();}});
+                            invalidate();return true;
+                        }return false;
+                    },()->{String oldAudio=agendaStore.audio(col,index);if(agendaStore.remove(col,index)){NoteVoice.delete(getContext(),oldAudio);agendaOffset[col]=Math.min(agendaOffset[col],Math.max(0,agendaStore.list(col).size()-3));invalidate();}});
                 }
                 performClick();
             } else if(action==MotionEvent.ACTION_CANCEL)agendaGesture=false;

@@ -21,9 +21,9 @@ final class HandwritingDialog {
     static void editAgenda(Context context,int category,String initial,java.util.function.BiConsumer<Integer,String> accepted) {
         showInternal(context,"Edit judul",initial,null,accepted,category,true,null);
     }
-    static void showNote(Context context,String title,String body,int category,boolean editing,LinedAgendaDialog.Save save,Runnable delete) {
+    static void showNote(Context context,String title,String body,String audio,int category,boolean editing,LinedAgendaDialog.Save save,Runnable delete) {
         HandwritingRecognizer engine;try{engine=new HandwritingRecognizer();}catch(Exception e){engine=null;}
-        LinedAgendaDialog.show(context,title,body,category,editing,engine,save,delete);
+        LinedAgendaDialog.show(context,title,body,audio,category,editing,engine,save,delete);
     }
     static void showSchedule(Context context,String location,String initial,Consumer<String> accepted) {
         showInternal(context,location,initial,accepted,null,0,true,null);
@@ -32,7 +32,7 @@ final class HandwritingDialog {
         final HandwritingRecognizer engine;
         try {engine=new HandwritingRecognizer();}
         catch(Exception e){AlertDialog problem=new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();if(bound!=null)bound.accept(problem);return;}
-        if(agendaAccepted!=null){LinedAgendaDialog.show(context,initial,"",selectedCategory,title.startsWith("Edit"),engine,(category,name,body)->agendaAccepted.accept(category,name),()->{});return;}
+        if(agendaAccepted!=null){LinedAgendaDialog.show(context,initial,"","",selectedCategory,title.startsWith("Edit"),engine,(category,name,body,audio)->{agendaAccepted.accept(category,name);return true;},()->{});return;}
         LinearLayout layout=new LinearLayout(context);layout.setOrientation(LinearLayout.VERTICAL);
         int pad=(int)(12*context.getResources().getDisplayMetrics().density);
         layout.setPadding(pad,pad,pad,pad);

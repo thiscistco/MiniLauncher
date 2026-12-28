@@ -267,8 +267,11 @@ public final class MainActivity extends Activity {
             else{ @SuppressWarnings("unchecked") java.util.List<String[]> students=(java.util.List<String[]>)value;new RectBounds.Builder(this,workBounds).setTitle("Impor "+students.size()+" siswa?").setMessage("Siswa akan ditambahkan pada kelas tujuan, tidak mengganti siswa yang ada. Maksimal 36 siswa. Periksa NISN: nol awal yang sudah hilang dari spreadsheet tidak dapat dipulihkan.").setNegativeButton("Batal",null).setPositiveButton("Impor",(d,w)->{try{AttendanceStore store=new AttendanceStore(getSharedPreferences("attendance_v1",MODE_PRIVATE));if(!store.change(next->AttendanceFiles.appendStudents(next,classId,students))){Toast.makeText(this,"Penyimpanan gagal atau data tidak terbaca.",Toast.LENGTH_LONG).show();return;}if(attendanceDialog!=null)attendanceDialog.reloadFromDisk(false);Toast.makeText(this,"Daftar siswa diimpor.",Toast.LENGTH_LONG).show();}catch(org.json.JSONException e){Toast.makeText(this,e.getMessage()==null?"Impor tidak valid.":e.getMessage(),Toast.LENGTH_LONG).show();}}).show();}
         });});
     }
+    private java.util.function.BiConsumer<Integer,Intent> noteVoiceResult;
+    void launchNoteVoice(Intent intent,java.util.function.BiConsumer<Integer,Intent> callback){noteVoiceResult=callback;try{startActivityForResult(intent, 729);}catch(android.content.ActivityNotFoundException | SecurityException e){noteVoiceResult=null;callback.accept(RESULT_CANCELED,null);Toast.makeText(this,"Aplikasi suara tidak tersedia di perangkat ini.",Toast.LENGTH_LONG).show();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==729){java.util.function.BiConsumer<Integer,Intent> callback=noteVoiceResult;noteVoiceResult=null;if(callback!=null)callback.accept(resultCode,data);return;}
         if(requestCode==MediaWidget.PICK_AUDIO||requestCode==MediaWidget.PICK_VIDEO){if(homeMedia!=null)homeMedia.fileResult(requestCode,resultCode,data);return;}
         if(requestCode>=ATTENDANCE_BACKUP_OUT && requestCode<=ATTENDANCE_XLSX_OUT){attendanceFileResult(requestCode,resultCode,data);return;}
         if((requestCode!=PICK_IMAGE && requestCode!=PICK_PDF)||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
@@ -443,8 +446,8 @@ public final class MainActivity extends Activity {
         if(root.getWidth()==0||root.getHeight()==0)return;
         float sx=root.getWidth()/960f, sy=root.getHeight()/600f;
         // The form begins at grid column 2, row 43; reserve its first two cells for the icon.
-        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(19*10.2f*sx),Math.round(2*9.5f*sy));
-        p.leftMargin=Math.round((84f+3*10.2f)*sx);
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(10*10.2f*sx),Math.round(2*9.5f*sy));
+        p.leftMargin=Math.round((84f+25*10.2f)*sx);
         p.topMargin=Math.round((97.2f+42*9.5f)*sy);
         search.setLayoutParams(p);if(homeMedia!=null)homeMedia.layout();
         search.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);
