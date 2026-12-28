@@ -1746,6 +1746,18 @@
     .journal-cell:nth-last-child(-n+4) { border-bottom:1px solid var(--sheet-ink); }
     .journal-head { background:#e4e4e4;font-weight:bold; }
     .journal-cell:not(.journal-head) { font-size:calc(.85 * var(--grid-cell)); }
+    .journal-cell button { font:inherit;color:inherit;background:transparent;border:0;text-align:left;width:100%;height:100%;padding:0 .25cqw;overflow:hidden;white-space:nowrap;cursor:pointer; }
+    .journal-cell button[aria-pressed="true"] { background:#a9c4b155; }
+    .journal-entry { position:absolute;z-index:5;left:calc(50% - var(--grid-half-width) + .5 * var(--grid-cell));top:calc(7% - var(--grid-cell) - 1px + 29 * var(--grid-cell));width:calc(34 * var(--grid-cell));height:calc(4 * var(--grid-cell));display:flex; }
+    .journal-entry[hidden] { display:none; }
+    .journal-entry-tools,.journal-entry-commands { flex:0 0 calc(2 * var(--grid-cell));display:flex;flex-direction:column; }
+    .journal-entry button { height:50%;padding:0;border:1.5px solid var(--sheet-ink);background:transparent;display:grid;place-items:center;cursor:pointer; }
+    .journal-entry button+button { border-top:0; }
+    .journal-entry svg { width:70%;height:70%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
+    .journal-entry input { flex:1;min-width:0;box-sizing:border-box;border:solid var(--sheet-ink);border-width:1.5px 0;background:transparent;font:1.25cqw/1 var(--launcher-font),cursive;color:inherit; }
+    .journal-status { position:absolute;top:calc(100% + 1px);left:0;font:1cqw var(--launcher-font),cursive; }
+    .journal-share-menu { position:absolute;z-index:30;left:15%;right:15%;top:35%;background:var(--sheet);border:1px solid var(--sheet-ink);box-shadow:2px 2px 0 #333; }
+    .journal-share-menu[hidden] { display:none; }.journal-share-menu p { padding:.8cqw;margin:0; }.journal-share-menu .agenda-actions { display:flex;height:var(--grid-row); }.journal-share-menu button { flex:1;font:1.2cqw var(--launcher-font),cursive; }
     .journal-cell input { box-sizing:border-box;width:100%;height:100%;min-width:0;border:0;padding:0 .25cqw;background:transparent;color:inherit;font:inherit; }
     #clock-header { position:absolute;left:calc(12 * var(--grid-cell));max-width:calc(10 * var(--grid-cell));overflow:hidden;white-space:nowrap;font-size:1cqw;font-weight:400; }
     #clock-header[hidden] { display:none; }
@@ -1892,14 +1904,19 @@
     .attendance-dialog { font:1.45cqw/1.2 var(--launcher-font),cursive; }
     .attendance-dialog button,.attendance-dialog input,.attendance-dialog select,.attendance-dialog textarea { font:inherit; }
     .attendance-window-title button,.attendance-resize,.attendance-reopen { font-family:var(--launcher-font),cursive; }
-    .attendance-class-dock,.attendance-class-icon,.attendance-print-dock,.attendance-share-dock { position:absolute; z-index:6; left:calc(50% - 20.125cqw - 2cqw); width:2cqw; padding:0; border:1px solid #1b1b1b; background:#f2f2f2; color:#1b1b1b; font:1cqw/1 var(--launcher-font),cursive; }
+    .attendance-class-dock,.attendance-class-icon,.attendance-print-dock,.attendance-share-dock,.attendance-save-dock,.journal-dock { position:absolute; z-index:6; left:calc(50% - 20.125cqw - 2cqw); width:2cqw; padding:0; border:1px solid #1b1b1b; background:#f2f2f2; color:#1b1b1b; font:1cqw/1 var(--launcher-font),cursive; }
     .attendance-class-dock { top:calc(7% - var(--grid-cell) - 1px + 2.2cqw); height:2cqw; opacity:0; z-index:7; cursor:pointer; }
     .attendance-class-icon { top:calc(7% - var(--grid-cell) - 1px + 2.2cqw); height:2cqw; box-sizing:border-box; display:grid; place-items:center; pointer-events:none; }
     .attendance-class-icon[hidden] { display:none; }
-    .attendance-print-dock { top:calc(7% - var(--grid-cell) - 1px + 6.6cqw); height:2cqw; cursor:pointer; }
-    .attendance-share-dock { top:calc(7% - var(--grid-cell) - 1px + 4.4cqw); height:2cqw; cursor:pointer; }
-    .attendance-class-icon svg,.attendance-print-dock svg,.attendance-share-dock svg { display:block; width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linejoin:round; stroke-linecap:round; }
-    .attendance-class-dock[hidden],.attendance-print-dock[hidden],.attendance-share-dock[hidden] { display:none; }
+    .attendance-print-dock { top:calc(7% - var(--grid-cell) - 1px + 8.8cqw); height:2cqw; cursor:pointer; }
+    .attendance-share-dock { top:calc(7% - var(--grid-cell) - 1px + 6.6cqw); height:2cqw; cursor:pointer; }
+    .attendance-save-dock { top:calc(7% - var(--grid-cell) - 1px + 4.4cqw);height:2cqw;cursor:pointer; }
+    .journal-dock { height:2cqw;cursor:pointer; }
+    .journal-save-dock { top:calc(7% - var(--grid-cell) - 1px); }
+    .journal-share-dock { top:calc(7% - var(--grid-cell) - 1px + 2.2cqw); }
+    .journal-print-dock { top:calc(7% - var(--grid-cell) - 1px + 4.4cqw); }
+    .attendance-class-icon svg,.attendance-print-dock svg,.attendance-share-dock svg,.attendance-save-dock svg,.journal-dock svg { display:block; width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.25; stroke-linejoin:round; stroke-linecap:round; }
+    .attendance-class-dock[hidden],.attendance-print-dock[hidden],.attendance-share-dock[hidden],.attendance-save-dock[hidden],.journal-dock[hidden] { display:none; }
 
     .attendance-page { gap:0; }
     .attendance-page h2,.attendance-toolbar { flex:none; box-sizing:border-box; height:var(--grid-row); min-height:var(--grid-row); max-height:var(--grid-row); overflow:hidden; line-height:var(--grid-row); }
@@ -2150,6 +2167,7 @@
     </div>
     <p class="spec-note">Nilai di atas menjelaskan implementasi preview saat ini, bukan spesifikasi final perangkat atau jaminan ukuran pada Android.</p>
   </section>
+  <script src="journal-export.js"></script>
   <script src="journal.js"></script>
   <script>
     const inkToolbar = document.querySelector('.ink-toolbar');
@@ -3119,7 +3137,7 @@
     function updateAddPageButton(){const count=tabSpreadCount(editingTab),attendance=editingTab?.dataset.pageId==='builtin-0';addPageButton.hidden=!editingTab||count===null||spreadIndex!==count-1||(attendance&&!window.attendanceCanAddPages?.());addPageButton.disabled=!attendance&&count===500;}
     window.attendancePaginationChanged=()=>{if(editingTab?.dataset.pageId!=='builtin-0')return;const count=tabSpreadCount(editingTab);if(spreadIndex>=count){spreadIndex=count-1;loadTabPages();}else updateAddPageButton();};
     addPageButton.addEventListener('click',()=>{
-      if(!editingTab||turningPage)return;
+      if(!editingTab||turningPage||window.journalCanLeave?.()===false)return;
       const count=tabSpreadCount(editingTab);if(count===null||spreadIndex!==count-1)return;
       if(editingTab.dataset.pageId==='builtin-0'){if(window.attendanceAddPages?.())loadTabPages();return;}
       if(count>=500)return;
@@ -3159,7 +3177,7 @@
     function loadTabPages(){
       if(!editingTab)return;
       updateBookThickness();updateAddPageButton();
-      window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);window.journalSetVisible?.(editingTab?.dataset.pageId==='builtin-1',spreadIndex);
+      window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);window.journalSetVisible?.(editingTab?.dataset.pageId==='builtin-1',spreadIndex,tabSpreadCount(editingTab));
       for(let side=0;side<2;side++){
         try{let raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1));let data=raw===null?[]:JSON.parse(raw);
           if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
@@ -3564,7 +3582,7 @@
       const gx=r.left+(parseFloat(grid.left)-(gw+parseFloat(grid.borderLeftWidth)+parseFloat(grid.borderRightWidth))/2)*sx;
       const gy=r.top+parseFloat(grid.top)*sy;
       if(event.clientX>=gx && event.clientX<=gx+gw*sx && event.clientY>=gy && event.clientY<=gy+gh*sy)return;
-      edgeGesture={id:event.pointerId,x:event.clientX,y:event.clientY};
+      if(window.journalCanLeave?.()===false)return;edgeGesture={id:event.pointerId,x:event.clientX,y:event.clientY};
     });
     function beginSpreadGesture(g, forward){
       setSettingsPanel(false);closeInkPalette();setInsertPanel(false);
@@ -3604,7 +3622,7 @@
       for(let side=0;side<2;side++){if(tabObjectsValid[side])loadTabObjects(side);drawTabPage(side);drawTabObjects(side);}
       document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
       document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
-      updateBookThickness();updateAddPageButton();window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);window.journalSetVisible?.(editingTab?.dataset.pageId==='builtin-1',spreadIndex);
+      updateBookThickness();updateAddPageButton();window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);window.journalSetVisible?.(editingTab?.dataset.pageId==='builtin-1',spreadIndex,tabSpreadCount(editingTab));
     }
     window.addEventListener('pointermove',event=>{
       const g=edgeGesture;if(!g || g.id!==event.pointerId)return;
@@ -3655,7 +3673,7 @@
     let suppressTabClick = false;
     binder.addEventListener('pointerdown', event => {
       const selected = event.target.closest('.tabs .tab');
-      if (!selected || turningPage || !event.isPrimary || event.button !== 0) return;
+      if (!selected || turningPage || window.journalCanLeave?.()===false || !event.isPrimary || event.button !== 0) return;
       const plan = getTurnPlan(selected);
       if (!plan.moving.length) return;
       const rings = document.querySelector('.rings').getBoundingClientRect();
@@ -3708,7 +3726,7 @@
       const selected = event.target.closest('.tab');
       if (!selected) return;
       if (suppressTabClick) { suppressTabClick = false; event.preventDefault(); return; }
-      if (turningPage) return;
+      if (turningPage || window.journalCanLeave?.()===false) return;
       const plan = getTurnPlan(selected);
       if (!plan.moving.length) return;
       setSettingsPanel(false);closeInkPalette();

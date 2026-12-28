@@ -147,6 +147,9 @@ final class BinderView extends View {
     boolean isHomePage() { return selectedTab<0; }
     int attendanceSpread(){return spreadIndex;}
     boolean isAttendancePage() { return !bookClosed && !turning && selectedTab==0; }
+    boolean isJournalPage(){return !bookClosed&&!turning&&selectedTab==1;}
+    int journalSpreadCount(){return tabSpreadCount(1);}
+    int currentSpread(){return spreadIndex;}
     void refreshFont(){fontSelection=LauncherFonts.selected(getContext());hand=LauncherFonts.load(getContext());invalidate();}
     boolean isSettingsPanelOpen(){return settingsPanelOpen;}
     void setSettingsSwitchStates(boolean home,boolean notifications){
@@ -174,7 +177,7 @@ final class BinderView extends View {
     }
     // Legacy versions had five spreads even without a stored count. Keep every page with data reachable.
     private int existingJournalSpreads(){int highest=2;String[][] sources={{"teaching_schedule","journal_page_v1:"},{"home_page_ink","tab_page_v1:builtin-1:"},{"home_page_objects","tab_page_v1:builtin-1:"}};for(String[] source:sources)for(String key:getContext().getSharedPreferences(source[0],Context.MODE_PRIVATE).getAll().keySet())if(key.startsWith(source[1])){String rest=key.substring(source[1].length());int end=rest.indexOf(':');if(end>=0)rest=rest.substring(0,end);try{highest=Math.max(highest,Math.min(1000,Integer.parseInt(rest)));}catch(NumberFormatException ignored){}}return (highest+1)/2;}
-    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);boolean canAdd=selectedTab==0?((MainActivity)getContext()).attendanceCanAddPages():count>=(selectedTab==1?1:5)&&count<500;((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&canAdd&&count>0&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());}
+    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);boolean canAdd=selectedTab==0?((MainActivity)getContext()).attendanceCanAddPages():count>=(selectedTab==1?1:5)&&count<500;((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&canAdd&&count>0&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());((MainActivity)getContext()).setJournalVisible(isJournalPage());}
     void attendancePaginationChanged(){if(selectedTab!=0)return;int count=tabSpreadCount(selectedTab);if(spreadIndex>=count&&!turning){spreadIndex=count-1;editingSide=1;loadSpread();}updateAddPageButton();invalidate();}
     void addTwoPages(){
         int count=tabSpreadCount(selectedTab);
@@ -794,7 +797,7 @@ final class BinderView extends View {
         for(int i=1;i<4;i++)line(c,x+edges[i]*CX,top,x+edges[i]*CX,bottom,INK,1);
         for(int i=0;i<rows;i++)line(c,x,top+(2+i)*CY,right,top+(2+i)*CY,INK,1);
         for(int i=0;i<4;i++){c.save();c.clipRect(x+edges[i]*CX+1,top,x+edges[i+1]*CX-1,top+2*CY);text(c,names[i],x+(edges[i]+edges[i+1])*CX/2,top+CY,i==1?13:15,INK,true,Paint.Align.CENTER);c.restore();}
-        for(int r=0;r<rows;r++){float mid=top+(2.5f+r)*CY;text(c,Integer.toString(r+1),x+CX,mid,8,INK,false,Paint.Align.CENTER);if(page.readable)for(int col=0;col<3;col++){c.save();c.clipRect(x+edges[col+1]*CX+2,top+(2+r)*CY,x+edges[col+2]*CX-2,top+(3+r)*CY);text(c,page.cells[r][col],x+edges[col+1]*CX+3,mid,8.5f,INK,false,Paint.Align.LEFT);c.restore();}}
+        for(int r=0;r<rows;r++){float mid=top+(2.5f+r)*CY;text(c,Integer.toString(r+1),x+CX,mid,8,INK,false,Paint.Align.CENTER);if(page.readable)for(int col=0;col<3;col++){if(((MainActivity)getContext()).journalCellSelected(spreadIndex*2+side+1,slot,r,col))fill(c,x+edges[col+1]*CX+1,top+(2+r)*CY+1,x+edges[col+2]*CX-1,top+(3+r)*CY-1,0x55a9c4b1);c.save();c.clipRect(x+edges[col+1]*CX+2,top+(2+r)*CY,x+edges[col+2]*CX-2,top+(3+r)*CY);text(c,page.cells[r][col],x+edges[col+1]*CX+3,mid,8.5f,INK,false,Paint.Align.LEFT);c.restore();}}
     }
     private boolean journalHit(float x,float y){if(selectedTab!=1)return false;for(int side=0;side<2;side++){float origin=side==0?GX:RIGHT_GRID,bottom=side==0?43:28;if(x>=origin+CX&&x<origin+35*CX&&y>=GY+CY&&y<GY+bottom*CY)return true;}return false;}
     static int journalSlots(int side){return side==0?3:2;}
@@ -806,7 +809,7 @@ final class BinderView extends View {
         if(!page.readable){android.widget.Toast.makeText(getContext(),"Data jurnal tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return;}
         if(y<top && x<left+34*CX){Calendar d=Calendar.getInstance();try{java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.US);f.setLenient(false);if(!page.date.isEmpty())d.setTime(f.parse(page.date));}catch(Exception ignored){}android.app.DatePickerDialog picker=new android.app.DatePickerDialog(getContext(),(v,year,month,day)->{page.date=String.format(Locale.US,"%02d/%02d/%04d",day,month+1,year);if(!journalStore.save(number,slot,page))android.widget.Toast.makeText(getContext(),"Tanggal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();},d.get(Calendar.YEAR),d.get(Calendar.MONTH),d.get(Calendar.DAY_OF_MONTH));picker.setButton(android.content.DialogInterface.BUTTON_NEUTRAL,"Kosongkan",(dialog,which)->{page.date="";if(!journalStore.save(number,slot,page))android.widget.Toast.makeText(getContext(),"Tanggal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();});picker.show();return;}
         int row=journalRowAt(y,top);if(row<0||row>=rows)return;float column=(x-left)/CX;int col=column<2?-1:column<10?0:column<26?1:2;if(col<0)return;
-        android.widget.EditText input=new android.widget.EditText(getContext());input.setSingleLine(true);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});input.setText(page.cells[row][col]);input.setSelection(input.length());String[] labels={"Mata Pelajaran","Materi","Keterangan"};android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext()).setTitle(labels[col]+" · baris "+(row+1)).setView(input).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{page.cells[row][col]=input.getText().toString().trim();if(!journalStore.save(number,slot,page))android.widget.Toast.makeText(getContext(),"Jurnal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();}).create();dialog.show();
+        if(((MainActivity)getContext()).selectJournalCell(number,slot,row,col))invalidate();
     }
     // Compare local calendar dates, not times of day or elapsed milliseconds.
     static int calendarDayMarker(Calendar date,Calendar today) {
@@ -1212,6 +1215,7 @@ final class BinderView extends View {
         if(inkSaveFailed)android.widget.Toast.makeText(getContext(),"Gagal menyimpan goresan. Jangan tutup aplikasi.",android.widget.Toast.LENGTH_LONG).show();
     }
     private boolean retryPendingInk(){
+        if(selectedTab==1&&!((MainActivity)getContext()).journalCanLeave())return false;
         if(inkSaveFailed)persistPageInk();
         return !inkSaveFailed;
     }
@@ -1263,7 +1267,7 @@ final class BinderView extends View {
         if(tab!=oldLoaded || targetSpread!=oldSpread){spreadIndex=targetSpread;editingSide=1;loadSpread();}
         try {
             Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
-            Canvas snapshotCanvas=new Canvas(image);drawScene(snapshotCanvas,false);if(tab==0)((MainActivity)getContext()).drawAttendanceSnapshot(snapshotCanvas,targetSpread);return image;
+            Canvas snapshotCanvas=new Canvas(image);drawScene(snapshotCanvas,false);if(tab==0)((MainActivity)getContext()).drawAttendanceSnapshot(snapshotCanvas,targetSpread);if(tab==1&&saved==1&&targetSpread==oldSpread)((MainActivity)getContext()).drawJournalEditorSnapshot(snapshotCanvas);return image;
         } finally {
             selectedTab=saved;tabDrawingMode=oldMode;spreadIndex=oldSpread;loadedTab=oldLoaded;
             spreadInk.clear();spreadInk.addAll(oldInk);spreadObjects.clear();spreadObjects.addAll(oldObjects);
@@ -1284,7 +1288,7 @@ final class BinderView extends View {
         ((MainActivity)getContext()).setInkColorButtonVisible(false);
         ((MainActivity)getContext()).setCalculatorControlsVisible(false);
         ((MainActivity)getContext()).setAddPageButtonVisible(false);
-        ((MainActivity)getContext()).setAttendanceButtonVisible(false);
+        ((MainActivity)getContext()).setAttendanceButtonVisible(false);((MainActivity)getContext()).setJournalVisible(false);
         spreadTurning=false;
         turnPlan=new PageTurnPlan(selectedTab,index,tabLabels.size());
         turnDestination=turnPlan.destination;
@@ -1307,7 +1311,7 @@ final class BinderView extends View {
         ((MainActivity)getContext()).setInkColorButtonVisible(false);
         ((MainActivity)getContext()).setCalculatorControlsVisible(false);
         ((MainActivity)getContext()).setAddPageButtonVisible(false);
-        ((MainActivity)getContext()).setAttendanceButtonVisible(false);
+        ((MainActivity)getContext()).setAttendanceButtonVisible(false);((MainActivity)getContext()).setJournalVisible(false);
         spreadTurning=true;turnSpreadDestination=destination;
         turnSide=destination>spreadIndex?1:-1;
         startLocalX=turnSide==1?PAPER_RIGHT-480:480-PAPER_LEFT;
