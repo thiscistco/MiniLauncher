@@ -17,18 +17,20 @@ import android.widget.TextView;
 final class AttendanceWindow extends FrameLayout {
     private final FrameLayout parent;
     private final Runnable onMinimize,onClose;
+    private final boolean rightOnly;
     private boolean closed,positioned;
     private final View.OnLayoutChangeListener parentLayout=(v,l,t,r,b,ol,ot,or,ob)->fitToWorkspace();
-    AttendanceWindow(Context c,FrameLayout parent,View content,Runnable minimize,Runnable close){super(c);this.parent=parent;onMinimize=minimize;onClose=close;GradientDrawable bg=new GradientDrawable();bg.setColor(0xfff6f6f4);bg.setStroke(Math.max(1,dp(1)),0xff777777);setBackground(bg);setElevation(dp(5));
+    AttendanceWindow(Context c,FrameLayout parent,View content,Runnable minimize,Runnable close){this(c,parent,content,minimize,close,"Buku absen",false);}
+    AttendanceWindow(Context c,FrameLayout parent,View content,Runnable minimize,Runnable close,String name,boolean rightOnly){super(c);this.parent=parent;onMinimize=minimize;onClose=close;this.rightOnly=rightOnly;GradientDrawable bg=new GradientDrawable();bg.setColor(0xfff6f6f4);bg.setStroke(Math.max(1,dp(1)),0xff777777);setBackground(bg);setElevation(dp(5));
         LinearLayout column=new LinearLayout(c);column.setOrientation(LinearLayout.VERTICAL);addView(column,new LayoutParams(-1,-1));LinearLayout header=new LinearLayout(c);header.setGravity(Gravity.CENTER_VERTICAL);header.setBackgroundColor(0xffeaeae8);
-        TextView title=new TextView(c);title.setText("Buku absen");title.setTextColor(0xff1b1b1b);title.setTypeface(LauncherFonts.load(c));title.setTextSize(18);title.setPadding(dp(5),0,0,0);title.setContentDescription("Geser buku absen");header.addView(title,new LinearLayout.LayoutParams(0,-1,1));
-        Button min=headerButton("−","Minimalkan absen"),exit=headerButton("×","Tutup absen");header.addView(min,new LinearLayout.LayoutParams(dp(36),-1));header.addView(exit,new LinearLayout.LayoutParams(dp(36),-1));min.setOnClickListener(v->minimize());exit.setOnClickListener(v->dismiss());column.addView(header,new LinearLayout.LayoutParams(-1,dp(32)));column.addView(content,new LinearLayout.LayoutParams(-1,0,1));
-        TextView grip=new TextView(c);grip.setText("◢");grip.setTextColor(Color.DKGRAY);grip.setGravity(Gravity.CENTER);grip.setContentDescription("Ubah ukuran absen");addView(grip,new LayoutParams(dp(22),dp(22),Gravity.RIGHT|Gravity.BOTTOM));installDrag(title,false);installDrag(grip,true);parent.addOnLayoutChangeListener(parentLayout);
+        TextView title=new TextView(c);title.setText(name);title.setTextColor(0xff1b1b1b);title.setTypeface(LauncherFonts.load(c));title.setTextSize(18);title.setPadding(dp(5),0,0,0);title.setContentDescription("Geser "+name);header.addView(title,new LinearLayout.LayoutParams(0,-1,1));
+        Button min=headerButton("−","Minimalkan "+name),exit=headerButton("×","Tutup "+name);header.addView(min,new LinearLayout.LayoutParams(dp(36),-1));header.addView(exit,new LinearLayout.LayoutParams(dp(36),-1));min.setOnClickListener(v->minimize());exit.setOnClickListener(v->dismiss());column.addView(header,new LinearLayout.LayoutParams(-1,dp(32)));column.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        TextView grip=new TextView(c);grip.setText("◢");grip.setTextColor(Color.DKGRAY);grip.setGravity(Gravity.CENTER);grip.setContentDescription("Ubah ukuran "+name);addView(grip,new LayoutParams(dp(22),dp(22),Gravity.RIGHT|Gravity.BOTTOM));installDrag(title,false);installDrag(grip,true);parent.addOnLayoutChangeListener(parentLayout);
     }
     private int dp(float x){return Math.round(x*getResources().getDisplayMetrics().density);}
     private Button headerButton(String label,String desc){Button b=new Button(getContext());b.setText(label);b.setTypeface(LauncherFonts.load(getContext()));b.setTextSize(15);b.setAllCaps(false);b.setPadding(0,0,0,0);b.setMinWidth(0);b.setMinimumWidth(0);b.setMinHeight(0);b.setMinimumHeight(0);b.setBackgroundColor(Color.TRANSPARENT);b.setContentDescription(desc);return b;}
     private Rect workspace(boolean right){float sx=parent.getWidth()/960f,sy=parent.getHeight()/600f;int left=Math.round((right?506.1f:84f)*sx),top=Math.round(97.2f*sy);return new Rect(left,top,left+Math.max(1,(int)Math.floor(36*10.2f*sx)),top+Math.max(1,(int)Math.floor(45*9.5f*sy)));}
-    private boolean rightFor(float center){Rect a=workspace(false),b=workspace(true);return center>(a.right+b.left)/2f;}
+    private boolean rightFor(float center){if(rightOnly)return true;Rect a=workspace(false),b=workspace(true);return center>(a.right+b.left)/2f;}
     private static int clamp(int x,int min,int max){return Math.max(min,Math.min(max,x));}
     private void apply(int x,int y,int width,int height,Rect box){width=clamp(width,1,box.width());height=clamp(height,1,box.height());FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(width,height);p.leftMargin=clamp(x,box.left,box.right-width);p.topMargin=clamp(y,box.top,box.bottom-height);setLayoutParams(p);}
     void show(){if(closed)return;if(getParent()==null)parent.addView(this,new FrameLayout.LayoutParams(1,1));setVisibility(VISIBLE);bringToFront();fitToWorkspace();}

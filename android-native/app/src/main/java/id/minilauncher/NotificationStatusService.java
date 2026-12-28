@@ -3,7 +3,7 @@ package id.minilauncher;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
-/** Uses notification access only to count active notifications, never stores their contents. */
+/** Counts notifications; media sessions are queried separately only when the user requests them. */
 public final class NotificationStatusService extends NotificationListenerService {
     // -1 means the listener has not connected (or has been disconnected).
     private static volatile int activeCount = -1;

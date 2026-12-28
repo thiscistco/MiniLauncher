@@ -34,6 +34,7 @@ public final class MainActivity extends Activity {
     private Button inkColorButton,calculatorDock,calculatorMinimized,addPageButton,geometryToggle,attendanceButton,attendanceMinimized;
     private CalculatorWindow calculatorWindow;
     private AttendanceDialog attendanceDialog;
+    private MediaWidget homeMedia;
     private android.widget.Spinner attendanceClasses;
     private android.widget.ImageView attendanceClassIcon;
     private Button attendancePrint,attendanceShare;
@@ -138,6 +139,7 @@ public final class MainActivity extends Activity {
         attendanceShare=new Button(this);attendanceShare.setCompoundDrawablesWithIntrinsicBounds(null,new AttendanceActionIcon(AttendanceActionIcon.SHARE),null,null);attendanceShare.setGravity(android.view.Gravity.CENTER);attendanceShare.setPadding(0,0,0,0);attendanceShare.setMinWidth(0);attendanceShare.setMinimumWidth(0);attendanceShare.setMinHeight(0);attendanceShare.setMinimumHeight(0);attendanceShare.setBackground(calcBorder.getConstantState().newDrawable().mutate());attendanceShare.setContentDescription("Bagikan absen");attendanceShare.setOnClickListener(v->{if(attendanceDialog!=null)attendanceDialog.shareFromPage();});root.addView(attendanceShare,new FrameLayout.LayoutParams(1,1));
         attendanceDialog=AttendanceDialog.create(this);setAttendanceButtonVisible(binder.isAttendancePage());
         setInkColorButtonVisible(false);setCalculatorControlsVisible(true);
+        homeMedia=new MediaWidget(this,root);
         setSearchVisible(binder.isHomePage());
         root.addOnLayoutChangeListener((v,l,t,r,b,ol,ot,oright,ob)->{positionSearch();if(calculatorWindow!=null&&!calculatorWindow.isUserPositioned())placeCalculatorInitially();});
         setContentView(root);
@@ -217,6 +219,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         if(inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
+        if(homeMedia!=null)homeMedia.pauseActivity();
         super.onPause();
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putString("pendingMediaPage",pendingMediaPage);out.putInt("attendanceAction",pendingAttendanceAction);out.putInt("attendanceSide",pendingAttendanceSide);out.putString("attendanceClass",pendingAttendanceClass);out.putString("attendancePeriod",pendingAttendancePeriod);super.onSaveInstanceState(out);}
@@ -266,6 +269,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==MediaWidget.PICK_AUDIO||requestCode==MediaWidget.PICK_VIDEO){if(homeMedia!=null)homeMedia.fileResult(requestCode,resultCode,data);return;}
         if(requestCode>=ATTENDANCE_BACKUP_OUT && requestCode<=ATTENDANCE_XLSX_OUT){attendanceFileResult(requestCode,resultCode,data);return;}
         if((requestCode!=PICK_IMAGE && requestCode!=PICK_PDF)||resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         final boolean pdf=requestCode==PICK_PDF;
@@ -313,8 +317,8 @@ public final class MainActivity extends Activity {
         binder.insertImportedMedia(type,filename);
     }
     private void showImportError(){if(!isFinishing()&&!isDestroyed())Toast.makeText(this,"Berkas tidak dapat diproses. Pastikan format didukung dan ukurannya paling banyak 25 MB.",Toast.LENGTH_LONG).show();}
-    @Override protected void onDestroy(){if(attendanceDialog!=null)attendanceDialog.close();mediaExecutor.shutdown();super.onDestroy();}
-    @Override protected void onResume() {super.onResume();refreshSettingsSwitches();}
+    @Override protected void onDestroy(){if(homeMedia!=null)homeMedia.close();if(attendanceDialog!=null)attendanceDialog.close();mediaExecutor.shutdown();super.onDestroy();}
+    @Override protected void onResume() {super.onResume();refreshSettingsSwitches();if(homeMedia!=null)homeMedia.resumeActivity();}
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);if(hasFocus)refreshSettingsSwitches();
     }
@@ -390,7 +394,7 @@ public final class MainActivity extends Activity {
         boolean access=hasNotificationAccess();
         int count=NotificationStatusService.activeCount();
         String message=!access
-                ? "MiniLauncher memerlukan akses notifikasi untuk menampilkan jumlah notifikasi aktif. Akses ini memungkinkan aplikasi membaca semua notifikasi, termasuk isinya. MiniLauncher hanya menghitung dan tidak menyimpan isi notifikasi. Anda dapat mencabut akses kapan saja di pengaturan."
+                ? "MiniLauncher memerlukan akses notifikasi untuk menampilkan jumlah notifikasi aktif. Akses ini memungkinkan aplikasi membaca semua notifikasi, termasuk isinya. MiniLauncher menghitung notifikasi dan, bila Anda memilih aplikasi media, membaca judul serta mengendalikan sesi media. Isi notifikasi tidak disimpan. Anda dapat mencabut akses kapan saja di pengaturan."
                 : count<0 ? "Akses diberikan, tetapi layanan notifikasi belum terhubung. Coba buka kembali aplikasi."
                 : "Notifikasi aktif: "+count+". Jumlah ini dapat mencakup notifikasi yang sedang berlangsung.";
         AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("Status notifikasi").setMessage(message)
@@ -442,7 +446,7 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(19*10.2f*sx),Math.round(2*9.5f*sy));
         p.leftMargin=Math.round((84f+3*10.2f)*sx);
         p.topMargin=Math.round((97.2f+42*9.5f)*sy);
-        search.setLayoutParams(p);
+        search.setLayoutParams(p);if(homeMedia!=null)homeMedia.layout();
         search.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);
         FrameLayout.LayoutParams button=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round((2*9.5f+3f)*sy));
         button.leftMargin=Math.round((84f+33*10.2f)*sx);
@@ -494,5 +498,6 @@ public final class MainActivity extends Activity {
         if(search==null)return;
         if(!visible)search.clearFocus();
         search.setVisibility(visible?View.VISIBLE:View.INVISIBLE);
+        if(homeMedia!=null)homeMedia.setHomeVisible(visible);
     }
 }
