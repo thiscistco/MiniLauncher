@@ -11,6 +11,7 @@ import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class AgendaLineWeightTest {
+    @Test public void transparentPanelDoesNotCoverPageGrid(){Context c=ApplicationProvider.getApplicationContext();AgendaPanelBackground bg=new AgendaPanelBackground(c.getResources(),20,10,10,2,2,0x80808080,true);Bitmap image=Bitmap.createBitmap(100,100,Bitmap.Config.ARGB_8888);image.eraseColor(Color.TRANSPARENT);bg.setBounds(0,0,100,100);bg.draw(new Canvas(image));assertEquals(0,Color.alpha(image.getPixel(35,35)));assertTrue(Color.alpha(image.getPixel(0,35))>0);image.recycle();}
     @Test public void panelRulesAreThickerWithoutChangingWritingGuides(){
         assertEquals(1.5f,LinedAgendaDialog.panelStroke(10.2f),.001f);assertEquals(2f,LinedAgendaDialog.panelStroke(20.4f),.001f);
         Bitmap frame=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);frame.eraseColor(Color.WHITE);Drawable border=LinedAgendaDialog.partialBorder(2f,true,true,true,true);border.setBounds(0,0,80,80);border.draw(new Canvas(frame));assertTrue(Color.red(frame.getPixel(0,40))<50);assertTrue(Color.red(frame.getPixel(1,40))<50);assertEquals(255,Color.red(frame.getPixel(3,40)));frame.recycle();

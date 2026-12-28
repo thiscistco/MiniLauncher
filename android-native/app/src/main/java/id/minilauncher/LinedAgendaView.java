@@ -51,6 +51,8 @@ final class LinedAgendaView extends View {
     int selectedLine(){return selectedLine;}
     String selectedText(){return row(selectedLine).text;}
     boolean setSelectedText(String value){if(!canSave())return false;Row current=row(selectedLine);String next=value==null?"":value.replace('\n',' ');if(next.equals(current.text))return true;remember();current.text=next;current.revision++;invalidate();changeListener.run();return true;}
+    boolean selectNextLine(){int max=Math.max(0,(int)Math.ceil(getHeight()/rowHeight)-1);if(selectedLine>=max)return false;selectedLine++;row(selectedLine);invalidate();changeListener.run();return true;}
+    void selectFirstLine(){selectedLine=0;row(0);invalidate();changeListener.run();}
     private void selectLine(float y){int max=Math.max(0,(int)Math.ceil(getHeight()/rowHeight)-1);selectedLine=Math.min(max,Math.max(0,(int)(Math.max(0,y)/rowHeight)));row(selectedLine);invalidate();changeListener.run();}
     void setBullets(boolean value){bullets=value;invalidate();}
     void configure(Recognizer recognizer,Consumer<String> status){this.recognizer=recognizer;this.status=status;}
@@ -65,9 +67,9 @@ final class LinedAgendaView extends View {
     @Override protected void onDraw(Canvas c){
         super.onDraw(c);float width=getWidth(),height=getHeight();paint.setStyle(Paint.Style.FILL);paint.setColor(0xfff2f2f2);c.drawRect(0,0,width,height,paint);
         if(selectionActive){paint.setColor(0x33cccccc);c.drawRect(0,selectedLine*rowHeight,width,(selectedLine+1)*rowHeight,paint);}
-        paint.setStrokeWidth(.5f);paint.setColor(0x40808080);
+        paint.setColor(0x40808080);paint.setStrokeWidth(.5f*columnWidth/10.2f);
         for(float x=0;x<width;x+=columnWidth)c.drawLine(x,0,x,height,paint);
-        for(float y=0;y<height;y+=cell)c.drawLine(0,y,width,y,paint);
+        paint.setStrokeWidth(.5f*cell/9.5f);for(float y=0;y<height;y+=cell)c.drawLine(0,y,width,y,paint);
         paint.setColor(0xff1b1b1b);paint.setStrokeWidth(Math.max(.5f,cell*.07f));
         for(float y=rowHeight;y<height;y+=rowHeight)c.drawLine(0,y,width,y,paint);
         paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.88f);paint.setStyle(Paint.Style.FILL);

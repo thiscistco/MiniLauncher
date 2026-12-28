@@ -22,6 +22,8 @@ final class NoteIconButton extends View {
             case "speaker":path.moveTo(4,9);path.lineTo(8,9);path.lineTo(13,5);path.lineTo(13,19);path.lineTo(8,15);path.lineTo(4,15);path.close();path.moveTo(16,9);path.cubicTo(19,11,19,13,16,15);path.moveTo(18,6);path.cubicTo(22,9,22,15,18,18);break;
             case "pencil":path.moveTo(5,18);path.lineTo(7,13);path.lineTo(16,4);path.lineTo(20,8);path.lineTo(11,17);path.close();path.moveTo(7,13);path.lineTo(11,17);break;
             case "mic":path.moveTo(12,4);path.cubicTo(9,4,9,6,9,8);path.lineTo(9,12);path.cubicTo(9,16,15,16,15,12);path.lineTo(15,8);path.cubicTo(15,6,15,4,12,4);path.moveTo(6,12);path.cubicTo(6,20,18,20,18,12);path.moveTo(12,18);path.lineTo(12,21);path.moveTo(9,21);path.lineTo(15,21);break;
+            case "enter":path.moveTo(19,5);path.lineTo(19,12);path.cubicTo(19,15,17,16,14,16);path.lineTo(5,16);path.moveTo(9,12);path.lineTo(5,16);path.lineTo(9,20);break;
+            case "send":path.moveTo(3,4);path.lineTo(21,12);path.lineTo(3,20);path.lineTo(6,13);path.lineTo(15,12);path.lineTo(6,11);path.close();break;
             case "undo":path.moveTo(8,7);path.lineTo(4,11);path.lineTo(8,15);path.moveTo(4,11);path.lineTo(14,11);path.cubicTo(21,11,21,19,15,19);break;
             case "trash":path.moveTo(5,7);path.lineTo(19,7);path.moveTo(9,5);path.lineTo(15,5);path.moveTo(7,7);path.lineTo(8,20);path.lineTo(16,20);path.lineTo(17,7);path.moveTo(10,10);path.lineTo(10,17);path.moveTo(14,10);path.lineTo(14,17);break;
             case "save":path.moveTo(5,4);path.lineTo(17,4);path.lineTo(20,7);path.lineTo(20,20);path.lineTo(5,20);path.close();path.moveTo(8,4);path.lineTo(8,10);path.lineTo(16,10);path.lineTo(16,4);path.moveTo(8,20);path.lineTo(8,14);path.lineTo(17,14);path.lineTo(17,20);break;
