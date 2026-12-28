@@ -1686,8 +1686,9 @@
     .note-lines { position:absolute;inset:0;pointer-events:none;overflow:hidden; }
     .note-line { box-sizing:border-box;height:var(--grid-row);display:flex;align-items:center;padding:0 .35cqw;white-space:pre;overflow:hidden;font:1.6cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
     .note-line.selected { background:#ddd4; }
-    .note-simulation { height:var(--grid-row);display:flex;align-items:center;gap:.3cqw;padding:0 .4cqw;border-top:1px solid var(--sheet-ink);flex:none; }
-    .note-simulation input { flex:1;min-width:0; }.agenda-note .agenda-actions { flex:none; }
+    .note-simulation { height:calc(4 * var(--grid-cell));display:flex;align-items:center;padding:0 var(--grid-cell) 0 0;border-top:1px solid var(--sheet-ink);flex:none;box-sizing:border-box; }
+    .note-simulation span { box-sizing:border-box;flex:0 0 calc(4 * var(--grid-cell));padding-left:.4cqw; }
+    .note-simulation input { flex:1;min-width:0;height:100%; }.agenda-note .agenda-actions { flex:none; }
     .agenda-note .settings-heading { flex:none; gap:0; }
     .agenda-note .settings-heading > span { flex:1; }
     .agenda-note .settings-heading .settings-close { position:static; flex:none; }
@@ -1696,12 +1697,13 @@
     .note-kind input { position:absolute; opacity:0; pointer-events:none; }
     .note-kind label:has(input:checked) { background:#ccc; }
     .note-kind svg,.agenda-actions svg { width:70%;height:70%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
-    .note-title { flex:none;height:calc(3 * var(--grid-cell));display:flex;align-items:center;gap:.4cqw;border-bottom:1px solid var(--sheet-ink);padding:0 .4cqw;box-sizing:border-box; }
-    .note-title input { flex:1;min-width:0; }
+    .note-title { flex:none;height:var(--grid-row);display:flex;align-items:center;border-bottom:1px solid var(--sheet-ink);padding:0 var(--grid-cell) 0 0;box-sizing:border-box; }
+    .note-title span { box-sizing:border-box;flex:0 0 calc(4 * var(--grid-cell));padding-left:.4cqw; }
+    .note-title input { flex:1;min-width:0;height:100%; }
     .note-line.todo:not(:empty)::before { content:'•'; margin-right:.5cqw; }
     .note-confirm { position:absolute;z-index:30;left:15%;right:15%;top:35%;background:var(--sheet);border:1px solid var(--sheet-ink);box-shadow:2px 2px 0 #333; }
     .note-confirm[hidden] { display:none; }.note-confirm p { padding:.8cqw;margin:0; }.note-confirm .agenda-actions { height:var(--grid-row); }
-    .agenda-note .agenda-actions button { display:grid;place-items:center; }.agenda-note .agenda-actions svg { max-width:var(--grid-row); }
+    .agenda-note .agenda-actions button { display:grid;place-items:center; }.agenda-note .agenda-actions svg { max-width:calc(.75 * var(--grid-row)); }
     #clock-header { position:absolute;left:calc(12 * var(--grid-cell));max-width:calc(10 * var(--grid-cell));overflow:hidden;white-space:nowrap;font-size:1cqw;font-weight:400; }
     #clock-header[hidden] { display:none; }
     #clock-header svg { display:block;width:1cqw;height:1cqw;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
@@ -1971,10 +1973,10 @@
             <form class="agenda-popup agenda-note" aria-label="Tambah atau edit catatan" hidden>
               <h2 class="settings-heading"><span>Catatan</span><div class="note-kind" role="radiogroup" aria-label="Jenis catatan"><label title="Catatan"><input type="radio" name="agenda-kind" value="0" aria-label="Catatan" checked><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6z M9 8h6 M9 12h6 M9 16h5"/></svg></label><label title="To Do List"><input type="radio" name="agenda-kind" value="1" aria-label="To Do List"><svg viewBox="0 0 24 24"><path d="m4 6 2 2 3-4 M11 7h9 M4 13l2 2 3-4 M11 14h9 M11 19h9"/></svg></label></div><button type="button" class="settings-close agenda-cancel" aria-label="Tutup">×</button></h2>
               <div class="settings-panel-box">
-                <label class="note-title">Judul <input type="text" aria-label="Judul catatan" placeholder="Judul catatan"></label>
+                <label class="note-title"><span>Judul</span><input type="text" aria-label="Judul catatan" placeholder="Judul catatan"></label>
                 <div class="note-status">Preview: pilih baris dan ketik simulasi hasil.</div>
                 <div class="note-surface"><div class="note-lines" aria-label="Hasil teks per baris"></div><canvas width="600" height="600" aria-label="Pilih baris atau garis huruf untuk menghapus"></canvas></div>
-                <label class="note-simulation"><span>Baris 1</span><input type="text" aria-label="Simulasi teks pada baris terpilih"></label>
+                <label class="note-simulation"><span>Tulis</span><input type="text" aria-label="Simulasi teks pada baris terpilih"></label>
                 <div class="agenda-actions"><button type="button" class="note-undo" aria-label="Urungkan" title="Urungkan"><svg viewBox="0 0 24 24"><path d="m8 7-4 4 4 4 M4 11h10c7 0 7 8 1 8"/></svg></button><button type="button" class="note-delete" aria-label="Hapus catatan" title="Hapus catatan"><svg viewBox="0 0 24 24"><path d="M5 7h14 M9 5h6 M7 7l1 13h8l1-13 M10 10v7 M14 10v7"/></svg></button><button type="submit" aria-label="Simpan catatan" title="Simpan catatan"><svg viewBox="0 0 24 24"><path d="M5 4h12l3 3v13H5z M8 4v6h8V4 M8 20v-6h9v6"/></svg></button></div>
                 <div class="note-confirm" role="dialog" aria-modal="true" aria-label="Hapus catatan?" hidden><h2 class="settings-heading">Hapus catatan?</h2><p>Catatan ini akan dihapus.</p><div class="agenda-actions"><button type="button" class="note-confirm-cancel">Batal</button><button type="button" class="note-confirm-delete">Hapus</button></div></div>
               </div>
@@ -2689,7 +2691,7 @@
       let lists=[[],[]],editing=null,lines=[''],active=0,drawing=false,start=null,history=[],valid=true;
       try{const saved=JSON.parse(localStorage.getItem('minilauncher-agenda-v1')||'null');if(saved!==null){if(!Array.isArray(saved)||saved.length!==2||!saved.every(a=>Array.isArray(a)&&a.every(v=>typeof v==='string'||(v&&typeof v.title==='string'&&typeof v.body==='string'))))throw Error('invalid');lists=saved.map(a=>a.map(v=>typeof v==='string'?{title:v,body:''}:v));}}catch(e){valid=false;}
       function kind(){return Number(popup.querySelector('input[name=agenda-kind]:checked').value)}
-      function renderLines(){lineBox.replaceChildren();for(let i=0;i<Math.max(24,lines.length);i++){let line=document.createElement('div');line.className='note-line'+(i===active?' selected':'')+(kind()===1?' todo':'');line.textContent=lines[i]||'';lineBox.append(line)}label.textContent='Baris '+(active+1);input.value=lines[active]||'';}
+      function renderLines(){lineBox.replaceChildren();for(let i=0;i<Math.max(24,lines.length);i++){let line=document.createElement('div');line.className='note-line'+(i===active?' selected':'')+(kind()===1?' todo':'');line.textContent=lines[i]||'';lineBox.append(line)}input.value=lines[active]||'';}
       function snapshot(){history.push({title:titleInput.value,lines:[...lines]});if(history.length>100)history.shift()}
       function open(category,index){if(!valid){alert('Data catatan tidak dapat dibaca; perubahan dinonaktifkan.');return}setSettingsPanel(false);document.querySelector('.schedule-popup').hidden=true;document.querySelector('.clock-popup').hidden=true;editing=index==null?null:{category,index};popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;const note=editing?lists[category][index]:{title:'',body:''};titleInput.value=note.title;lines=note.body.split('\n');history=[];active=0;confirmBox.hidden=true;ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;renderLines();}
       function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((note,i)=>{const li=document.createElement('li'),edit=document.createElement('button');edit.textContent=note.title.replace(/\n/g,' ');edit.title=note.title;edit.type='button';edit.className='agenda-edit';edit.setAttribute('aria-label','Edit '+note.title);edit.addEventListener('click',()=>open(k,i));li.append(edit);ul.append(li)})})}

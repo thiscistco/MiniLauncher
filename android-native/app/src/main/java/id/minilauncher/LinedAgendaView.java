@@ -39,8 +39,9 @@ final class LinedAgendaView extends View {
         this(context,initial,2);
     }
     LinedAgendaView(Context context,String initial,int cells){this(context,initial,cells,10.2f*context.getResources().getDisplayMetrics().widthPixels/960f,9.5f*context.getResources().getDisplayMetrics().heightPixels/600f);}
-    LinedAgendaView(Context context,String initial,int cells,float columnWidth,float cell){
-        super(context);titleField=cells==3;
+    LinedAgendaView(Context context,String initial,int cells,float columnWidth,float cell){this(context,initial,cells,columnWidth,cell,cells==3);}
+    LinedAgendaView(Context context,String initial,int cells,float columnWidth,float cell,boolean isTitle){
+        super(context);titleField=isTitle;
         this.cell=Math.max(1,cell);this.columnWidth=Math.max(1,columnWidth);rowHeight=cells*this.cell;setLayerType(View.LAYER_TYPE_SOFTWARE,null);
         for(String line:initial.split("\\n",-1)){Row row=new Row();row.text=line;rows.add(row);}
         setContentDescription("Area tulisan agenda bergaris. Tulis pada baris; garis huruf untuk menghapus.");setFocusable(true);
