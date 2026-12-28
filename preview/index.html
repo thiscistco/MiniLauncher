@@ -1717,6 +1717,22 @@
     .note-confirm[hidden] { display:none; }.note-confirm p { padding:.8cqw;margin:0; }.note-confirm .agenda-actions { height:var(--grid-row); }
     .agenda-note .settings-panel-box > .agenda-actions { display:grid;grid-template-columns:11fr 11fr 12fr; }
     .agenda-note .agenda-actions button { display:grid;place-items:center; }.agenda-note .agenda-actions svg { max-width:calc(.75 * var(--grid-row)); }
+    /* Note borders and the surrounding grid use a stronger panel-like rule.
+       The lined writing surface deliberately keeps its original fine guides. */
+    .agenda-note { --note-rule:1.5px; }
+    .agenda-note .settings-heading, .agenda-note .settings-panel-box {
+      background-image:linear-gradient(to right,#80808080 var(--note-rule),transparent var(--note-rule)),linear-gradient(to bottom,#80808080 var(--note-rule),transparent var(--note-rule));
+      background-size:var(--grid-cell) var(--grid-cell);
+    }
+    .agenda-note .settings-heading { border:0;box-shadow:inset 0 0 0 var(--note-rule) var(--sheet-ink); }
+    .agenda-note .settings-panel-box::after { border:0;box-shadow:inset 0 0 0 var(--note-rule) var(--sheet-ink); }
+    .agenda-note .note-title input { border:0;box-shadow:inset 0 0 0 var(--note-rule) var(--sheet-ink); }
+    .agenda-note .note-simulation input { border:0;box-shadow:inset var(--note-rule) 0 var(--sheet-ink),inset calc(-1 * var(--note-rule)) 0 var(--sheet-ink),inset 0 var(--note-rule) var(--sheet-ink); }
+    .agenda-note .note-writing-tools button { border:0;box-shadow:inset 0 0 0 var(--note-rule) var(--sheet-ink); }
+    .agenda-note .note-writing-tools button + button { box-shadow:inset var(--note-rule) 0 var(--sheet-ink),inset calc(-1 * var(--note-rule)) 0 var(--sheet-ink); }
+    .agenda-note .settings-panel-box > .agenda-actions { border-top:0;box-shadow:inset 0 var(--note-rule) var(--sheet-ink); }
+    .agenda-note .settings-panel-box > .agenda-actions button { border:0;box-shadow:inset calc(-1 * var(--note-rule)) 0 var(--sheet-ink); }
+    .agenda-note .settings-panel-box > .agenda-actions button:last-child { box-shadow:none; }
     #clock-header { position:absolute;left:calc(12 * var(--grid-cell));max-width:calc(10 * var(--grid-cell));overflow:hidden;white-space:nowrap;font-size:1cqw;font-weight:400; }
     #clock-header[hidden] { display:none; }
     #clock-header svg { display:block;width:1cqw;height:1cqw;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }

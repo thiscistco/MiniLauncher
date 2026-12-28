@@ -1,0 +1,19 @@
+package id.minilauncher;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+@RunWith(AndroidJUnit4.class)
+public final class AgendaLineWeightTest {
+    @Test public void panelRulesAreThickerWithoutChangingWritingGuides(){
+        assertEquals(1.5f,LinedAgendaDialog.panelStroke(10.2f),.001f);assertEquals(2f,LinedAgendaDialog.panelStroke(20.4f),.001f);
+        Bitmap frame=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);frame.eraseColor(Color.WHITE);Drawable border=LinedAgendaDialog.partialBorder(2f,true,true,true,true);border.setBounds(0,0,80,80);border.draw(new Canvas(frame));assertTrue(Color.red(frame.getPixel(0,40))<50);assertTrue(Color.red(frame.getPixel(1,40))<50);assertEquals(255,Color.red(frame.getPixel(3,40)));frame.recycle();
+        Context c=ApplicationProvider.getApplicationContext();LinedAgendaView writing=new LinedAgendaView(c,"",2,10f,10f);writing.layout(0,0,80,80);Bitmap paper=Bitmap.createBitmap(80,80,Bitmap.Config.ARGB_8888);writing.draw(new Canvas(paper));int baseline=Color.red(paper.getPixel(45,20)),away=Color.red(paper.getPixel(45,24));assertTrue("writing guide remains visible",baseline<away);assertTrue("writing guide is still finer than panel border",baseline>Color.red(Color.BLACK));paper.recycle();writing.close();
+    }
+}
