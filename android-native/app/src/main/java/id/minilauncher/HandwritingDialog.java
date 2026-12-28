@@ -22,8 +22,8 @@ final class HandwritingDialog {
         showInternal(context,"Edit judul",initial,null,accepted,category,true,null);
     }
     static void showNote(Context context,String title,String body,int category,boolean editing,LinedAgendaDialog.Save save,Runnable delete) {
-        try {LinedAgendaDialog.show(context,title,body,category,editing,new HandwritingRecognizer(),save,delete);}
-        catch(Exception e){new AlertDialog.Builder(context).setMessage("Pengenalan tulisan tidak tersedia di perangkat ini.").setPositiveButton("Tutup",null).show();}
+        HandwritingRecognizer engine;try{engine=new HandwritingRecognizer();}catch(Exception e){engine=null;}
+        LinedAgendaDialog.show(context,title,body,category,editing,engine,save,delete);
     }
     static void showSchedule(Context context,String location,String initial,Consumer<String> accepted) {
         showInternal(context,location,initial,accepted,null,0,true,null);

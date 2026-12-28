@@ -12,7 +12,8 @@ import android.graphics.drawable.Drawable;
 final class AgendaPanelBackground extends Drawable {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float density, heading, gridX, gridY;
-    AgendaPanelBackground(Resources resources,float headingDp){density=resources.getDisplayMetrics().density;heading=headingDp*density;gridX=10.2f*resources.getDisplayMetrics().widthPixels/960f;gridY=9.5f*resources.getDisplayMetrics().heightPixels/600f;}
+    AgendaPanelBackground(Resources resources,float headingDp){this(resources,headingDp,10.2f*resources.getDisplayMetrics().widthPixels/960f,9.5f*resources.getDisplayMetrics().heightPixels/600f);}
+    AgendaPanelBackground(Resources resources,float headingDp,float gridX,float gridY){density=resources.getDisplayMetrics().density;heading=headingDp*density;this.gridX=Math.max(1,gridX);this.gridY=Math.max(1,gridY);}
     @Override public void draw(Canvas c){
         Rect b=getBounds();float left=b.left,top=b.top,right=b.right-2*density,bottom=b.bottom-2*density;
         p.setStyle(Paint.Style.FILL);p.setColor(0xfff2f2f2);c.drawRect(left,top,right,bottom,p);
