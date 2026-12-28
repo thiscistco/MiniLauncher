@@ -881,7 +881,7 @@
     .page--left .header-box { margin-right: var(--grid-cell); }
     .page--right .notebook-header { left: calc(50% - var(--grid-half-width) - var(--grid-cell) / 2); }
     /* The status box spans columns 27 through 35 of the right grid. */
-    .page--right .header-box { width: calc(9 * var(--grid-cell)); margin-right: var(--grid-cell); }
+    .page--right .header-box { width: calc(9 * var(--grid-cell)); margin-right: 0; }
     .page--right .status.header-box-inner { justify-content: space-around; gap: 0; padding: 0; }
     .page--left .page-number { left: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
     .page--right .page-number { right: calc(50% - var(--grid-half-width) + var(--grid-cell) / 2); }
@@ -1527,7 +1527,7 @@
         repeating-linear-gradient(225deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) right top / 1.5px 100% no-repeat,
         repeating-linear-gradient(45deg, var(--sheet-ink) .7071px 1.2071px, transparent 1.2071px 1.7071px) left bottom / 100% 1.5px no-repeat;
       clip-path: polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
-    .settings-actions { display: grid; grid-template-rows: repeat(4, var(--grid-row)); }
+    .settings-actions { display: grid; grid-template-rows: repeat(6, var(--grid-row)); }
     .font-setting { font: 1.5cqw/1 var(--launcher-font, "Just Another Hand"), cursive; display:flex; align-items:center; justify-content:space-between; padding:0 .5cqw; border-top:1px solid var(--sheet-ink); }
     .font-setting select { font:inherit; max-width:70%; color:inherit; background:var(--sheet); border:0; }
     .settings-actions button { display: flex; align-items: center; min-width: 0; padding: 0 .5cqw;
@@ -1692,6 +1692,9 @@
     .note-simulation { height:calc(4 * var(--grid-cell));display:flex;align-items:center;padding:0 calc(2 * var(--grid-cell)) 0 0;border-top:1px solid var(--sheet-ink);flex:none;box-sizing:border-box; }
     .note-writing-tools { flex:0 0 calc(2 * var(--grid-cell));display:flex;flex-direction:column;align-self:stretch;margin-right:var(--grid-cell); }
     .note-writing-tools button { width:100%;height:50%;padding:0;border:1px solid var(--sheet-ink);background:transparent;display:grid;place-items:center; }
+    .note-voice.is-recording svg { visibility:hidden; }
+    .note-voice.is-recording::after { content:"";position:absolute;width:1cqw;height:1cqw;border-radius:50%;background:#b32f35;animation:note-record-pulse .9s infinite alternate; }
+    @keyframes note-record-pulse { from { opacity:1;transform:scale(1); } to { opacity:.25;transform:scale(.7); } }
     .note-writing-tools svg,.note-speak svg { width:70%;height:70%;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round; }
     .note-simulation input { flex:1;min-width:0;height:calc(3 * var(--grid-cell)); }.agenda-note .agenda-actions { flex:none; }
     .agenda-note .settings-heading { flex:none; gap:0; }
@@ -2027,6 +2030,7 @@
                 <button type="button" data-setting="notifications" role="switch" aria-checked="false" aria-describedby="settings-simulation-note"><span>Notifikasi</span><svg class="settings-switch-icon" viewBox="0 0 32 16" aria-hidden="true"><defs><clipPath id="switch-track-notifications"><path d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/></clipPath></defs><path class="switch-track" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><path class="switch-hatch" clip-path="url(#switch-track-notifications)" d="M-12 15 l13 -14 M-9 15 l13 -14 M-6 15 l13 -14 M-3 15 l13 -14 M0 15 l13 -14 M3 15 l13 -14 M6 15 l13 -14 M9 15 l13 -14 M12 15 l13 -14 M15 15 l13 -14 M18 15 l13 -14 M21 15 l13 -14 M24 15 l13 -14 M27 15 l13 -14 M30 15 l13 -14 M33 15 l13 -14 M36 15 l13 -14 M39 15 l13 -14"/><path class="switch-outline" d="M8 2.4 C4.5 2.3 2.2 4.8 2.2 8 C2.2 11.2 4.5 13.7 8 13.6 L24 13.5 C27.5 13.5 29.8 11.1 29.8 8 C29.8 4.9 27.6 2.4 24 2.4 Z"/><circle class="switch-knob switch-knob-off" cx="8.5" cy="8" r="5.2"/><circle class="switch-knob switch-knob-on" cx="23.5" cy="8" r="5.2"/></svg></button>
                 <button type="button" data-setting="about">Tentang MiniLauncher</button>
                 <label class="font-setting">Font <select aria-label="Pilih font"><option>Just Another Hand</option><option>Patrick Hand</option><option>Kalam</option><option>Indie Flower</option><option>Architects Daughter</option><option>Handlee</option><option>Shadows Into Light</option><option>Schoolbell</option></select></label>
+                <button type="button" data-setting="backup">Cadangkan data</button><button type="button" data-setting="restore">Pulihkan cadangan</button>
               </div></div>
               <span id="settings-simulation-note" class="settings-simulation-note">Simulasi pratinjau saja; ubah pilihan melalui pengaturan perangkat di aplikasi Android.</span>
             </section>
@@ -2202,6 +2206,8 @@
     settingsPanel.querySelectorAll('[role="switch"]').forEach(button => button.addEventListener('click', () => {
       button.setAttribute('aria-checked', String(button.getAttribute('aria-checked') !== 'true'));
     }));
+    settingsPanel.querySelector('[data-setting="backup"]').onclick=()=>alert('Cadangan data tersedia di aplikasi Android; data preview browser terpisah.');
+    settingsPanel.querySelector('[data-setting="restore"]').onclick=()=>alert('Pemulihan data tersedia di aplikasi Android; data preview browser terpisah.');
     const fontSelect=settingsPanel.querySelector('.font-setting select');
     const fontNames=['Just Another Hand','Patrick Hand','Kalam','Indie Flower','Architects Daughter','Handlee','Shadows Into Light','Schoolbell'];
     function applyLauncherFont(name) {
@@ -2702,7 +2708,7 @@
       function open(category,index){if(!valid){alert('Data catatan tidak dapat dibaca; perubahan dinonaktifkan.');return}setSettingsPanel(false);document.querySelector('.schedule-popup').hidden=true;document.querySelector('.clock-popup').hidden=true;editing=index==null?null:{category,index};popup.querySelector(`input[name=agenda-kind][value="${category}"]`).checked=true;const note=editing?lists[category][index]:{title:'',body:''};titleInput.value=note.title;lines=note.body.split('\n');history=[];active=0;confirmBox.hidden=true;ctx.clearRect(0,0,canvas.width,canvas.height);popup.hidden=false;renderLines();}
       function render(){panel.querySelectorAll('.agenda-list').forEach((ul,k)=>{ul.replaceChildren();lists[k].forEach((note,i)=>{const li=document.createElement('li'),edit=document.createElement('button');edit.textContent=note.title.replace(/\n/g,' ');edit.title=note.title;edit.type='button';edit.className='agenda-edit';edit.setAttribute('aria-label','Edit '+note.title);edit.addEventListener('click',()=>open(k,i));li.append(edit);ul.append(li)})})}
       function save(next){try{localStorage.setItem('minilauncher-agenda-v1',JSON.stringify(next));lists=next;return true}catch(e){alert('Penyimpanan preview tidak tersedia.');return false}}
-      popup.querySelector('.note-pencil').onclick=()=>input.focus();popup.querySelector('.note-speak').onclick=()=>{if(!window.speechSynthesis){alert('Pembaca suara tidak tersedia di browser.');return}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(titleInput.value+'. '+lines.join('\n'));utterance.lang='id-ID';speechSynthesis.speak(utterance)};popup.querySelector('.note-voice').onclick=()=>alert('Dikte dan voice note tersedia pada Android melalui aplikasi suara perangkat.');panel.querySelector('.agenda-add').onclick=()=>open(0,null);popup.querySelector('.agenda-cancel').onclick=()=>popup.hidden=true;
+      popup.querySelector('.note-pencil').onclick=()=>input.focus();popup.querySelector('.note-speak').onclick=()=>{if(!window.speechSynthesis){alert('Pembaca suara tidak tersedia di browser.');return}speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(titleInput.value+'. '+lines.join('\n'));utterance.lang='id-ID';speechSynthesis.speak(utterance)};const voiceButton=popup.querySelector('.note-voice'),voiceStatus=popup.querySelector('.note-status');let voiceTimer=null,voiceRecording=false,voiceHeld=false;voiceButton.addEventListener('pointerdown',()=>{voiceHeld=false;if(!voiceRecording)voiceTimer=setTimeout(()=>{voiceHeld=true;voiceRecording=true;voiceButton.classList.add('is-recording');voiceButton.setAttribute('aria-label','Hentikan rekaman');voiceStatus.textContent='Simulasi merekam; ketuk lagi untuk berhenti.'},2000)});for(const event of ['pointerup','pointercancel','pointerleave'])voiceButton.addEventListener(event,()=>clearTimeout(voiceTimer));voiceButton.onclick=()=>{if(voiceHeld)return;if(voiceRecording){voiceRecording=false;voiceButton.classList.remove('is-recording');voiceButton.setAttribute('aria-label','Suara dan dikte');voiceStatus.textContent='Simulasi selesai; rekaman sebenarnya tersedia di Android.'}else alert('Tekan tahan 2 detik untuk merekam di Android; ketuk singkat untuk dikte dan pengelolaan rekaman.')};panel.querySelector('.agenda-add').onclick=()=>open(0,null);popup.querySelector('.agenda-cancel').onclick=()=>popup.hidden=true;
       popup.querySelectorAll('input[name=agenda-kind]').forEach(r=>r.onchange=renderLines);
       titleInput.addEventListener('beforeinput',snapshot);input.addEventListener('beforeinput',snapshot);input.addEventListener('input',()=>{lines[active]=input.value;renderLines();input.focus()});
       popup.querySelector('.note-undo').onclick=()=>{let prev=history.pop();if(prev){titleInput.value=prev.title;lines=prev.lines;renderLines()}else ctx.clearRect(0,0,canvas.width,canvas.height)};

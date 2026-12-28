@@ -42,7 +42,7 @@ public final class MainActivity extends Activity {
     private final java.util.ArrayList<String> attendanceClassIds=new java.util.ArrayList<>();
     private boolean calculatorOpen,calculatorIsMinimized,calculatorControlsVisible=true;
     private android.widget.PopupWindow inkPalettePopup;
-    private final Button[] settingsPanelButtons=new Button[5];
+    private final Button[] settingsPanelButtons=new Button[7];
     private final Button[] insertPanelButtons=new Button[7];
     private static final int PICK_IMAGE=701, PICK_PDF=702;
     static final int ATTENDANCE_BACKUP_OUT=711, ATTENDANCE_BACKUP_IN=712, ATTENDANCE_CSV_IN=713, ATTENDANCE_CSV_OUT=714, ATTENDANCE_XLSX_IN=715, ATTENDANCE_XLSX_OUT=716;
@@ -96,7 +96,7 @@ public final class MainActivity extends Activity {
         settingsButton.setContentDescription("Pengaturan MiniLauncher");
         settingsButton.setOnClickListener(v->showLauncherSettings());
         root.addView(settingsButton,new FrameLayout.LayoutParams(1,1));
-        String[] settingsLabels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Tutup pengaturan","Pilih font"};
+        String[] settingsLabels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Tutup pengaturan","Pilih font","Cadangkan data","Pulihkan cadangan"};
         for(int i=0;i<settingsPanelButtons.length;i++) {
             final int action=i;
             Button button=i<2?new SettingsSwitchButton(this):new Button(this);
@@ -219,6 +219,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onPause() {
         if(inkPalettePopup!=null){inkPalettePopup.dismiss();inkPalettePopup=null;}
+        if(activeNoteVoice!=null&&activeNoteVoice.isRecording())activeNoteVoice.stopRecording();
         if(homeMedia!=null)homeMedia.pauseActivity();
         super.onPause();
     }
@@ -267,10 +268,24 @@ public final class MainActivity extends Activity {
             else{ @SuppressWarnings("unchecked") java.util.List<String[]> students=(java.util.List<String[]>)value;new RectBounds.Builder(this,workBounds).setTitle("Impor "+students.size()+" siswa?").setMessage("Siswa akan ditambahkan pada kelas tujuan, tidak mengganti siswa yang ada. Maksimal 36 siswa. Periksa NISN: nol awal yang sudah hilang dari spreadsheet tidak dapat dipulihkan.").setNegativeButton("Batal",null).setPositiveButton("Impor",(d,w)->{try{AttendanceStore store=new AttendanceStore(getSharedPreferences("attendance_v1",MODE_PRIVATE));if(!store.change(next->AttendanceFiles.appendStudents(next,classId,students))){Toast.makeText(this,"Penyimpanan gagal atau data tidak terbaca.",Toast.LENGTH_LONG).show();return;}if(attendanceDialog!=null)attendanceDialog.reloadFromDisk(false);Toast.makeText(this,"Daftar siswa diimpor.",Toast.LENGTH_LONG).show();}catch(org.json.JSONException e){Toast.makeText(this,e.getMessage()==null?"Impor tidak valid.":e.getMessage(),Toast.LENGTH_LONG).show();}}).show();}
         });});
     }
+    private static final int BACKUP_OUT=731,BACKUP_IN=732;
+    private void pickLauncherBackup(boolean write){
+        if(write){new AlertDialog.Builder(this).setTitle("Cadangkan data").setMessage("Cadangan tidak dienkripsi dan dapat berisi data siswa, catatan, tulisan, gambar, serta rekaman suara. Simpan di tempat yang aman.").setNegativeButton("Batal",null).setPositiveButton("Pilih lokasi",(d,w)->launchLauncherBackup(true)).show();}
+        else launchLauncherBackup(false);
+    }
+    private void launchLauncherBackup(boolean write){Intent i=new Intent(write?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json");if(write)i.putExtra(Intent.EXTRA_TITLE,"MiniLauncher-cadangan.json");try{startActivityForResult(i,write?BACKUP_OUT:BACKUP_IN);}catch(ActivityNotFoundException|SecurityException e){Toast.makeText(this,"Pemilih berkas tidak tersedia.",Toast.LENGTH_LONG).show();}}
+    private void launcherBackupResult(boolean write,android.net.Uri uri){AlertDialog progress=new AlertDialog.Builder(this).setMessage(write?"Menyiapkan cadangan…":"Memeriksa cadangan…").setCancelable(false).create();progress.show();mediaExecutor.execute(()->{LauncherBackup.Data parsed=null;String error=null;try{if(write){byte[] bytes=LauncherBackup.exportData(this);try(java.io.OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new java.io.IOException("Tujuan tidak dapat dibuka.");out.write(bytes);out.flush();}}else parsed=LauncherBackup.parse(getContentResolver().openInputStream(uri));}catch(Exception e){error=e.getMessage()==null?"Berkas tidak dapat diproses.":e.getMessage();}final LauncherBackup.Data data=parsed;final String failure=error;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;progress.dismiss();if(failure!=null){Toast.makeText(this,"Gagal: "+failure,Toast.LENGTH_LONG).show();return;}if(write){Toast.makeText(this,"Cadangan tersimpan. Simpan berkas di tempat aman.",Toast.LENGTH_LONG).show();return;}new AlertDialog.Builder(this).setTitle("Pulihkan cadangan?").setMessage("Data aplikasi saat ini akan diganti, termasuk absen, catatan, halaman dan pengaturan. Alarm dalam cadangan dapat aktif kembali. Buat cadangan data saat ini terlebih dahulu.").setNegativeButton("Batal",null).setPositiveButton("Pulihkan",(d,w)->applyLauncherBackup(data)).show();});});}
+    private void applyLauncherBackup(LauncherBackup.Data data){AlertDialog progress=new AlertDialog.Builder(this).setMessage("Memulihkan cadangan…").setCancelable(false).create();progress.show();mediaExecutor.execute(()->{String error=null;try{LauncherBackup.restore(this,data);ClockAlarms.cancelScheduledOnly(this);ClockAlarms.restore(this);}catch(Exception e){error=e.getMessage()==null?"Restore gagal.":e.getMessage();}final String failure=error;runOnUiThread(()->{if(isFinishing()||isDestroyed())return;progress.dismiss();if(failure!=null){new AlertDialog.Builder(this).setTitle("Pemulihan gagal").setMessage(failure).setPositiveButton("Tutup",null).show();}else{Toast.makeText(this,"Cadangan dipulihkan.",Toast.LENGTH_LONG).show();recreate();}});});}
+    private NoteVoice activeNoteVoice;
+    void setActiveNoteVoice(NoteVoice voice){activeNoteVoice=voice;}
+    private java.util.function.Consumer<Boolean> noteMicrophonePermission;
+    void requestNoteMicrophone(java.util.function.Consumer<Boolean> callback){if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){callback.accept(true);return;}noteMicrophonePermission=callback;requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},730);}
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grants){super.onRequestPermissionsResult(requestCode,permissions,grants);if(requestCode==730){java.util.function.Consumer<Boolean> c=noteMicrophonePermission;noteMicrophonePermission=null;if(c!=null)c.accept(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED);}}
     private java.util.function.BiConsumer<Integer,Intent> noteVoiceResult;
     void launchNoteVoice(Intent intent,java.util.function.BiConsumer<Integer,Intent> callback){noteVoiceResult=callback;try{startActivityForResult(intent, 729);}catch(android.content.ActivityNotFoundException | SecurityException e){noteVoiceResult=null;callback.accept(RESULT_CANCELED,null);Toast.makeText(this,"Aplikasi suara tidak tersedia di perangkat ini.",Toast.LENGTH_LONG).show();}}
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data) {
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==BACKUP_OUT||requestCode==BACKUP_IN){if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null)launcherBackupResult(requestCode==BACKUP_OUT,data.getData());return;}
         if(requestCode==729){java.util.function.BiConsumer<Integer,Intent> callback=noteVoiceResult;noteVoiceResult=null;if(callback!=null)callback.accept(resultCode,data);return;}
         if(requestCode==MediaWidget.PICK_AUDIO||requestCode==MediaWidget.PICK_VIDEO){if(homeMedia!=null)homeMedia.fileResult(requestCode,resultCode,data);return;}
         if(requestCode>=ATTENDANCE_BACKUP_OUT && requestCode<=ATTENDANCE_XLSX_OUT){attendanceFileResult(requestCode,resultCode,data);return;}
@@ -363,6 +378,8 @@ public final class MainActivity extends Activity {
             }
         } else if(which==1) showNotificationStatus();
         else if(which==4) showFontChooser();
+        else if(which==5) pickLauncherBackup(true);
+        else if(which==6) pickLauncherBackup(false);
         else if(which==2) new AlertDialog.Builder(this).setTitle("MiniLauncher")
                 .setMessage("Versi uji native. Beberapa fitur dan kesesuaian tampilan masih dalam pengembangan.")
                 .setPositiveButton("Tutup",null).show();
@@ -478,7 +495,7 @@ public final class MainActivity extends Activity {
             FrameLayout.LayoutParams row;
             if(i!=3) {
                 row=new FrameLayout.LayoutParams(Math.round(33*10.2f*sx),Math.round(2*9.5f*sy));
-                row.leftMargin=Math.round(panelX*sx);row.topMargin=Math.round((panelY+(i==4?3:i)*2*9.5f)*sy);
+                row.leftMargin=Math.round(panelX*sx);row.topMargin=Math.round((panelY+(i==4?3:i>=5?i-1:i)*2*9.5f)*sy);
             } else {
                 row=new FrameLayout.LayoutParams(Math.round(2*10.2f*sx),Math.round(2*9.5f*sy));
                 row.leftMargin=Math.round((panelX+31*10.2f)*sx);row.topMargin=Math.round((panelY-2*9.5f)*sy);

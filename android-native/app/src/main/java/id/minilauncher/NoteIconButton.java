@@ -7,13 +7,15 @@ import android.view.View;
 
 /** Small hand-drawn controls with accessible names. */
 final class NoteIconButton extends View {
-    private final String icon;private boolean selected;private float iconScale=1f;
+    private final String icon;private boolean selected;private float iconScale=1f;private boolean recording;
     NoteIconButton(Context c,String icon,String description){super(c);this.icon=icon;setContentDescription(description);setClickable(true);setFocusable(true);}
+    void setRecording(boolean value){recording=value;setContentDescription(value?"Hentikan rekaman":"Suara dan dikte");invalidate();}
     void setIconScale(float scale){iconScale=scale;invalidate();}
     void setSelectedIcon(boolean value){selected=value;invalidate();}
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);float w=getWidth(),h=getHeight(),s=Math.min(w,h)*iconScale/24f;canvas.save();canvas.translate((w-24*s)/2,(h-24*s)/2);canvas.scale(s,s);
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(0xff1b1b1b);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.6f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+        if(recording){p.setStyle(Paint.Style.FILL);p.setColor(((android.os.SystemClock.uptimeMillis()/450)%2)==0?0xffb32f35:0x55b32f35);canvas.drawCircle(12,12,7,p);canvas.restore();postInvalidateDelayed(200);return;}
         if(selected){p.setColor(0xffcccccc);p.setStyle(Paint.Style.FILL);canvas.drawRect(1,1,23,23,p);p.setStyle(Paint.Style.STROKE);p.setColor(0xff1b1b1b);}
         android.graphics.Path path=new android.graphics.Path();
         switch(icon){

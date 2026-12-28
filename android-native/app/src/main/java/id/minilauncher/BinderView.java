@@ -334,7 +334,7 @@ final class BinderView extends View {
         text(c,selectedTab<0 ? "Beranda" : tabLabels.get(selectedTab),(box+x+35*CX)/2,noteCenterY,12,INK,false,Paint.Align.CENTER);
         c.restore();
         // Columns 27 through 35 of the right-hand grid, inclusive.
-        float statusLeft=RIGHT_GRID+26*CX, statusRight=RIGHT_GRID+35*CX, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
+        float statusLeft=RIGHT_GRID+27*CX, statusRight=RIGHT_GRID+36*CX, statusTop=y+CY*.15f, statusBottom=y+2*CY+3f;
         text(c,"STATUS",statusRight,y-3,8,INK,false,Paint.Align.RIGHT);
         border(c,statusLeft,statusTop,statusRight,statusBottom,INK,1f);
         drawStatus(c,statusLeft,statusTop,statusRight,statusBottom);
@@ -810,14 +810,14 @@ final class BinderView extends View {
         return -1;
     }
     private void drawSettingsPanel(Canvas c) {
-        float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+4*SETTINGS_ROW_HEIGHT;
+        float left=SETTINGS_X,top=SETTINGS_Y,right=left+SETTINGS_WIDTH,bottom=top+6*SETTINGS_ROW_HEIGHT;
         fill(c,left,top-2*CY,right,bottom,PAPER);
         fill(c,left,top-2*CY,right,top,0xffe4e4e4);
         panelGrid(c,left,top-2*CY,right,bottom,RIGHT_GRID);
         raised(c,left,top-2*CY,right,bottom);line(c,left,top,right,top,INK,1);
         panelTitle(c,"Pengaturan",left+3,top-CY);
         text(c,"×",right-CX,top-CY,17,INK,false,Paint.Align.CENTER);
-        String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Font: "+LauncherFonts.name(getContext())};
+        String[] labels={"Aplikasi layar utama","Notifikasi","Tentang MiniLauncher","Font: "+LauncherFonts.name(getContext()),"Cadangkan data","Pulihkan cadangan"};
         for(int i=0;i<labels.length;i++) {
             if(i>0)line(c,left,top+i*SETTINGS_ROW_HEIGHT,right,top+i*SETTINGS_ROW_HEIGHT,INK,1);
             float mid=top+(i+.5f)*SETTINGS_ROW_HEIGHT;
@@ -844,9 +844,9 @@ final class BinderView extends View {
     private int settingsPanelHit(float x,float y){
         if(!settingsPanelOpen)return -1;
         if(x>=SETTINGS_X+SETTINGS_WIDTH-2*CX && x<=SETTINGS_X+SETTINGS_WIDTH && y>=SETTINGS_Y-2*CY && y<SETTINGS_Y)return 3;
-        if(x>=SETTINGS_X&&x<=SETTINGS_X+SETTINGS_WIDTH&&y>=SETTINGS_Y&&y<SETTINGS_Y+4*SETTINGS_ROW_HEIGHT) {
+        if(x>=SETTINGS_X&&x<=SETTINGS_X+SETTINGS_WIDTH&&y>=SETTINGS_Y&&y<SETTINGS_Y+6*SETTINGS_ROW_HEIGHT) {
             int row=(int)((y-SETTINGS_Y)/SETTINGS_ROW_HEIGHT);
-            return row==3?4:row;
+            return row==3?4:row>=4?row+1:row;
         }
         return -1;
     }
@@ -1567,7 +1567,7 @@ final class BinderView extends View {
             if(!pageInkLoaded)android.widget.Toast.makeText(getContext(),"Data halaman tidak dapat dibaca; pengeditan dinonaktifkan agar data tidak tertimpa.",android.widget.Toast.LENGTH_LONG).show();
             invalidate();performClick();return true;
         }
-        if(x>=RIGHT_GRID+26*CX && x<=RIGHT_GRID+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
+        if(x>=RIGHT_GRID+27*CX && x<=RIGHT_GRID+36*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
             ((MainActivity)getContext()).showNotificationStatus();performClick();return true;
         }
         if(x>=GX+33*CX && x<=GX+35*CX && y>=HEADER_Y && y<=HEADER_Y+2*CY+3f){
