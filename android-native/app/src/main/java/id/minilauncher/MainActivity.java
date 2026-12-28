@@ -145,8 +145,8 @@ public final class MainActivity extends Activity {
     private void positionGeometryToggle(){
         if(geometryToggle==null || root.getWidth()==0 || root.getHeight()==0)return;
         float sx=root.getWidth()/960f,sy=root.getHeight()/600f;
-        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
-        p.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);p.topMargin=Math.round((BinderView.GEOMETRY_Y+(binder.isGeometryExpanded()?0:44))*sy);geometryToggle.setLayoutParams(p);
+        FrameLayout.LayoutParams p=new FrameLayout.LayoutParams(Math.max(1,Math.round(BinderView.GEOMETRY_W*sx)),Math.max(1,Math.round(BinderView.GEOMETRY_H*sy)));
+        p.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);p.topMargin=Math.round(BinderView.GEOMETRY_Y*sy);geometryToggle.setLayoutParams(p);
     }
     FrameLayout attendanceRoot(){return root;}
     int attendanceSpread(){return binder.attendanceSpread();}
@@ -448,9 +448,9 @@ public final class MainActivity extends Activity {
         button.leftMargin=Math.round((84f+33*10.2f)*sx);
         button.topMargin=Math.round(70.5f*sy);
         settingsButton.setLayoutParams(button);
-        FrameLayout.LayoutParams colorButton=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
+        FrameLayout.LayoutParams colorButton=new FrameLayout.LayoutParams(Math.max(1,Math.round(BinderView.GEOMETRY_W*sx)),Math.max(1,Math.round(BinderView.GEOMETRY_H*sy)));
         colorButton.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);
-        colorButton.topMargin=Math.round((BinderView.GEOMETRY_Y+3*22f)*sy);inkColorButton.setLayoutParams(colorButton);
+        colorButton.topMargin=Math.round((BinderView.GEOMETRY_Y+3*BinderView.GEOMETRY_H)*sy);inkColorButton.setLayoutParams(colorButton);
         positionGeometryToggle();
         FrameLayout.LayoutParams attendance=new FrameLayout.LayoutParams(Math.max(1,Math.round(18*sx)),Math.max(1,Math.round(18*sy)));attendance.leftMargin=Math.round((84f-20)*sx);attendance.topMargin=Math.round(97.2f*sy);attendanceButton.setTextSize(TypedValue.COMPLEX_UNIT_PX,17f*sy);attendanceButton.setLayoutParams(attendance);
         FrameLayout.LayoutParams attendanceChip=new FrameLayout.LayoutParams(Math.max(1,Math.round(7*10.2f*sx)),Math.max(1,Math.round(2*9.5f*sy)));attendanceChip.leftMargin=Math.round((506.1f+19*10.2f)*sx);attendanceChip.topMargin=Math.round((97.2f+45*9.5f+2)*sy);attendanceMinimized.setTypeface(LauncherFonts.load(this));attendanceMinimized.setTextSize(TypedValue.COMPLEX_UNIT_PX,13f*sy);attendanceMinimized.setLayoutParams(attendanceChip);
@@ -458,13 +458,13 @@ public final class MainActivity extends Activity {
         FrameLayout.LayoutParams shareDock=new FrameLayout.LayoutParams(Math.max(1,Math.round(18*sx)),Math.max(1,Math.round(18*sy)));shareDock.leftMargin=classDock.leftMargin;shareDock.topMargin=Math.round((97.2f+40)*sy);attendanceShare.setLayoutParams(shareDock);
         android.graphics.drawable.Drawable printIcon=new AttendancePrintIcon(),shareIcon=new AttendanceActionIcon(AttendanceActionIcon.SHARE);int iconW=Math.max(1,Math.round(18*sx)),iconH=Math.max(1,Math.round(18*sy));printIcon.setBounds(0,0,iconW,iconH);shareIcon.setBounds(0,0,iconW,iconH);attendancePrint.setCompoundDrawables(null,printIcon,null,null);attendanceShare.setCompoundDrawables(null,shareIcon,null,null);
         if(attendanceDialog!=null)attendanceDialog.fit();
-        FrameLayout.LayoutParams calculator=new FrameLayout.LayoutParams(Math.round(22*sx),Math.round(22*sy));
-        calculator.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);calculator.topMargin=Math.round((BinderView.GEOMETRY_Y+4*22f)*sy);
+        FrameLayout.LayoutParams calculator=new FrameLayout.LayoutParams(Math.max(1,Math.round(BinderView.GEOMETRY_W*sx)),Math.max(1,Math.round(BinderView.GEOMETRY_H*sy)));
+        calculator.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);calculator.topMargin=Math.round((BinderView.GEOMETRY_Y+4*BinderView.GEOMETRY_H)*sy);
         calculatorDock.setTextSize(TypedValue.COMPLEX_UNIT_PX,15f*sy);calculatorDock.setLayoutParams(calculator);
         FrameLayout.LayoutParams minimized=new FrameLayout.LayoutParams(Math.round(8*10.2f*sx),Math.round(2*9.5f*sy));
         minimized.leftMargin=Math.round((506.1f+27*10.2f)*sx);minimized.topMargin=Math.round((97.2f+43*9.5f)*sy);
         calculatorMinimized.setTextSize(TypedValue.COMPLEX_UNIT_PX,13f*sy);calculatorMinimized.setLayoutParams(minimized);
-        FrameLayout.LayoutParams addPage=new FrameLayout.LayoutParams(Math.max(1,Math.round(20.4f*sx)),Math.max(1,Math.round(19f*sy)));addPage.leftMargin=Math.round((506.1f+36*10.2f)*sx);addPage.topMargin=Math.round((97.2f+43*9.5f)*sy);android.graphics.drawable.Drawable plusIcon=new AddPagesIcon();plusIcon.setBounds(0,0,addPage.width,addPage.height);addPageButton.setGravity(android.view.Gravity.CENTER);addPageButton.setCompoundDrawables(null,plusIcon,null,null);
+        FrameLayout.LayoutParams addPage=new FrameLayout.LayoutParams(Math.max(1,Math.round(20.4f*sx)),Math.max(1,Math.round(19f*sy)));addPage.leftMargin=Math.round(BinderView.GEOMETRY_X*sx);addPage.topMargin=Math.round((97.2f+43*9.5f)*sy);android.graphics.drawable.Drawable plusIcon=new AddPagesIcon();plusIcon.setBounds(0,0,addPage.width,addPage.height);addPageButton.setGravity(android.view.Gravity.CENTER);addPageButton.setCompoundDrawables(null,plusIcon,null,null);
         addPageButton.setTextSize(TypedValue.COMPLEX_UNIT_PX,17*sy);addPageButton.setLayoutParams(addPage);
         float panelX=506.1f+10.2f, panelY=97.2f+3*9.5f;
         for(int i=0;i<settingsPanelButtons.length;i++) {

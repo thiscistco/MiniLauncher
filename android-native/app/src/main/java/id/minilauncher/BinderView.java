@@ -87,7 +87,7 @@ final class BinderView extends View {
     private Integer selectedInkColor;
     private static final String INK_COLOR_KEY="selected_ink_color_v1";
     private static final float TOOL_X=506.1f, TOOL_Y=71.925f, TOOL_SIZE=22f;
-    static final float GEOMETRY_X=882f, GEOMETRY_Y=230f;
+    static final float GEOMETRY_X=RIGHT_GRID+36*CX+2f, GEOMETRY_Y=GY, GEOMETRY_W=2*CX, GEOMETRY_H=2*CY;
     static final float INSERT_X=TOOL_X+6*TOOL_SIZE, INSERT_Y=TOOL_Y+TOOL_SIZE;
     static final float INSERT_WIDTH=23*CX, INSERT_ROW=2*CY;
 
@@ -1038,27 +1038,27 @@ final class BinderView extends View {
             border(c,x,TOOL_Y,x+TOOL_SIZE,TOOL_Y+TOOL_SIZE,INK,1);
             drawToolIcon(c,x,TOOL_Y,i);
         }
-        float toggleY=GEOMETRY_Y+(geometryExpanded?0:2*TOOL_SIZE);
-        fill(c,GEOMETRY_X,toggleY,GEOMETRY_X+TOOL_SIZE,toggleY+TOOL_SIZE,geometryExpanded?0xffdddddd:PAPER);
-        border(c,GEOMETRY_X,toggleY,GEOMETRY_X+TOOL_SIZE,toggleY+TOOL_SIZE,INK,1);
-        c.save();c.translate(GEOMETRY_X,toggleY);
+        float toggleY=GEOMETRY_Y;
+        fill(c,GEOMETRY_X,toggleY,GEOMETRY_X+GEOMETRY_W,toggleY+GEOMETRY_H,geometryExpanded?0xffdddddd:PAPER);
+        border(c,GEOMETRY_X,toggleY,GEOMETRY_X+GEOMETRY_W,toggleY+GEOMETRY_H,INK,1);
+        c.save();c.translate(GEOMETRY_X,toggleY);c.scale(GEOMETRY_W/22f,GEOMETRY_H/22f);
         Paint icon=new Paint(Paint.ANTI_ALIAS_FLAG);icon.setColor(INK);icon.setStyle(Paint.Style.STROKE);icon.setStrokeWidth(1.4f);icon.setStrokeCap(Paint.Cap.ROUND);icon.setStrokeJoin(Paint.Join.ROUND);
         Path tools=new Path();tools.moveTo(14,3);tools.cubicTo(10,2,8,5,9,9);tools.lineTo(3,15);tools.quadTo(2,17,4,19);tools.quadTo(6,20,7,18);tools.lineTo(13,12);tools.cubicTo(17,13,20,10,19,7);tools.lineTo(16,9);tools.lineTo(13,6);tools.close();
         tools.moveTo(4,4);tools.lineTo(7,5);tools.lineTo(9,7);tools.lineTo(7,9);tools.lineTo(5,7);tools.close();tools.moveTo(9,9);tools.lineTo(19,19);c.drawPath(tools,icon);c.restore();
         if(!geometryExpanded)return;
         for(int i=0;i<2;i++) {
-            float y=GEOMETRY_Y+(i+1)*TOOL_SIZE;
-            fill(c,GEOMETRY_X,y,GEOMETRY_X+TOOL_SIZE,y+TOOL_SIZE,i==0&&rulerVisible?0xffdddddd:PAPER);
-            border(c,GEOMETRY_X,y,GEOMETRY_X+TOOL_SIZE,y+TOOL_SIZE,INK,1);
-            drawToolIcon(c,GEOMETRY_X,y,i+5);
+            float y=GEOMETRY_Y+(i+1)*GEOMETRY_H;
+            fill(c,GEOMETRY_X,y,GEOMETRY_X+GEOMETRY_W,y+GEOMETRY_H,i==0&&rulerVisible?0xffdddddd:PAPER);
+            border(c,GEOMETRY_X,y,GEOMETRY_X+GEOMETRY_W,y+GEOMETRY_H,INK,1);
+            c.save();c.translate(GEOMETRY_X,y);c.scale(GEOMETRY_W/22f,GEOMETRY_H/22f);drawToolIcon(c,0,0,i+5);c.restore();
         }
-        float y=GEOMETRY_Y+3*TOOL_SIZE;
-        fill(c,GEOMETRY_X,y,GEOMETRY_X+TOOL_SIZE,y+TOOL_SIZE,PAPER);
-        border(c,GEOMETRY_X,y,GEOMETRY_X+TOOL_SIZE,y+TOOL_SIZE,INK,1);
+        float y=GEOMETRY_Y+3*GEOMETRY_H;
+        fill(c,GEOMETRY_X,y,GEOMETRY_X+GEOMETRY_W,y+GEOMETRY_H,PAPER);
+        border(c,GEOMETRY_X,y,GEOMETRY_X+GEOMETRY_W,y+GEOMETRY_H,INK,1);
         Paint swatch=new Paint(Paint.ANTI_ALIAS_FLAG);swatch.setColor(getEffectiveInkColor());
-        c.drawCircle(GEOMETRY_X+TOOL_SIZE/2,y+TOOL_SIZE/2,5.2f,swatch);
+        c.drawCircle(GEOMETRY_X+GEOMETRY_W/2,y+GEOMETRY_H/2,4.7f,swatch);
         swatch.setStyle(Paint.Style.STROKE);swatch.setStrokeWidth(1.1f);swatch.setColor(INK);
-        c.drawCircle(GEOMETRY_X+TOOL_SIZE/2,y+TOOL_SIZE/2,5.2f,swatch);
+        c.drawCircle(GEOMETRY_X+GEOMETRY_W/2,y+GEOMETRY_H/2,4.7f,swatch);
     }
     Integer getSelectedInkColor(){return selectedInkColor;}
     int getEffectiveInkColor(){return selectedInkColor!=null?selectedInkColor:new PageInkStore.Stroke(drawingTool<=2?drawingTool:1).color;}
@@ -1554,9 +1554,9 @@ final class BinderView extends View {
         }
         // A tap chooses which of the two sheets receives inserted objects.
         if(selectedTab>=0 && y>=GY && y<=GY+45*CY && ((x>=GX && x<=GX+36*CX)||(x>=RIGHT_GRID && x<=RIGHT_GRID+36*CX))){if((x<480?0:1)==editingSide || retryPendingInk()){activatePage(x<480?0:1);invalidate();}}
-        if(geometryExpanded && x>=GEOMETRY_X && x<=GEOMETRY_X+TOOL_SIZE && y>=GEOMETRY_Y+TOOL_SIZE && y<GEOMETRY_Y+3*TOOL_SIZE){
-            if(y<GEOMETRY_Y+2*TOOL_SIZE)rulerVisible=!rulerVisible;else showInsertMenu();
-            announceForAccessibility(y<GEOMETRY_Y+2*TOOL_SIZE?(rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan"):"Sisipkan objek");invalidate();performClick();return true;
+        if(geometryExpanded && x>=GEOMETRY_X && x<=GEOMETRY_X+GEOMETRY_W && y>=GEOMETRY_Y+GEOMETRY_H && y<GEOMETRY_Y+3*GEOMETRY_H){
+            if(y<GEOMETRY_Y+2*GEOMETRY_H)rulerVisible=!rulerVisible;else showInsertMenu();
+            announceForAccessibility(y<GEOMETRY_Y+2*GEOMETRY_H?(rulerVisible?"Penggaris ditampilkan":"Penggaris disembunyikan"):"Sisipkan objek");invalidate();performClick();return true;
         }
         if(x>=TOOL_X && x<TOOL_X+(toolsOpen?5:1)*TOOL_SIZE && y>=TOOL_Y && y<=TOOL_Y+TOOL_SIZE) {
             int item=(int)((x-TOOL_X)/TOOL_SIZE);

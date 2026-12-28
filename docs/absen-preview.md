@@ -34,3 +34,5 @@ Setiap pasangan halaman memuat sampai 24 pertemuan: tujuh di kiri setelah identi
 
 ### Menambah halaman absen
 Buku absen baru memakai 24 pertemuan awal (jumlahnya dapat diubah saat membuat periode). Banyaknya halaman tabel mengikuti periode pada kelas terpilih; halaman rekap tetap di belakang tabel. Pada halaman rekap, tombol **+** di kanan bawah menambahkan sepasang halaman tabel dan slot hingga kapasitas pasangan berikutnya, tanpa menghapus kehadiran atau tanggal lama. Batas saat ini 60 pertemuan per periode; pasangan terakhir dapat berisi kurang dari 24 pertemuan. Tanggal slot baru masih kosong: ketuk judul kolom untuk mengisinya. Penambahan halaman tab lain tetap menggunakan mekanisme masing-masing tab.
+
+Bilah alat di sisi kanan sejajar dengan baris grid pertama dalam keadaan terbuka maupun tertutup. Setiap tombol memakai ukuran dua kotak grid; jaraknya dari area kerja dan jarak tombol tambah halaman disamakan dengan jarak tombol `+` kiri.

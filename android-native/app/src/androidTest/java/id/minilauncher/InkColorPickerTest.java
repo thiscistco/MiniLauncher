@@ -49,6 +49,10 @@ public final class InkColorPickerTest {
                     FrameLayout.LayoutParams bounds=(FrameLayout.LayoutParams)picker.getLayoutParams();
                     float scale=root.getWidth()/960f;
                     assertEquals(Math.round(BinderView.GEOMETRY_X*scale),bounds.leftMargin);
+                    float sy=root.getHeight()/600f;assertEquals(Math.round(BinderView.GEOMETRY_W*scale),bounds.width);assertEquals(Math.round(BinderView.GEOMETRY_H*sy),bounds.height);assertEquals(Math.round((BinderView.GEOMETRY_Y+3*BinderView.GEOMETRY_H)*sy),bounds.topMargin);
+                    Field geometryField=MainActivity.class.getDeclaredField("geometryToggle"),plusField=MainActivity.class.getDeclaredField("addPageButton"),leftField=MainActivity.class.getDeclaredField("attendanceButton"),calculatorField=MainActivity.class.getDeclaredField("calculatorDock");geometryField.setAccessible(true);plusField.setAccessible(true);leftField.setAccessible(true);calculatorField.setAccessible(true);FrameLayout.LayoutParams toggle=(FrameLayout.LayoutParams)((View)geometryField.get(activity)).getLayoutParams(),plus=(FrameLayout.LayoutParams)((View)plusField.get(activity)).getLayoutParams(),left=(FrameLayout.LayoutParams)((View)leftField.get(activity)).getLayoutParams(),calculator=(FrameLayout.LayoutParams)((View)calculatorField.get(activity)).getLayoutParams();
+                    assertEquals(Math.round(BinderView.GEOMETRY_Y*sy),toggle.topMargin);assertEquals(bounds.width,toggle.width);assertEquals(bounds.height,toggle.height);assertEquals(bounds.leftMargin,plus.leftMargin);assertEquals(bounds.width,calculator.width);assertEquals(bounds.height,calculator.height);assertTrue(Math.abs((84f*scale-left.leftMargin-left.width)-(plus.leftMargin-(506.1f+36*10.2f)*scale))<=2f);
+
                     picker.performClick();
                     Field field=MainActivity.class.getDeclaredField("inkPalettePopup");field.setAccessible(true);
                     PopupWindow popup=(PopupWindow)field.get(activity);assertTrue(popup.isShowing());
