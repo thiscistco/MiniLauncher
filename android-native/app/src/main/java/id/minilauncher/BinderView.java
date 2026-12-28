@@ -112,6 +112,7 @@ final class BinderView extends View {
     private float startLocalX,startLocalY,pointerLocalX,pointerLocalY,downX,downY;
     private boolean dragging, turning,spreadTurning;
     private int turnSpreadDestination;
+    private final JournalStore journalStore;private boolean journalGesture;
     private final Runnable clockTick=new Runnable() {
         @Override public void run(){invalidate();postDelayed(this,1000);}
     };
@@ -120,6 +121,7 @@ final class BinderView extends View {
         super(context);
         agendaStore=new AgendaStore(context.getSharedPreferences("agenda_v1",Context.MODE_PRIVATE));
         scheduleStore=new ScheduleStore(context.getSharedPreferences("teaching_schedule",Context.MODE_PRIVATE));
+        journalStore=new JournalStore(context.getSharedPreferences("teaching_schedule",Context.MODE_PRIVATE));
         defaultHand = Typeface.createFromAsset(context.getAssets(), "fonts/JustAnotherHand-Regular.ttf");
         fontSelection=LauncherFonts.selected(context);
         hand = LauncherFonts.load(context);
@@ -767,6 +769,7 @@ final class BinderView extends View {
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);agenda(canvas);teachingSchedule(canvas);}
+        if(selectedTab==1){drawJournal(canvas,0);drawJournal(canvas,1);}
         drawEditablePages(canvas);
         if(settingsPanelOpen)drawSettingsPanel(canvas);
         if(insertPanelOpen)drawInsertPanel(canvas);
@@ -774,6 +777,27 @@ final class BinderView extends View {
         text(canvas,String.format(Locale.US,"%02d",selectedTab<0?2:spreadIndex*2+2),RIGHT_GRID+36*CX,542,9,INK,false,Paint.Align.RIGHT);
         canvas.restore();
         if(showRings)rings(canvas);
+    }
+    // Each journal page has a date above a 34-column table, starting at grid column 2.
+    private void drawJournal(Canvas c,int side){
+        float origin=side==0?GX:RIGHT_GRID,x=origin+CX,dateY=GY+CY,top=GY+3*CY,right=x+34*CX,bottom=top+22*CY;
+        JournalStore.Page page=journalStore.load(spreadIndex*2+side+1);
+        fill(c,x,dateY,x+12*CX,dateY+2*CY,PAPER);panelGrid(c,x,dateY,x+12*CX,dateY+2*CY,origin);border(c,x,dateY,x+12*CX,dateY+2*CY,INK,1);
+        text(c,"Tanggal: "+(page.readable?page.date:"Data tidak terbaca"),x+3,dateY+CY,14,INK,false,Paint.Align.LEFT);
+        fill(c,x,top,right,bottom,PAPER);fill(c,x,top,right,top+2*CY,0xffe4e4e4);panelGrid(c,x,top,right,bottom,origin);raised(c,x,top,right,bottom);
+        int[] edges={0,2,10,26,34};String[] names={"No","Mata Pelajaran","Materi","Keterangan"};
+        for(int i=1;i<4;i++)line(c,x+edges[i]*CX,top,x+edges[i]*CX,bottom,INK,1);
+        for(int i=1;i<=10;i++)line(c,x,top+i*2*CY,right,top+i*2*CY,INK,1);
+        for(int i=0;i<4;i++){c.save();c.clipRect(x+edges[i]*CX+1,top,x+edges[i+1]*CX-1,top+2*CY);text(c,names[i],x+(edges[i]+edges[i+1])*CX/2,top+CY,i==1?13:15,INK,true,Paint.Align.CENTER);c.restore();}
+        for(int r=0;r<10;r++){float mid=top+(3+2*r)*CY;text(c,Integer.toString(r+1),x+CX,mid,12,INK,false,Paint.Align.CENTER);if(page.readable)for(int col=0;col<3;col++){c.save();c.clipRect(x+edges[col+1]*CX+2,top+(r+1)*2*CY,x+edges[col+2]*CX-2,top+(r+2)*2*CY);text(c,page.cells[r][col],x+edges[col+1]*CX+3,mid,13,INK,false,Paint.Align.LEFT);c.restore();}}
+    }
+    private boolean journalHit(float x,float y){if(selectedTab!=1)return false;for(float origin:new float[]{GX,RIGHT_GRID})if(x>=origin+CX&&x<origin+35*CX&&y>=GY+CY&&y<GY+25*CY)return true;return false;}
+    private void editJournal(float x,float y){
+        int side=x<480?0:1,number=spreadIndex*2+side+1;float origin=side==0?GX:RIGHT_GRID,left=origin+CX,top=GY+3*CY;JournalStore.Page page=journalStore.load(number);
+        if(!page.readable){android.widget.Toast.makeText(getContext(),"Data jurnal tidak dapat dibaca; perubahan dinonaktifkan.",android.widget.Toast.LENGTH_LONG).show();return;}
+        if(y<top && x<left+12*CX){Calendar d=Calendar.getInstance();try{java.text.SimpleDateFormat f=new java.text.SimpleDateFormat("dd/MM/yyyy",Locale.US);f.setLenient(false);if(!page.date.isEmpty())d.setTime(f.parse(page.date));}catch(Exception ignored){}android.app.DatePickerDialog picker=new android.app.DatePickerDialog(getContext(),(v,year,month,day)->{page.date=String.format(Locale.US,"%02d/%02d/%04d",day,month+1,year);if(!journalStore.save(number,page))android.widget.Toast.makeText(getContext(),"Tanggal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();},d.get(Calendar.YEAR),d.get(Calendar.MONTH),d.get(Calendar.DAY_OF_MONTH));picker.setButton(android.content.DialogInterface.BUTTON_NEUTRAL,"Kosongkan",(dialog,which)->{page.date="";if(!journalStore.save(number,page))android.widget.Toast.makeText(getContext(),"Tanggal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();});picker.show();return;}
+        int row=(int)((y-top)/(2*CY))-1;if(y<top+2*CY||row<0||row>=10)return;float column=(x-left)/CX;int col=column<2?-1:column<10?0:column<26?1:2;if(col<0)return;
+        android.widget.EditText input=new android.widget.EditText(getContext());input.setSingleLine(true);input.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(500)});input.setText(page.cells[row][col]);input.setSelection(input.length());String[] labels={"Mata Pelajaran","Materi","Keterangan"};android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext()).setTitle(labels[col]+" · baris "+(row+1)).setView(input).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{page.cells[row][col]=input.getText().toString().trim();if(!journalStore.save(number,page))android.widget.Toast.makeText(getContext(),"Jurnal gagal disimpan.",android.widget.Toast.LENGTH_LONG).show();invalidate();}).create();dialog.show();
     }
     // Compare local calendar dates, not times of day or elapsed milliseconds.
     static int calendarDayMarker(Calendar date,Calendar today) {
@@ -1399,6 +1423,7 @@ final class BinderView extends View {
             layoutTabBounds();
             boolean exposedCover=x>=27 && x<480 && y>=28 && y<=572 && (x<PAPER_LEFT || y<PAPER_TOP || y>PAPER_BOTTOM) && hitTab(x,y)<0;
             if(exposedCover){coverGesture=true;downX=x;downY=y;return true;}
+            if(event.getToolType(0)==MotionEvent.TOOL_TYPE_FINGER && journalHit(x,y)){journalGesture=true;downX=x;downY=y;return true;}
             float clockX=GX+CX,clockY=GY+3*CY;
             if(selectedTab<0 && x>=clockX+12*CX && x<clockX+21*CX && y>=clockY && y<clockY+2*CY){clockGesture=true;downX=x;downY=y;return true;}
             float sx=GX+CX,st=GY+25*CY,sw=34*CX;
@@ -1443,6 +1468,7 @@ final class BinderView extends View {
             return true;
         }
         if(bookClosed)return true;
+        if(journalGesture){if(action==MotionEvent.ACTION_UP){journalGesture=false;if(Math.abs(x-downX)<CX&&Math.abs(y-downY)<CY&&journalHit(x,y)){editJournal(x,y);performClick();}}else if(action==MotionEvent.ACTION_CANCEL)journalGesture=false;return true;}
         if(clockGesture){
             if(action==MotionEvent.ACTION_UP){clockGesture=false;float clockX=GX+CX,clockY=GY+3*CY;if(Math.abs(x-downX)<CX && Math.abs(y-downY)<CY && x>=clockX+12*CX && x<clockX+21*CX && y>=clockY && y<clockY+2*CY){int kind=(int)((x-clockX-12*CX)/(3*CX));ClockDialog.show((MainActivity)getContext(),kind);performClick();}}
             else if(action==MotionEvent.ACTION_CANCEL)clockGesture=false;

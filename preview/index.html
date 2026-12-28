@@ -1733,6 +1733,19 @@
     .agenda-note .settings-panel-box > .agenda-actions { border-top:0;box-shadow:inset 0 var(--note-rule) var(--sheet-ink); }
     .agenda-note .settings-panel-box > .agenda-actions button { border:0;box-shadow:inset calc(-1 * var(--note-rule)) 0 var(--sheet-ink); }
     .agenda-note .settings-panel-box > .agenda-actions button:last-child { box-shadow:none; }
+    /* Daily teaching journal: one table and date for each physical page. */
+    .journal-page { position:absolute;z-index:4;left:calc(50% - var(--grid-half-width) + 1.5 * var(--grid-cell));top:7%;width:calc(34 * var(--grid-cell));color:var(--sheet-ink);font:1.3cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
+    .page--right .journal-page { left:calc(50% - var(--grid-half-width) + .5 * var(--grid-cell)); }
+    .journal-page[hidden] { display:none; }
+    .journal-date { box-sizing:border-box;display:flex;align-items:center;width:calc(12 * var(--grid-cell));height:var(--grid-row);border:1px solid var(--sheet-ink);padding:0 .3cqw;white-space:nowrap; }
+    .journal-date input { flex:1;min-width:0;font:inherit;background:transparent;border:0;color:inherit; }
+    .journal-table { position:relative;display:grid;grid-template-columns:2fr 8fr 16fr 8fr;grid-auto-rows:var(--grid-row);width:100%; }
+    .journal-table::after { content:"";position:absolute;inset:0 -2px -2px 0;pointer-events:none;background:repeating-linear-gradient(225deg,var(--sheet-ink) .7px 1.2px,transparent 1.2px 1.7px) right top / 1.5px 100% no-repeat,repeating-linear-gradient(45deg,var(--sheet-ink) .7px 1.2px,transparent 1.2px 1.7px) left bottom / 100% 1.5px no-repeat;clip-path:polygon(calc(100% - 1.5px) 0,100% 1.5px,100% 100%,1.5px 100%,0 calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - 1.5px)); }
+    .journal-cell { box-sizing:border-box;min-width:0;overflow:hidden;border-left:1px solid var(--sheet-ink);border-top:1px solid var(--sheet-ink);display:flex;align-items:center;justify-content:center; }
+    .journal-cell:nth-child(4n) { border-right:1px solid var(--sheet-ink); }
+    .journal-cell:nth-last-child(-n+4) { border-bottom:1px solid var(--sheet-ink); }
+    .journal-head { background:#e4e4e4;font-weight:bold; }
+    .journal-cell input { box-sizing:border-box;width:100%;height:100%;min-width:0;border:0;padding:0 .25cqw;background:transparent;color:inherit;font:inherit; }
     #clock-header { position:absolute;left:calc(12 * var(--grid-cell));max-width:calc(10 * var(--grid-cell));overflow:hidden;white-space:nowrap;font-size:1cqw;font-weight:400; }
     #clock-header[hidden] { display:none; }
     #clock-header svg { display:block;width:1cqw;height:1cqw;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round; }
@@ -2136,6 +2149,7 @@
     </div>
     <p class="spec-note">Nilai di atas menjelaskan implementasi preview saat ini, bukan spesifikasi final perangkat atau jaminan ukuran pada Android.</p>
   </section>
+  <script src="journal.js"></script>
   <script>
     const inkToolbar = document.querySelector('.ink-toolbar');
     const inkToggle = inkToolbar.querySelector('[data-ink-tool="toggle"]');
@@ -3144,7 +3158,7 @@
     function loadTabPages(){
       if(!editingTab)return;
       updateBookThickness();updateAddPageButton();
-      window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);
+      window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);window.journalSetVisible?.(editingTab?.dataset.pageId==='builtin-1',spreadIndex);
       for(let side=0;side<2;side++){
         try{let raw=localStorage.getItem(tabPageKey(editingTab,spreadIndex*2+side+1));let data=raw===null?[]:JSON.parse(raw);
           if(!Array.isArray(data)||!data.every(s=>s && ['pencil','pen','marker'].includes(s.tool)&&/^#[0-9a-fA-F]{6}$/.test(s.color)&&Number.isFinite(s.width)&&s.width>0&&Array.isArray(s.points)&&s.points.length&&s.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))))throw Error('invalid');
@@ -3161,7 +3175,7 @@
       if(activePageStroke)activePageStroke=null;
       if(editingTab!==tab){editingTab=tab;spreadIndex=0;}
       tabPageSurfaces.forEach(surface=>{surface.hidden=!tab;});updateHomeGeometryVisibility();
-      if(tab)loadTabPages();else {window.attendanceSetVisible?.(false);updateAddPageButton();updateBookThickness();document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');}
+      if(tab)loadTabPages();else {window.attendanceSetVisible?.(false);window.journalSetVisible?.(false);updateAddPageButton();updateBookThickness();document.querySelectorAll('.page-number').forEach((n,i)=>n.textContent=i?'02':'01');}
     }
     function drawTabObjects(side){
       const root=tabPageSurfaces[side].querySelector('.tab-page-objects');root.replaceChildren();
@@ -3575,7 +3589,7 @@
       for(let side=0;side<2;side++){if(tabObjectsValid[side])loadTabObjects(side);drawTabPage(side);drawTabObjects(side);}
       document.querySelector('.page--left .page-number').textContent=String(spreadIndex*2+1).padStart(2,'0');
       document.querySelector('.page--right .page-number').textContent=String(spreadIndex*2+2).padStart(2,'0');
-      updateBookThickness();updateAddPageButton();window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);
+      updateBookThickness();updateAddPageButton();window.attendanceSetVisible?.(editingTab?.dataset.pageId==='builtin-0',spreadIndex);window.journalSetVisible?.(editingTab?.dataset.pageId==='builtin-1',spreadIndex);
     }
     window.addEventListener('pointermove',event=>{
       const g=edgeGesture;if(!g || g.id!==event.pointerId)return;

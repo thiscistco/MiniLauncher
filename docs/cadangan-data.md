@@ -1,6 +1,6 @@
 # Cadangan MiniLauncher
 
-Di Pengaturan pilih **Cadangkan data**, lalu pilih lokasi melalui pemilih berkas. Cadangan JSON berisi data aplikasi di perangkat: tab dan pengaturan, agenda dan voice note tersimpan, jadwal, tinta dan gambar/PDF yang disisipkan, absen, riwayat kalkulator dan jadwal alarm. Audio/video eksternal yang dipilih di widget media tidak disalin; izin sistem, aplikasi lain dan data preview browser tidak termasuk.
+Di Pengaturan pilih **Cadangkan data**, lalu pilih lokasi melalui pemilih berkas. Cadangan JSON berisi data aplikasi di perangkat: tab dan pengaturan, agenda dan voice note tersimpan, jadwal, jurnal mengajar, tinta dan gambar/PDF yang disisipkan, absen, riwayat kalkulator dan jadwal alarm. Audio/video eksternal yang dipilih di widget media tidak disalin; izin sistem, aplikasi lain dan data preview browser tidak termasuk.
 
 **Cadangan tidak dienkripsi** dan dapat memuat identitas siswa serta rekaman pribadi. Simpan secara aman dan batasi akses. File maksimal 64 MB dengan lampiran biner maksimal 32 MB; bila lebih besar proses menolak dan data lokal tidak dihapus. Backup gagal bila lampiran yang dirujuk sudah hilang.
 
