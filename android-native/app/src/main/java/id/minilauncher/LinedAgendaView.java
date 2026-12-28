@@ -65,11 +65,9 @@ final class LinedAgendaView extends View {
     private void remember(){List<String> snapshot=new ArrayList<>();for(Row r:rows)snapshot.add(r.text);history.add(snapshot);if(history.size()>100)history.remove(0);}
     void undoPending(){if(busy||drawing)return;for(int i=rows.size()-1;i>=0;i--){Row r=rows.get(i);if(!r.strokes.isEmpty()){r.strokes.remove(r.strokes.size()-1);r.paths.remove(r.paths.size()-1);r.revision++;failed=false;invalidate();changeListener.run();schedule();return;}}if(!history.isEmpty()){List<String> previous=history.remove(history.size()-1);for(int i=0;i<rows.size();i++){rows.get(i).text=i<previous.size()?previous.get(i):"";rows.get(i).revision++;}invalidate();changeListener.run();}}
     @Override protected void onDraw(Canvas c){
-        super.onDraw(c);float width=getWidth(),height=getHeight();paint.setStyle(Paint.Style.FILL);paint.setColor(0xfff2f2f2);c.drawRect(0,0,width,height,paint);
+        super.onDraw(c);float width=getWidth(),height=getHeight();paint.setStyle(Paint.Style.FILL);
+        // The transparent editor exposes the actual page grid underneath the dialog.
         if(selectionActive){paint.setColor(0x33cccccc);c.drawRect(0,selectedLine*rowHeight,width,(selectedLine+1)*rowHeight,paint);}
-        paint.setColor(0x40808080);paint.setStrokeWidth(.5f*columnWidth/10.2f);
-        for(float x=0;x<width;x+=columnWidth)c.drawLine(x,0,x,height,paint);
-        paint.setStrokeWidth(.5f*cell/9.5f);for(float y=0;y<height;y+=cell)c.drawLine(0,y,width,y,paint);
         paint.setColor(0xff1b1b1b);paint.setStrokeWidth(Math.max(.5f,cell*.07f));
         for(float y=rowHeight;y<height;y+=rowHeight)c.drawLine(0,y,width,y,paint);
         paint.setTypeface(LauncherFonts.load(getContext()));paint.setTextSize(rowHeight*.88f);paint.setStyle(Paint.Style.FILL);

@@ -1686,7 +1686,7 @@
     .agenda-note .settings-panel-box::after { content:"";position:absolute;inset:0;border:1px solid var(--sheet-ink);pointer-events:none;z-index:3; }
     .agenda-options { display:flex;flex:none; }.agenda-options .agenda-choice { width:50%; }.agenda-options .agenda-choice + .agenda-choice { border-left:1px solid var(--sheet-ink); }
     .note-status { height:var(--grid-row);display:flex;align-items:center;padding:0 .4cqw;flex:none; }
-    .note-surface { position:relative;flex:1;min-height:0;overflow:hidden;background-color:var(--sheet);background-image:linear-gradient(to right,#80808040 .5px,transparent .5px),linear-gradient(to bottom,#80808040 .5px,transparent .5px),linear-gradient(to bottom,transparent calc(100% - .5px),#1b1b1b calc(100% - .5px));background-size:var(--grid-cell) var(--grid-cell),var(--grid-cell) var(--grid-cell),100% var(--grid-row); }
+    .note-surface { position:relative;flex:1;min-height:0;overflow:hidden;background-color:transparent;background-image:linear-gradient(to bottom,transparent calc(100% - .5px),#1b1b1b calc(100% - .5px));background-size:100% var(--grid-row); }
     .agenda-note canvas { position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;touch-action:none; }
     .note-lines { position:absolute;inset:0;pointer-events:none;overflow:hidden; }
     .note-line { box-sizing:border-box;height:var(--grid-row);display:flex;align-items:center;padding:0 .35cqw;white-space:pre;overflow:hidden;font:1.6cqw/1 var(--launcher-font,"Just Another Hand"),cursive; }
@@ -1721,8 +1721,7 @@
     .note-confirm[hidden] { display:none; }.note-confirm p { padding:.8cqw;margin:0; }.note-confirm .agenda-actions { height:var(--grid-row); }
     .agenda-note .settings-panel-box > .agenda-actions { display:grid;grid-template-columns:11fr 11fr 12fr; }
     .agenda-note .agenda-actions button { display:grid;place-items:center; }.agenda-note .agenda-actions svg { max-width:calc(.75 * var(--grid-row)); }
-    /* Note borders and the surrounding grid use a stronger panel-like rule.
-       The lined writing surface deliberately keeps its original fine guides. */
+    /* Borders remain strong; only the page draws the grid behind the note. */
     .agenda-note { --note-rule:1.5px; }
     .agenda-note > .settings-heading, .agenda-note > .settings-panel-box { background:transparent; }
     .agenda-note > .settings-heading { border:0;box-shadow:inset 0 0 0 var(--note-rule) var(--sheet-ink); }
