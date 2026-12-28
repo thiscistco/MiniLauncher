@@ -152,6 +152,7 @@ public final class MainActivity extends Activity {
     }
     FrameLayout attendanceRoot(){return root;}
     int attendanceSpread(){return binder.attendanceSpread();}
+    void drawAttendanceSnapshot(android.graphics.Canvas canvas,int spread){if(attendanceDialog!=null)attendanceDialog.drawPageSnapshot(canvas,spread);}
     int attendanceSpreadCount(){return attendanceDialog==null?1:attendanceDialog.spreadCount();}
     boolean attendanceCanAddPages(){return attendanceDialog==null||attendanceDialog.canAddPages();}
     boolean addAttendancePages(){return attendanceDialog!=null&&attendanceDialog.addPages();}

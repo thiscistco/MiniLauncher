@@ -3294,7 +3294,7 @@
         positionTurnedTabs();
         syncDividerSheets();
         setSelectedTab(plan.destination);
-      } else if (plan.goingBack) setSelectedTab(plan.originalSelection);
+      } else { setSelectedTab(plan.originalSelection);if(plan.originalSelection&&plan.originalData)restoreSpreadGesture(plan.originalData); }
       centerTabLabels();
       positionCustomDeleteButtons();
       turningPage = false;
@@ -3362,7 +3362,22 @@
     requestAnimationFrame(updateSheetPunches);
     window.addEventListener('resize', () => requestAnimationFrame(updateSheetPunches));
 
+    // Preserve live form values, scroll offsets and drawn canvases in the inert paper copy.
+    function clonePageVisual(source){
+      const copy=source.cloneNode(true),originals=[source,...source.querySelectorAll('*')],copies=[copy,...copy.querySelectorAll('*')];
+      originals.forEach((node,i)=>{const target=copies[i];if(!target)return;if(node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement)target.value=node.value;if(node instanceof HTMLInputElement)target.checked=node.checked;if(node.scrollTop||node.scrollLeft){target.dataset.snapshotScrollTop=String(node.scrollTop);target.dataset.snapshotScrollLeft=String(node.scrollLeft);}if(node instanceof HTMLCanvasElement){try{target.getContext('2d').drawImage(node,0,0)}catch(_){}}});
+      return copy;
+    }
+    function restoreSnapshotScroll(root){root.querySelectorAll('[data-snapshot-scroll-top],[data-snapshot-scroll-left]').forEach(node=>{node.scrollTop=Number(node.dataset.snapshotScrollTop||0);node.scrollLeft=Number(node.dataset.snapshotScrollLeft||0);});}
+    function prepareTabFaces(plan){
+      const original=binder.querySelector('.tab.is-active'),oldSpread=spreadIndex,forward=!plan.goingBack;
+      const moving=document.querySelector(forward?'.page--right':'.page--left'),stationaryPage=document.querySelector(forward?'.page--left':'.page--right');
+      plan.originalSelection=original;plan.originalSpread=oldSpread;plan.originalData={index:oldSpread,ink:tabPageData.slice(),valid:tabPageValid.slice(),objects:tabObjects.slice(),objectsValid:tabObjectsValid.slice()};plan.frontPage=clonePageVisual(moving);plan.stationary=clonePageVisual(stationaryPage);plan.stationaryPage=stationaryPage;plan.previousVisibility=stationaryPage.style.visibility;
+      setSelectedTab(plan.destination);plan.backPage=clonePageVisual(stationaryPage);
+      setSelectedTab(original);if(original)restoreSpreadGesture(plan.originalData);
+    }
     function createPageCurl(plan, clientX, clientY) {
+      if(!plan.isSpread)prepareTabFaces(plan);
       const binderRect = binder.getBoundingClientRect();
       const binderStyle = getComputedStyle(binder);
       const sx = binderRect.width / parseFloat(binderStyle.width);
@@ -3390,7 +3405,7 @@
       layer.inert = true;
       layer.style.cssText = `left:${(spine - binderRect.left) / sx}px;top:${(top - binderRect.top) / sy}px;width:${totalWidth}px;height:${height}px;transform:scaleX(${side})`;
       const originalSelection = binder.querySelector('.tab.is-active');
-      plan.originalSelection = originalSelection;
+      if(plan.isSpread)plan.originalSelection = originalSelection;
       const curlHoles = measurePunches().filter(hole => hole.side === (side === 1 ? 'right' : 'left')).map(hole => ({
         x: side * (hole.x - spine) / sx, y: (hole.y - top) / sy, radius: hole.radius
       }));
@@ -3412,24 +3427,18 @@
         paper.style.width = `${width}px`;
         face.append(divider, paper);
         const sourcePage = document.querySelector(faceSide === 'right' ? '.page--right' : '.page--left');
-        const content = plan.isSpread ? (name === 'front' ? plan.frontPage : plan.backPage) : sourcePage;
+        const content = name === 'front' ? plan.frontPage : plan.backPage;
         const rect = sourcePage.getBoundingClientRect();
         if (faceSide === 'right') {
-          const copy = content.cloneNode(true);
+          const copy = clonePageVisual(content);
           copy.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
           copy.style.cssText = `left:${(rect.left - spine) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;right:auto;bottom:auto`;
           paper.append(copy);
         } else {
           const orientation = document.createElement('div');
           orientation.className = 'page-curl-left-content';
-          const copy = content.cloneNode(!!plan.isSpread);
+          const copy = clonePageVisual(content);
           copy.style.cssText = `left:${(rect.left - leftEdge) / sx}px;top:${(rect.top - top) / sy}px;width:${rect.width / sx}px;height:${rect.height / sy}px;right:auto;bottom:auto`;
-          if(!plan.isSpread){
-            const header = sourcePage.querySelector('.notebook-header').cloneNode(true);
-            if (!plan.goingBack) header.querySelector('.home-note span').textContent = plan.destination.querySelector('.tab-label').textContent;
-            header.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
-            copy.append(header, sourcePage.querySelector('.page-number').cloneNode(true));
-          }
           copy.querySelectorAll('[id]').forEach(element=>element.removeAttribute('id'));
           orientation.append(copy);
           paper.append(orientation);
@@ -3451,10 +3460,14 @@
       const front = makeFace(plan.goingBack ? 'left' : 'right', 'front');
       const back = makeFace(plan.goingBack ? 'right' : 'left', 'back');
       layer.append(front, back);
-      binder.append(layer);
+      binder.append(layer);requestAnimationFrame(()=>restoreSnapshotScroll(layer));
       binder.classList.add('is-turning');
       plan.moving.forEach(tab => { tab.style.opacity = '0'; });
-      if (plan.goingBack && !plan.isSpread) setSelectedTab(plan.destination);
+      if(!plan.isSpread){
+        const r=plan.stationaryPage.getBoundingClientRect();plan.stationary.style.cssText=`left:${(r.left-binderRect.left)/sx}px;top:${(r.top-binderRect.top)/sy}px;width:${r.width/sx}px;height:${r.height/sy}px;right:auto;bottom:auto;z-index:3;pointer-events:none`;
+        plan.stationary.classList.add('spread-stationary');plan.stationary.setAttribute('aria-hidden','true');plan.stationary.inert=true;plan.stationary.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+        setSelectedTab(plan.destination);plan.stationaryPage.style.visibility='hidden';binder.append(plan.stationary);requestAnimationFrame(()=>{restoreSnapshotScroll(plan.stationary);restoreSnapshotScroll(layer);});
+      }
       const start = {
         x: Math.max(0, Math.min(totalWidth, side * (clientX - spine) / sx)),
         y: Math.max(0, Math.min(height, (clientY - top) / sy))
@@ -3516,6 +3529,7 @@
         layer.remove();
         binder.classList.remove('is-turning');
         plan.moving.forEach(tab => { tab.style.opacity = ''; });
+        if(!plan.isSpread){plan.stationary.remove();plan.stationaryPage.style.visibility=plan.previousVisibility;}
       }
       update(start);
       return { layer, start, width, height, pointFromClient, update, remove };
@@ -3556,7 +3570,7 @@
       const previous={index:spreadIndex, ink:tabPageData.slice(),valid:tabPageValid.slice(),objects:tabObjects.slice(),objectsValid:tabObjectsValid.slice()};
       const movingPage=document.querySelector(forward?'.page--right':'.page--left');
       const stationaryPage=document.querySelector(forward?'.page--left':'.page--right');
-      const frontPage=movingPage.cloneNode(true), stationary=stationaryPage.cloneNode(true);
+      const frontPage=clonePageVisual(movingPage), stationary=clonePageVisual(stationaryPage);
       const binderRect=binder.getBoundingClientRect(), binderStyle=getComputedStyle(binder);
       const sx=binderRect.width/parseFloat(binderStyle.width),sy=binderRect.height/parseFloat(binderStyle.height);
       const rect=stationaryPage.getBoundingClientRect();
@@ -3565,8 +3579,8 @@
       stationary.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
       const previousVisibility=stationaryPage.style.visibility;
       spreadIndex+=forward?1:-1;loadTabPages();
-      const backPage=stationaryPage.cloneNode(true);
-      stationaryPage.style.visibility='hidden';binder.append(stationary);
+      const backPage=clonePageVisual(stationaryPage);
+      stationaryPage.style.visibility='hidden';binder.append(stationary);requestAnimationFrame(()=>restoreSnapshotScroll(stationary));
       const plan={isSpread:true,goingBack:!forward,moving:[],frontPage,backPage};
       turningPage=true;addTab.disabled=true;
       g.saved=previous;g.stationary=stationary;g.stationaryPage=stationaryPage;g.previousVisibility=previousVisibility;

@@ -103,7 +103,7 @@ final class BinderView extends View {
     private WeatherClient.Snapshot weatherData;
     private boolean weatherLoading, weatherError;
     private ExecutorService weatherExecutor;
-    private Bitmap fromScene, toScene;
+    private Bitmap fromScene, toScene, stationaryScene;
     private PageTurnPlan turnPlan;
     // 0: all tabs, 1: stationary tabs, 2: moving tabs only.
     private int tabDrawingMode;
@@ -1254,7 +1254,7 @@ final class BinderView extends View {
         if(tab!=oldLoaded || targetSpread!=oldSpread){spreadIndex=targetSpread;editingSide=1;loadSpread();}
         try {
             Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
-            drawScene(new Canvas(image),false);return image;
+            Canvas snapshotCanvas=new Canvas(image);drawScene(snapshotCanvas,false);if(tab==0)((MainActivity)getContext()).drawAttendanceSnapshot(snapshotCanvas,targetSpread);return image;
         } finally {
             selectedTab=saved;tabDrawingMode=oldMode;spreadIndex=oldSpread;loadedTab=oldLoaded;
             spreadInk.clear();spreadInk.addAll(oldInk);spreadObjects.clear();spreadObjects.addAll(oldObjects);
@@ -1265,6 +1265,7 @@ final class BinderView extends View {
     private void disposeScenes() {
         if(fromScene!=null){fromScene.recycle();fromScene=null;}
         if(toScene!=null){toScene.recycle();toScene=null;}
+        if(stationaryScene!=null){stationaryScene.recycle();stationaryScene=null;}
     }
     private void beginTurn(int index,float x,float y) {
         if(!retryPendingInk())return;
@@ -1284,6 +1285,7 @@ final class BinderView extends View {
         pointerLocalX=startLocalX;pointerLocalY=startLocalY;
         popupText=null;disposeScenes();
         fromScene=snapshot(selectedTab,2);toScene=snapshot(turnDestination,2,0);
+        stationaryScene=snapshot(selectedTab,1,spreadIndex);
         turning=true;
         ((MainActivity)getContext()).setSearchVisible(false);
         ((MainActivity)getContext()).setSettingsVisible(false);
@@ -1348,10 +1350,10 @@ final class BinderView extends View {
             c.save();c.clipRect(0,0,480,H);c.drawBitmap(turnSide==1?fromScene:toScene,0,0,paint);c.restore();
             c.save();c.clipRect(480,0,W,H);c.drawBitmap(turnSide==1?toScene:fromScene,0,0,paint);c.restore();
         } else {
-            int savedTab=selectedTab,savedMode=tabDrawingMode;
-            selectedTab=turnPlan.stationarySelection(savedTab);tabDrawingMode=1;
-            drawScene(c,false);
-            selectedTab=savedTab;tabDrawingMode=savedMode;
+            // Keep the stationary sheet intact and reveal the destination beneath
+            // the moving sheet, just as for an ordinary spread turn.
+            paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setAlpha(255);c.drawBitmap(stationaryScene,0,0,paint);
+            c.save();c.clipRect(turnSide==1?480:PAPER_LEFT,PAPER_TOP,turnSide==1?PAPER_RIGHT:480,PAPER_BOTTOM);c.drawBitmap(toScene,0,0,paint);c.restore();
         }
         // Draw the ring first. The moving sheet covers it; its punched
         // holes remain transparent and reveal only the metal beneath them.
