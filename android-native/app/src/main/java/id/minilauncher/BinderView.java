@@ -617,7 +617,11 @@ final class BinderView extends View {
             } else text(c,Integer.toString(d.get(Calendar.DAY_OF_MONTH)),lx+1.5f*CX,ty+CY,12,color,false,Paint.Align.CENTER);
             d.add(Calendar.DAY_OF_MONTH,1);
         }
-        float sy=GY+42*CY; x=GX+23*CX;w=12*CX;
+        float sy=GY+42*CY;float mediaLeft=GX+CX,mediaRight=mediaLeft+21*CX;
+        fill(c,mediaLeft,sy-2*CY,mediaRight,sy+2*CY,PAPER);fill(c,mediaLeft,sy-2*CY,mediaRight,sy,0xffe4e4e4);
+        panelGrid(c,mediaLeft,sy-2*CY,mediaRight,sy+2*CY,GX);raised(c,mediaLeft,sy-2*CY,mediaRight,sy+2*CY);
+        line(c,mediaLeft,sy,mediaRight,sy,INK,1);line(c,mediaLeft+14*CX,sy,mediaLeft+14*CX,sy+2*CY,INK,1);panelTitle(c,"Media",mediaLeft+3,sy-CY);
+        x=GX+23*CX;w=12*CX;
         fill(c,x,sy-2*CY,x+w,sy+2*CY,PAPER);
         fill(c,x,sy-2*CY,x+w,sy,0xffe4e4e4);
         panelGrid(c,x,sy-2*CY,x+w,sy+2*CY,GX);

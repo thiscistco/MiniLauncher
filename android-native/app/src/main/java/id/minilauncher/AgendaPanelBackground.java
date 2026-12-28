@@ -11,9 +11,10 @@ import android.graphics.drawable.Drawable;
 /** Square paper panel with a grid, gray heading and right/bottom pencil hatching. */
 final class AgendaPanelBackground extends Drawable {
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final float density, heading, gridX, gridY;
+    private final float density, heading, gridX, gridY, outline;
     AgendaPanelBackground(Resources resources,float headingDp){this(resources,headingDp,10.2f*resources.getDisplayMetrics().widthPixels/960f,9.5f*resources.getDisplayMetrics().heightPixels/600f);}
-    AgendaPanelBackground(Resources resources,float headingDp,float gridX,float gridY){density=resources.getDisplayMetrics().density;heading=headingDp*density;this.gridX=Math.max(1,gridX);this.gridY=Math.max(1,gridY);}
+    AgendaPanelBackground(Resources resources,float headingDp,float gridX,float gridY){this(resources,headingDp,gridX,gridY,resources.getDisplayMetrics().density);}
+    AgendaPanelBackground(Resources resources,float headingDp,float gridX,float gridY,float outline){density=resources.getDisplayMetrics().density;heading=headingDp*density;this.gridX=Math.max(1,gridX);this.gridY=Math.max(1,gridY);this.outline=outline;}
     @Override public void draw(Canvas c){
         Rect b=getBounds();float left=b.left,top=b.top,right=b.right-2*density,bottom=b.bottom-2*density;
         p.setStyle(Paint.Style.FILL);p.setColor(0xfff2f2f2);c.drawRect(left,top,right,bottom,p);
@@ -21,8 +22,8 @@ final class AgendaPanelBackground extends Drawable {
         c.save();c.clipRect(left,top,right,bottom);p.setColor(0x40808080);p.setStrokeWidth(.5f*density);
         for(float x=left;x<right;x+=gridX)c.drawLine(x,top,x,bottom,p);
         for(float y=top;y<bottom;y+=gridY)c.drawLine(left,y,right,y,p);c.restore();
-        p.setColor(Color.rgb(27,27,27));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(density);
-        c.drawRect(left+.5f*density,top+.5f*density,right-.5f*density,bottom-.5f*density,p);
+        p.setColor(Color.rgb(27,27,27));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(outline);
+        c.drawRect(left+.5f*outline,top+.5f*outline,right-.5f*outline,bottom-.5f*outline,p);
         if(heading>0 && top+heading<bottom)c.drawLine(left,top+heading,right,top+heading,p);
         p.setStrokeWidth(.5f*density);
         for(float y=top;y<bottom;y+=2*density)c.drawLine(right,y,right+1.5f*density,Math.min(bottom+1.5f*density,y+1.5f*density),p);
