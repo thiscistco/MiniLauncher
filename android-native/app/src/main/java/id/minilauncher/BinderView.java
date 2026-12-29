@@ -47,7 +47,7 @@ final class BinderView extends View {
     private static final int INK = 0xff1b1b1b, RED = 0xffa04949, PAPER = 0xfff2f2f2;
     private static final Locale ID = new Locale("id", "ID");
     private static final String[] WEEK = {"Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"};
-    private static final String[] INITIAL_TABS = {"Absen", "Jurnal", "Nilai", "Materi", "Soal"};
+    private static final String[] INITIAL_TABS = {"Absen", "Nilai", "Jurnal", "Materi", "Soal"};
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private Typeface hand;
     private final Typeface defaultHand;
@@ -147,8 +147,8 @@ final class BinderView extends View {
     boolean isHomePage() { return selectedTab<0; }
     int attendanceSpread(){return spreadIndex;}
     boolean isAttendancePage() { return !bookClosed && !turning && selectedTab==0; }
-    boolean isJournalPage(){return !bookClosed&&!turning&&selectedTab==1;}
-    int journalSpreadCount(){return tabSpreadCount(1);}
+    boolean isJournalPage(){return !bookClosed&&!turning&&selectedTab==2;}
+    int journalSpreadCount(){return tabSpreadCount(2);}
     int currentSpread(){return spreadIndex;}
     void refreshFont(){fontSelection=LauncherFonts.selected(getContext());hand=LauncherFonts.load(getContext());invalidate();}
     boolean isSettingsPanelOpen(){return settingsPanelOpen;}
@@ -168,22 +168,22 @@ final class BinderView extends View {
         invalidate();
     }
     private void saveState() { stateStore.save(tabLabels,customTabIds,INITIAL_TABS.length,selectedTab,customTabSequence); }
-    private String tabId(int tab) {return tab<INITIAL_TABS.length?"builtin-"+tab:customTabIds.get(tab-INITIAL_TABS.length);}
+    private String tabId(int tab) {return tab<INITIAL_TABS.length?"builtin-"+(tab==1?2:tab==2?1:tab):customTabIds.get(tab-INITIAL_TABS.length);}
     private int tabSpreadCount(int tab){
         if(tab<0)return 0;
         if(tab==0)return ((MainActivity)getContext()).attendanceSpreadCount();
-        try {android.content.SharedPreferences counts=getContext().getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE);int min=tab==1?1:5;String key="spreads:"+tabId(tab);int n=counts.contains(key)?counts.getInt(key,min):(tab==1?existingJournalSpreads():min);return n>=min&&n<=500?n:-1;}
+        try {android.content.SharedPreferences counts=getContext().getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE);int min=tab==2?1:5;String key="spreads:"+tabId(tab);int n=counts.contains(key)?counts.getInt(key,min):(tab==2?existingJournalSpreads():min);return n>=min&&n<=500?n:-1;}
         catch(ClassCastException e){return -1;}
     }
     // Legacy versions had five spreads even without a stored count. Keep every page with data reachable.
     private int existingJournalSpreads(){int highest=2;String[][] sources={{"teaching_schedule","journal_page_v1:"},{"home_page_ink","tab_page_v1:builtin-1:"},{"home_page_objects","tab_page_v1:builtin-1:"}};for(String[] source:sources)for(String key:getContext().getSharedPreferences(source[0],Context.MODE_PRIVATE).getAll().keySet())if(key.startsWith(source[1])){String rest=key.substring(source[1].length());int end=rest.indexOf(':');if(end>=0)rest=rest.substring(0,end);try{highest=Math.max(highest,Math.min(1000,Integer.parseInt(rest)));}catch(NumberFormatException ignored){}}return (highest+1)/2;}
-    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);boolean canAdd=selectedTab==0?((MainActivity)getContext()).attendanceCanAddPages():count>=(selectedTab==1?1:5)&&count<500;((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&canAdd&&count>0&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());((MainActivity)getContext()).setJournalVisible(isJournalPage());}
+    private void updateAddPageButton(){int count=tabSpreadCount(selectedTab);boolean canAdd=selectedTab==0?((MainActivity)getContext()).attendanceCanAddPages():count>=(selectedTab==2?1:5)&&count<500;((MainActivity)getContext()).setAddPageButtonVisible(!bookClosed&&!turning&&canAdd&&count>0&&spreadIndex==count-1);((MainActivity)getContext()).setAttendanceButtonVisible(isAttendancePage());((MainActivity)getContext()).setJournalVisible(isJournalPage());}
     void attendancePaginationChanged(){if(selectedTab!=0)return;int count=tabSpreadCount(selectedTab);if(spreadIndex>=count&&!turning){spreadIndex=count-1;editingSide=1;loadSpread();}updateAddPageButton();invalidate();}
     void addTwoPages(){
         int count=tabSpreadCount(selectedTab);
         if(turning||bookClosed||count<1||spreadIndex!=count-1||!retryPendingInk())return;
         if(selectedTab==0){((MainActivity)getContext()).addAttendancePages();return;}
-        if(count<(selectedTab==1?1:5)||count>=500)return;
+        if(count<(selectedTab==2?1:5)||count>=500)return;
         if(!getContext().getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE).edit().putInt("spreads:"+tabId(selectedTab),count+1).commit()){
             android.widget.Toast.makeText(getContext(),"Halaman baru tidak dapat disimpan.",android.widget.Toast.LENGTH_LONG).show();return;
         }
@@ -774,7 +774,7 @@ final class BinderView extends View {
         grid(canvas,GX); grid(canvas,RIGHT_GRID);
         Calendar now=Calendar.getInstance(); header(canvas,now);
         if(selectedTab<0) {clock(canvas,now);weather(canvas);calendar(canvas,now);agenda(canvas);teachingSchedule(canvas);}
-        if(selectedTab==1){drawJournal(canvas,0);drawJournal(canvas,1);}
+        if(selectedTab==2){drawJournal(canvas,0);drawJournal(canvas,1);}
         drawEditablePages(canvas);
         if(settingsPanelOpen)drawSettingsPanel(canvas);
         if(insertPanelOpen)drawInsertPanel(canvas);
@@ -799,7 +799,7 @@ final class BinderView extends View {
         for(int i=0;i<4;i++){c.save();c.clipRect(x+edges[i]*CX+1,top,x+edges[i+1]*CX-1,top+2*CY);text(c,names[i],x+(edges[i]+edges[i+1])*CX/2,top+CY,i==1?13:15,INK,true,Paint.Align.CENTER);c.restore();}
         for(int r=0;r<rows;r++){float mid=top+(2.5f+r)*CY;text(c,Integer.toString(r+1),x+CX,mid,8,INK,false,Paint.Align.CENTER);if(page.readable)for(int col=0;col<3;col++){if(((MainActivity)getContext()).journalCellSelected(spreadIndex*2+side+1,slot,r,col))fill(c,x+edges[col+1]*CX+1,top+(2+r)*CY+1,x+edges[col+2]*CX-1,top+(3+r)*CY-1,0x55a9c4b1);c.save();c.clipRect(x+edges[col+1]*CX+2,top+(2+r)*CY,x+edges[col+2]*CX-2,top+(3+r)*CY);text(c,page.cells[r][col],x+edges[col+1]*CX+3,mid,8.5f,INK,false,Paint.Align.LEFT);c.restore();}}
     }
-    private boolean journalHit(float x,float y){if(selectedTab!=1)return false;for(int side=0;side<2;side++){float origin=side==0?GX:RIGHT_GRID,bottom=side==0?43:28;if(x>=origin+CX&&x<origin+35*CX&&y>=GY+CY&&y<GY+bottom*CY)return true;}return false;}
+    private boolean journalHit(float x,float y){if(selectedTab!=2)return false;for(int side=0;side<2;side++){float origin=side==0?GX:RIGHT_GRID,bottom=side==0?43:28;if(x>=origin+CX&&x<origin+35*CX&&y>=GY+CY&&y<GY+bottom*CY)return true;}return false;}
     static int journalSlots(int side){return side==0?3:2;}
     static int journalRows(int side,int slot){return side==1&&slot==1?9:10;}
     static int journalSlotAt(int side,float y){float offset=y-GY-CY;if(offset<0)return -1;int slot=(int)(offset/(14*CY));if(slot>=journalSlots(side))return -1;float within=offset-slot*14*CY;return within<(4+journalRows(side,slot))*CY?slot:-1;}
@@ -1215,7 +1215,7 @@ final class BinderView extends View {
         if(inkSaveFailed)android.widget.Toast.makeText(getContext(),"Gagal menyimpan goresan. Jangan tutup aplikasi.",android.widget.Toast.LENGTH_LONG).show();
     }
     private boolean retryPendingInk(){
-        if(selectedTab==1&&!((MainActivity)getContext()).journalCanLeave())return false;
+        if(selectedTab==2&&!((MainActivity)getContext()).journalCanLeave())return false;
         if(inkSaveFailed)persistPageInk();
         return !inkSaveFailed;
     }
@@ -1267,7 +1267,7 @@ final class BinderView extends View {
         if(tab!=oldLoaded || targetSpread!=oldSpread){spreadIndex=targetSpread;editingSide=1;loadSpread();}
         try {
             Bitmap image=Bitmap.createBitmap((int)W,(int)H,Bitmap.Config.ARGB_8888);
-            Canvas snapshotCanvas=new Canvas(image);drawScene(snapshotCanvas,false);if(tab==0)((MainActivity)getContext()).drawAttendanceSnapshot(snapshotCanvas,targetSpread);if(tab==1&&saved==1&&targetSpread==oldSpread)((MainActivity)getContext()).drawJournalEditorSnapshot(snapshotCanvas);return image;
+            Canvas snapshotCanvas=new Canvas(image);drawScene(snapshotCanvas,false);if(tab==0)((MainActivity)getContext()).drawAttendanceSnapshot(snapshotCanvas,targetSpread);if(tab==2&&saved==2&&targetSpread==oldSpread)((MainActivity)getContext()).drawJournalEditorSnapshot(snapshotCanvas);return image;
         } finally {
             selectedTab=saved;tabDrawingMode=oldMode;spreadIndex=oldSpread;loadedTab=oldLoaded;
             spreadInk.clear();spreadInk.addAll(oldInk);spreadObjects.clear();spreadObjects.addAll(oldObjects);

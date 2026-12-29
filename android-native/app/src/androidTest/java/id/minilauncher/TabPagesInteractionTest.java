@@ -29,7 +29,7 @@ public final class TabPagesInteractionTest {
         Context ctx=ApplicationProvider.getApplicationContext();
         SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE), inks=ctx.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE);
         state.edit().clear().commit();inks.edit().clear().commit();ctx.getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE).edit().putInt("spreads:builtin-1",5).commit();
-        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Nilai","Jurnal","Materi","Soal"),5,2,0);
         PageInkStore home=new PageInkStore(inks);PageInkStore.Stroke original=new PageInkStore.Stroke(0);original.points.add(new PageInkStore.Point(600,200));assertTrue(home.save(java.util.Collections.singletonList(original)));
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
@@ -48,7 +48,7 @@ public final class TabPagesInteractionTest {
         Context ctx=ApplicationProvider.getApplicationContext();
         SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         state.edit().clear().commit();ctx.getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE).edit().putInt("spreads:builtin-1",5).commit();
-        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Nilai","Jurnal","Materi","Soal"),5,2,0);
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
             java.lang.reflect.Field turning=BinderView.class.getDeclaredField("turning"),spread=BinderView.class.getDeclaredField("spreadIndex");
@@ -72,7 +72,7 @@ public final class TabPagesInteractionTest {
         SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE);
         SharedPreferences counts=ctx.getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE);
         state.edit().clear().commit();counts.edit().clear().putInt("spreads:builtin-1",5).commit();
-        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
+        new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Nilai","Jurnal","Materi","Soal"),5,2,0);
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
             ViewTestUtils.awaitBinderLayout(scenario);
             for(int i=0;i<4;i++){scenario.onActivity(a->nextSpread(binder(a)));SystemClock.sleep(500);}
@@ -89,8 +89,8 @@ public final class TabPagesInteractionTest {
 
     @Test public void journalStartsWithOneSpreadAndKeepsLegacyPagesReachable() throws Exception {
         Context ctx=ApplicationProvider.getApplicationContext();SharedPreferences state=ctx.getSharedPreferences(BinderStateStore.PREFERENCES,Context.MODE_PRIVATE),counts=ctx.getSharedPreferences("tab_page_counts",Context.MODE_PRIVATE),inks=ctx.getSharedPreferences("home_page_ink",Context.MODE_PRIVATE),objects=ctx.getSharedPreferences("home_page_objects",Context.MODE_PRIVATE),journal=ctx.getSharedPreferences("teaching_schedule",Context.MODE_PRIVATE);
-        state.edit().clear().commit();counts.edit().clear().commit();inks.edit().clear().commit();objects.edit().clear().commit();journal.edit().clear().commit();new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Jurnal","Nilai","Materi","Soal"),5,1,0);
-        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){ViewTestUtils.awaitBinderLayout(scenario);java.lang.reflect.Method count=BinderView.class.getDeclaredMethod("tabSpreadCount",int.class);count.setAccessible(true);scenario.onActivity(a->{try{BinderView v=binder(a);assertEquals(1,count.invoke(v,1));v.addTwoPages();}catch(Exception e){throw new AssertionError(e);}});SystemClock.sleep(500);assertEquals(2,counts.getInt("spreads:builtin-1",0));counts.edit().remove("spreads:builtin-1").commit();inks.edit().putString("tab_page_v1:builtin-1:7","{}").commit();scenario.onActivity(a->{try{assertEquals(4,count.invoke(binder(a),1));}catch(Exception e){throw new AssertionError(e);}});
+        state.edit().clear().commit();counts.edit().clear().commit();inks.edit().clear().commit();objects.edit().clear().commit();journal.edit().clear().commit();new BinderStateStore(state).save(java.util.Arrays.asList("Absen","Nilai","Jurnal","Materi","Soal"),5,2,0);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){ViewTestUtils.awaitBinderLayout(scenario);java.lang.reflect.Method count=BinderView.class.getDeclaredMethod("tabSpreadCount",int.class);count.setAccessible(true);scenario.onActivity(a->{try{BinderView v=binder(a);assertEquals(1,count.invoke(v,2));assertEquals(1,v.journalSpreadCount());v.addTwoPages();}catch(Exception e){throw new AssertionError(e);}});SystemClock.sleep(500);assertEquals(2,counts.getInt("spreads:builtin-1",0));counts.edit().remove("spreads:builtin-1").commit();inks.edit().putString("tab_page_v1:builtin-1:7","{}").commit();scenario.onActivity(a->{try{assertEquals(4,count.invoke(binder(a),2));}catch(Exception e){throw new AssertionError(e);}});
         }finally{state.edit().clear().commit();counts.edit().clear().commit();inks.edit().clear().commit();objects.edit().clear().commit();journal.edit().clear().commit();}
     }
 

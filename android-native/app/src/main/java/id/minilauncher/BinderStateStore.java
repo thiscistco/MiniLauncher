@@ -54,6 +54,8 @@ final class BinderStateStore {
             if(selected>=0 && savedBuiltInCount==5 && builtInCount==6) selected++;
             // The removed Jadwal page returns to Beranda; every other tab shifts left.
             if(selected>=0 && savedBuiltInCount==6 && builtInCount==5) selected--;
+            // Old snapshots used Absen, Jurnal, Nilai; retain the selected logical tab.
+            if(builtInCount==5 && json.optInt("tabOrder",1)<2 && (selected==1 || selected==2)) selected=3-selected;
             state.selected=selected;
             state.sequence=sequence;
             return state;
@@ -74,6 +76,7 @@ final class BinderStateStore {
             json.put("customTabs",custom);
             json.put("customIds",new JSONArray(ids));
             json.put("builtInCount",builtInCount);
+            if(builtInCount==5)json.put("tabOrder",2);
             json.put("selected",selected);
             json.put("sequence",sequence);
             preferences.edit().putString(KEY,json.toString()).apply();
